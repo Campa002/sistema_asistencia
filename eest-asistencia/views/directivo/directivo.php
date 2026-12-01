@@ -68,6 +68,22 @@ header('Pragma: no-cache');
   </div>
 </div>
 
+<!-- Modal: código de primer acceso del Padre/Tutor (se muestra una sola vez) -->
+<div class="modal-overlay-directivo" id="modal-codigo-overlay" style="display:none;">
+  <div class="modal-directivo">
+    <div class="modal-directivo__titulo">Código de primer acceso</div>
+    <div style="font-size:14px;color:var(--gris-texto);margin-bottom:10px;">
+      Entregale este código al Padre/Tutor (<strong id="codigo-tutor-email"></strong>). Lo usa junto con su email y su DNI en la pantalla <strong>Primer acceso</strong> para crear su contraseña.
+    </div>
+    <div id="codigo-tutor-valor" style="font-size:34px;font-weight:800;letter-spacing:8px;text-align:center;color:var(--azul-oscuro, #1A2B4C);padding:14px 0;border:2px dashed #dfe3e8;border-radius:10px;margin-bottom:10px;"></div>
+    <div id="codigo-tutor-info" style="font-size:12px;color:var(--gris-texto);margin-bottom:6px;"></div>
+    <div style="font-size:12px;color:var(--gris-texto);">Por seguridad no se vuelve a mostrar. Si se pierde, generá uno nuevo desde la solicitud aprobada.</div>
+    <div class="modal-directivo__acciones">
+      <button class="boton-primario" onclick="cerrarModalCodigo()">Listo</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal: asignar preceptor a un reemplazo -->
 <div class="modal-overlay-directivo" id="modal-asignar-overlay" style="display:none;">
   <div class="modal-directivo">
@@ -433,6 +449,7 @@ header('Pragma: no-cache');
                         <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e($s['curso_solicitado_label'] ?? 'Sin curso válido') ?></div>
                       <?php else: ?>
                         <span class="insignia insignia--gris">Padre/Tutor</span>
+                        <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(ucfirst($s['relacion'] ?? 'tutor')) ?> de <?= e($s['alumno_nombre'] ?? 'alumno no encontrado') ?></div>
                       <?php endif; ?>
                     </td>
                     <td><div><?= e($fechaSol->format('d')) ?></div><div><?= e(format_date_short_argentina($s['created_at'])) ?></div></td>
@@ -448,6 +465,9 @@ header('Pragma: no-cache');
                             — <?= e(format_date_short_argentina($s['fecha_revision'])) ?>
                           <?php endif; ?>
                         </span>
+                        <?php if (!empty($s['tutor_pendiente_password']) && $s['estado'] === 'aprobado'): ?>
+                          <div><button class="boton-secundario" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="regenerarCodigoTutor(<?= (int) $s['id'] ?>)">Nuevo código</button></div>
+                        <?php endif; ?>
                       <?php endif; ?>
                     </td>
                   </tr>
@@ -832,4 +852,4 @@ header('Pragma: no-cache');
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/directivo.js?v=4"></script>
+<script src="../public/assets/js/directivo.js?v=5"></script>

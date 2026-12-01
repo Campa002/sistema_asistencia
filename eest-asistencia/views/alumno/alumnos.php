@@ -15,7 +15,7 @@ $cursoLabelLarga = $curso ? ($curso['anio'] . '° Año - ' . ($curso['especialid
 
 $curso_sidebar = $cursoLabel;
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=2">
 <link rel="stylesheet" href="../public/assets/css/toast.css">
 <div id="toast-container" class="toast-container"></div>
 
@@ -93,6 +93,10 @@ $curso_sidebar = $cursoLabel;
       <button class="nav-item" id="nav-alumnos" onclick="mostrarPantalla('pantalla-alumnos')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
         <span>Alumnos</span>
+      </button>
+      <button class="nav-item" id="nav-tutor" onclick="mostrarPantalla('pantalla-tutor')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        <span>Padre/Tutor</span>
       </button>
       <button class="nav-item" id="nav-perfil" onclick="mostrarPantalla('pantalla-perfil')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
@@ -588,6 +592,75 @@ $curso_sidebar = $cursoLabel;
       </div>
  
  
+      <!-- PANTALLA: ASIGNAR PADRE/TUTOR -->
+      <div class="pantalla" id="pantalla-tutor">
+        <h1 class="pagina-titulo">Asignar Padre/Tutor</h1>
+        <p class="pagina-subtitulo">Cargá los datos de tu padre, madre o tutor. La Dirección revisa la solicitud y, si la aprueba, le entrega un código para que cree su contraseña.</p>
+
+        <div class="tutor-cuadricula">
+          <div class="tarjeta">
+            <div class="tarjeta-titulo" style="margin-bottom:14px;">Nueva solicitud</div>
+            <form id="form-vincular-tutor" class="form-tutor" onsubmit="return enviarSolicitudTutor(event)" novalidate>
+              <div class="form-tutor-fila">
+                <div class="form-tutor-campo">
+                  <label for="tutor-nombre">Nombre</label>
+                  <input type="text" id="tutor-nombre" name="nombre" maxlength="100" required>
+                </div>
+                <div class="form-tutor-campo">
+                  <label for="tutor-apellido">Apellido</label>
+                  <input type="text" id="tutor-apellido" name="apellido" maxlength="100" required>
+                </div>
+              </div>
+              <div class="form-tutor-fila">
+                <div class="form-tutor-campo">
+                  <label for="tutor-dni">DNI</label>
+                  <input type="text" id="tutor-dni" name="dni" inputmode="numeric" maxlength="10" placeholder="Sin puntos" required>
+                </div>
+                <div class="form-tutor-campo">
+                  <label for="tutor-relacion">Relación</label>
+                  <select id="tutor-relacion" name="relacion" required>
+                    <option value="">Elegí...</option>
+                    <option value="padre">Padre</option>
+                    <option value="madre">Madre</option>
+                    <option value="tutor">Tutor/a</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-tutor-campo">
+                <label for="tutor-email">Correo electrónico</label>
+                <input type="email" id="tutor-email" name="email" maxlength="150" required>
+              </div>
+              <div class="form-tutor-campo">
+                <label for="tutor-telefono">Teléfono</label>
+                <input type="tel" id="tutor-telefono" name="telefono" maxlength="30" required>
+              </div>
+              <button type="submit" class="boton-filtrar form-tutor-enviar" id="btn-enviar-tutor">Enviar solicitud</button>
+            </form>
+          </div>
+
+          <div class="tarjeta">
+            <div class="tarjeta-titulo" style="margin-bottom:14px;">Mis solicitudes</div>
+            <div id="lista-solicitudes-tutor" class="lista-solicitudes-tutor">
+              <?php if (empty($portal['solicitudesTutor'])): ?>
+                <div class="solicitud-tutor-vacia">Todavía no enviaste ninguna solicitud.</div>
+              <?php else: foreach ($portal['solicitudesTutor'] as $sol): ?>
+                <div class="solicitud-tutor">
+                  <div class="solicitud-tutor-cabecera">
+                    <strong><?= e($sol['nombre']) ?></strong>
+                    <span class="solicitud-tutor-estado solicitud-tutor-estado--<?= e($sol['estado']) ?>"><?= e(['pendiente' => 'Pendiente', 'aprobado' => 'Aprobada', 'rechazado' => 'Rechazada'][$sol['estado']] ?? $sol['estado']) ?></span>
+                  </div>
+                  <div class="solicitud-tutor-detalle"><?= e(ucfirst($sol['relacion'])) ?> · <?= e($sol['email']) ?> · <?= e(format_date_short_argentina($sol['fecha'])) ?></div>
+                  <?php if ($sol['estado'] === 'rechazado' && !empty($sol['motivo_rechazo'])): ?>
+                    <div class="solicitud-tutor-motivo">Motivo: <?= e($sol['motivo_rechazo']) ?></div>
+                  <?php endif; ?>
+                </div>
+              <?php endforeach; endif; ?>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
       <!-- PANTALLA: PERFIL-->
       <div class="pantalla" id="pantalla-perfil">
         <div style="max-width: 820px; margin: 0 auto;">
@@ -699,4 +772,4 @@ $curso_sidebar = $cursoLabel;
   ?>;
 </script>
 <script src="../public/assets/js/toast.js"></script>
-<script src="../public/assets/js/alumnos.js?v=5"></script>
+<script src="../public/assets/js/alumnos.js?v=6"></script>

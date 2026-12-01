@@ -443,11 +443,52 @@ function confirmarAprobarSolicitud() {
       cerrarModalAprobar();
       aplicarResolucionSolicitudEnDOM(actual.id, 'Aprobada', 'completo');
       showToast(data.curso ? 'Alumno aprobado y matriculado en ' + data.curso + '.' : 'Solicitud aprobada correctamente.', 'success');
+      if (data.codigo) mostrarCodigoTutor(data);
     })
     .catch(function () {
       boton.disabled = false;
       showToast('No se pudo aprobar la solicitud. Verificá tu conexión.', 'error');
     });
+}
+
+// Muestra (una sola vez) el código de primer acceso de un Padre/Tutor.
+function mostrarCodigoTutor(data) {
+  document.getElementById('codigo-tutor-valor').textContent = data.codigo;
+  document.getElementById('codigo-tutor-email').textContent = data.tutor_email || '';
+  document.getElementById('codigo-tutor-info').textContent =
+    'Vence en ' + (data.codigo_vence_dias || 7) + ' días. ' +
+    (data.email_enviado ? 'También se le envió por email.' : 'No se envió por email (el envío de correos no está configurado): entregáselo personalmente o por teléfono.');
+  document.getElementById('modal-codigo-overlay').style.display = 'flex';
+}
+
+function cerrarModalCodigo() {
+  document.getElementById('codigo-tutor-valor').textContent = '';
+  document.getElementById('modal-codigo-overlay').style.display = 'none';
+}
+
+function regenerarCodigoTutor(solicitudId) {
+  mostrarConfirmacionDirectivo(
+    'Generar nuevo código',
+    'El código anterior deja de funcionar. ¿Generar uno nuevo para este Padre/Tutor?',
+    function () {
+      fetch('index.php?page=directivo/regenerar_codigo_tutor_ajax', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ solicitud_id: solicitudId, csrf_token: SD.csrfToken })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.ok) {
+            showToast(data.error || 'No se pudo generar el código.', 'error');
+            return;
+          }
+          mostrarCodigoTutor(data);
+        })
+        .catch(function () {
+          showToast('No se pudo generar el código. Verificá tu conexión.', 'error');
+        });
+    }
+  );
 }
 
 // Actualiza la fila de una solicitud sin recargar la página: se queda en

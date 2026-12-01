@@ -110,6 +110,12 @@ if ($page === 'directivo/aprobar_solicitud_ajax' && is_post()) {
     exit;
 }
 
+if ($page === 'directivo/regenerar_codigo_tutor_ajax' && is_post()) {
+    require_once __DIR__ . '/../controllers/DirectivoController.php';
+    DirectivoController::regenerarCodigoTutorAjax();
+    exit;
+}
+
 if ($page === 'directivo/rechazar_solicitud_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/DirectivoController.php';
     DirectivoController::rechazarSolicitudAjax();
@@ -185,6 +191,12 @@ if ($page === 'padre_tutor/marcar_notificacion_leida_ajax' && is_post()) {
 if ($page === 'padre_tutor/enviar_mensaje_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/PadreTutorController.php';
     PadreTutorController::enviarMensajeAjax();
+    exit;
+}
+
+if ($page === 'alumno/solicitar_vinculacion_ajax' && is_post()) {
+    require_once __DIR__ . '/../controllers/AlumnoController.php';
+    AlumnoController::solicitarVinculacionAjax();
     exit;
 }
 

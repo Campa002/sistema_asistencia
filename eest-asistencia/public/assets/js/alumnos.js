@@ -7,6 +7,7 @@
     'pantalla-asistencia': 'nav-asistencia',
     'pantalla-alumnos': 'nav-alumnos',
     'pantalla-mensajes': 'nav-mensajes',
+    'pantalla-tutor': 'nav-tutor',
     'pantalla-perfil': 'nav-perfil'
   };
 
@@ -163,6 +164,72 @@
 
   // ─── MENSAJES (conversaciones reales, ver Mensaje.php) ───
   let activeConv = null;
+
+  // ─── Asignar Padre/Tutor ───
+  const ETIQUETAS_ESTADO_TUTOR = { pendiente: 'Pendiente', aprobado: 'Aprobada', rechazado: 'Rechazada' };
+
+  function escaparHTML(texto) {
+    const div = document.createElement('div');
+    div.textContent = texto == null ? '' : String(texto);
+    return div.innerHTML;
+  }
+
+  function agregarSolicitudTutorEnLista(sol) {
+    const lista = byId('lista-solicitudes-tutor');
+    if (!lista) return;
+    const vacia = lista.querySelector('.solicitud-tutor-vacia');
+    if (vacia) vacia.remove();
+    const relacion = sol.relacion.charAt(0).toUpperCase() + sol.relacion.slice(1);
+    const item = document.createElement('div');
+    item.className = 'solicitud-tutor';
+    item.innerHTML =
+      '<div class="solicitud-tutor-cabecera"><strong>' + escaparHTML(sol.nombre) + '</strong>' +
+      '<span class="solicitud-tutor-estado solicitud-tutor-estado--' + escaparHTML(sol.estado) + '">' +
+      escaparHTML(ETIQUETAS_ESTADO_TUTOR[sol.estado] || sol.estado) + '</span></div>' +
+      '<div class="solicitud-tutor-detalle">' + escaparHTML(relacion) + ' · ' + escaparHTML(sol.email) + ' · recién enviada</div>';
+    lista.insertBefore(item, lista.firstChild);
+  }
+
+  window.enviarSolicitudTutor = function (evento) {
+    evento.preventDefault();
+    const form = byId('form-vincular-tutor');
+    const boton = byId('btn-enviar-tutor');
+    const datos = new URLSearchParams(new FormData(form));
+    datos.append('csrf_token', SD.csrfToken);
+
+    const dni = (datos.get('dni') || '').replace(/[\s.]/g, '');
+    if (!datos.get('nombre').trim() || !datos.get('apellido').trim() || !datos.get('email').trim() || !datos.get('telefono').trim() || !datos.get('relacion')) {
+      showToast('Completá todos los datos del Padre/Tutor.', 'warning');
+      return false;
+    }
+    if (!/^\d{7,8}$/.test(dni)) {
+      showToast('El DNI tiene que tener 7 u 8 números, sin puntos.', 'warning');
+      return false;
+    }
+
+    boton.disabled = true;
+    fetch('index.php?page=alumno/solicitar_vinculacion_ajax', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: datos
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        boton.disabled = false;
+        if (!data.ok) {
+          showToast(data.error || 'No se pudo enviar la solicitud.', 'error');
+          return;
+        }
+        form.reset();
+        agregarSolicitudTutorEnLista(data.solicitud);
+        showToast('Solicitud enviada. La Dirección la va a revisar.', 'success');
+      })
+      .catch(function () {
+        boton.disabled = false;
+        showToast('No se pudo enviar la solicitud. Verificá tu conexión.', 'error');
+      });
+    return false;
+  };
 
   function iniciales(nombre) {
     return (nombre || '?')
