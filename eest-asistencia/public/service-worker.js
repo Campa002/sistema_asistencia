@@ -19,7 +19,7 @@
  * que 'activate' borre el cache viejo y 'install' precargue el nuevo.
  */
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `eest-asistencia-static-${CACHE_VERSION}`;
 
 // Shell estático mínimo y seguro (nada de HTML dinámico ni datos privados).
@@ -33,6 +33,7 @@ const PRECACHE_URLS = [
   'assets/img/icons/icon-512.png',
   'assets/img/icons/icon-192-maskable.png',
   'assets/img/icons/icon-512-maskable.png',
+  'assets/vendor/chart/chart.umd.min.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -63,14 +64,14 @@ self.addEventListener('activate', (event) => {
 
 /**
  * true solo para recursos estáticos y no personalizados que es seguro
- * cachear: bajo /assets/ (css, js, img) o el propio manifest. Todo lo
+ * cachear: bajo /assets/ (css, js, img, vendor) o el propio manifest. Todo lo
  * demás — y en particular cualquier URL con "index.php" — nunca se cachea.
  */
 function esEstaticoCacheable(url) {
   if (url.pathname.includes('index.php')) return false;
   if (url.pathname.endsWith('manifest.webmanifest')) return true;
   if (url.pathname.endsWith('offline.html')) return true;
-  return /\/assets\/(css|js|img)\//.test(url.pathname);
+  return /\/assets\/(css|js|img|vendor)\//.test(url.pathname);
 }
 
 self.addEventListener('fetch', (event) => {

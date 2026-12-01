@@ -893,7 +893,7 @@ foreach ($presentismo_por_division as $item) {
     }
 </style>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
 <script>
     const chartData = <?php
         echo json_encode([
@@ -1208,7 +1208,8 @@ foreach ($presentismo_por_division as $item) {
 
         // Chart initialization
         const ctx = document.getElementById('presentismoChart');
-        if (ctx && chartData.labels.length > 0) {
+        // Sin Chart.js los reportes siguen funcionando sin el gráfico.
+        if (ctx && chartData.labels.length > 0 && typeof Chart !== 'undefined') {
             new Chart(ctx, {
                 type: 'bar',
                 data: {

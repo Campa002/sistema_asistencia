@@ -82,7 +82,7 @@ var datosTarde = SD.presentesTarde;
 var ausentesManana = SD.ausentesManana;
 var ausentesTarde = SD.ausentesTarde;
 
-// Si Chart.js (CDN) no cargó —sin internet o bloqueado— el panel sigue
+// Si Chart.js (copia local en assets/vendor/chart) no cargó, el panel sigue
 // funcionando sin el gráfico: antes el error cortaba todo este archivo.
 var grafico = typeof Chart === 'undefined' ? null : new Chart(ctxGrafico, {
   type: 'bar',

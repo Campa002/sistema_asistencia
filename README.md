@@ -14,7 +14,7 @@ reportes.
 - Sesiones PHP nativas (sin JWT). Actualización por *polling* (sin WebSockets).
 - Ruteo por query string (`index.php?page=rol/vista`): no necesita `mod_rewrite` ni `.htaccess`.
 - Dompdf para los PDF de reportes (ya incluido en `vendor/`, no hace falta Composer).
-- Chart.js por CDN para los gráficos (si no carga, los paneles siguen funcionando sin gráficos).
+- Chart.js **4.4.1** para los gráficos, copia local en `public/assets/vendor/chart/chart.umd.min.js` (no depende de internet; si no carga, los paneles siguen funcionando sin gráficos). Para actualizarlo, reemplazar ese archivo y anotar acá la versión nueva.
 
 ## Roles
 
@@ -80,7 +80,7 @@ checklist de pruebas manuales está en
 
 ```
 eest-asistencia/
-├── public/            index.php (único punto de entrada y router), assets/, PWA (manifest, service worker)
+├── public/            index.php (único punto de entrada y router), assets/ (incluye vendor/chart), PWA (manifest, service worker)
 ├── controllers/       un controller por rol y por sección del Admin
 ├── models/            acceso a datos y reglas (Asistencia, CalculadoraFaltas, NotificacionFaltas, CierreMensual, ...)
 ├── views/             auth/, admin/, directivo/, preceptor/, alumno/, padre_tutor/, layouts/, errors/

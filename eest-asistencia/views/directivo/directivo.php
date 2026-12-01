@@ -20,7 +20,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 ?>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
 <link rel="stylesheet" href="../public/assets/css/directivo.css?v=2">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
@@ -1103,4 +1103,4 @@ header('Pragma: no-cache');
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=1"></script>
-<script src="../public/assets/js/directivo.js?v=9"></script>
+<script src="../public/assets/js/directivo.js?v=10"></script>

@@ -329,9 +329,11 @@ if (!empty($fechasConDatos)) {
 </div>
 
 <?php if (!empty($tendencia_labels)): ?>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Sin Chart.js (archivo no disponible) el dashboard sigue funcionando sin el gráfico.
+    if (typeof Chart === 'undefined') return;
     const ctx = document.getElementById('attendanceChart').getContext('2d');
     new Chart(ctx, {
         type: 'line',
