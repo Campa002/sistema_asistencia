@@ -61,6 +61,12 @@ class AlumnoController {
         $faltasPorDia = [];
         foreach ($stmtF->fetchAll(PDO::FETCH_ASSOC) as $r) $faltasPorDia[$r['fecha']] = (float) $r['faltas'];
 
+        // Bloques sin toma del ciclo (turno principal o contraturno con
+        // clases pero sin asistencia tomada): se muestran como "Sin toma".
+        $sinTomaPorDia = [];
+        $bloquesSinToma = Reporte::bloquesSinTomaAlumno($alumnoId, "$cicloActual-01-01", "$cicloActual-12-31");
+        foreach ($bloquesSinToma as $b) $sinTomaPorDia[$b['fecha']][] = $b['turno'];
+
         $historial = [];
         $calendario = [];
         foreach ($porDia as $fecha => $d) {
@@ -77,6 +83,7 @@ class AlumnoController {
                 'hora_llegada' => $d['hora_llegada'],
                 'hora_retiro' => $d['hora_retiro'],
                 'falta' => $faltasPorDia[$fecha] ?? 0.0,
+                'sinToma' => $sinTomaPorDia[$fecha] ?? [],
             ];
         }
         usort($historial, fn($a, $b) => strcmp($b['fecha'], $a['fecha']));
@@ -149,6 +156,7 @@ class AlumnoController {
             'diasTotal' => $resumenAlumno['dias_total'] ?? 0,
             'maximoFaltas' => (float) ConfiguracionSistema::getValor('maximo_faltas', 28),
             'historialReciente' => $historialReciente,
+            'bloquesSinToma' => count($bloquesSinToma),
             'calendario' => $calendario,
             'avisos' => $avisos,
             'notificaciones' => $notificaciones,

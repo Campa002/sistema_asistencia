@@ -152,6 +152,19 @@ $turno = $portal['turnoResumen'];
       </div>
 
 
+      <?php if (!empty($portal['bloquesSinToma'])): ?>
+      <div class="card" style="margin-bottom:16px">
+        <div class="section-title">Turnos sin toma de asistencia <span class="turn-label">últimos 30 días</span></div>
+        <div style="font-size:12px;color:var(--gray-500);margin-bottom:8px">Había clases según el horario pero no se tomó asistencia: esos bloques figuran como "Sin toma" (no como presentes).</div>
+        <?php foreach ($portal['bloquesSinToma'] as $b): ?>
+          <div style="font-size:13px;padding:4px 0;border-bottom:1px solid var(--gray-100)">
+            <span class="badge badge-gray">Sin toma</span>
+            <?= e($b['anio'] . '° ' . $b['division'] . '°') ?> — <?= e(date('d/m/Y', strtotime($b['fecha']))) ?> — turno <?= e($b['turno']) ?>
+          </div>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+
       <div class="card">
         <div class="section-title">
           Cursos a Cargo

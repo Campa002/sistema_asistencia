@@ -2123,3 +2123,6 @@ body.alumno-menu-abierto {
 #alumno-portal-root .notif-alumno-cuerpo { flex: 1; min-width: 0; }
 #alumno-portal-root .notif-alumno-contenido { font-size: 13px; color: var(--gris); margin: 4px 0; line-height: 1.4; word-break: break-word; }
 #alumno-portal-root .notif-alumno-btn { margin-top: 6px; background: none; border: 1.5px solid var(--borde); border-radius: 7px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--azul-medio); cursor: pointer; }
+
+/* Bloque con clases pero sin asistencia tomada */
+#alumno-portal-root .registro-sin-toma { display: block; font-size: 11px; color: var(--gris); font-style: italic; margin-top: 2px; }

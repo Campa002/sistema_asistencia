@@ -156,6 +156,7 @@ class DirectivoController {
             'msgsNoLeidos' => array_sum(array_column($conversaciones, 'noLeidos')),
             'adminsContacto' => $db->query("SELECT id, nombre, apellido FROM usuarios WHERE rol = 'admin' AND estado = 'activo' ORDER BY apellido, nombre")->fetchAll(PDO::FETCH_ASSOC),
             'notifNoLeidas' => Notificacion::contarNoLeidas($directivoId, 'directivo'),
+            'bloquesSinToma' => Reporte::bloquesSinTomaCursos(null, (new DateTimeImmutable('-30 days'))->format('Y-m-d'), 50),
             'usuario' => $usuario,
             'statsGenerales' => $stats,
             'presentes' => $presentes,

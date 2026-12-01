@@ -888,6 +888,31 @@ header('Pragma: no-cache');
           <span class="paginacion__texto">Mostrando <?= e(count($portal['registrosAsistencia'])) ?> registros recientes</span>
         </div>
       </div>
+    
+      <div class="tarjeta-contenedor" style="margin-top:20px; padding:16px 20px;">
+        <div style="font-weight:700; margin-bottom:6px;">Turnos sin toma de asistencia (últimos 30 días)</div>
+        <div style="font-size:12px; color:var(--gris-texto); margin-bottom:10px;">Bloques (turno principal o contraturno) con clases según el horario pero sin asistencia tomada. Se muestran como "Sin toma", no como presentes ni como 0 faltas.</div>
+        <?php if (empty($portal['bloquesSinToma'])): ?>
+          <div style="font-size:13px; color:var(--gris-texto);">No hay turnos sin toma.</div>
+        <?php else: ?>
+          <div class="tabla-contenedor">
+            <table class="tabla">
+              <thead><tr><th>CURSO</th><th>FECHA</th><th>TURNO</th><th>ALUMNOS</th><th>ESTADO</th></tr></thead>
+              <tbody>
+                <?php foreach ($portal['bloquesSinToma'] as $b): ?>
+                  <tr>
+                    <td><?= e($b['anio'] . '° ' . $b['division'] . '°') ?></td>
+                    <td><?= e(format_date_short_argentina($b['fecha'])) ?></td>
+                    <td><?= e(ucfirst($b['turno'])) ?></td>
+                    <td><?= e((string) $b['alumnos']) ?></td>
+                    <td><span class="indicador-estado indicador-estado--sin-asignar">Sin toma</span></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </div>
     </section>
 
     <!-- ===== NOTIFICACIONES ===== -->

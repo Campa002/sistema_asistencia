@@ -82,6 +82,10 @@ class PadreTutorController {
 
         // Historial completo agrupado por mes (para la vista "Registro")
         $historialCompleto = self::historialAlumno($db, $alumnoId, 200);
+        // Bloques sin toma: clases según el horario sin asistencia tomada.
+        $sinTomaPorDia = [];
+        $bloquesSinToma = Reporte::bloquesSinTomaAlumno($alumnoId, "$cicloActual-01-01", "$cicloActual-12-31");
+        foreach ($bloquesSinToma as $b) $sinTomaPorDia[$b['fecha']][] = $b['turno'];
         $porMes = [];
         foreach ($historialCompleto as $r) {
             $fecha = new DateTimeImmutable($r['fecha']);
@@ -92,6 +96,7 @@ class PadreTutorController {
                 'tipo' => 'Jornada registrada',
                 'ingreso' => $r['hora_llegada'] ? date('h:i A', strtotime($r['hora_llegada'])) : null,
                 'estado' => $r['estadoDia'],
+                'sinToma' => $sinTomaPorDia[$r['fecha']] ?? [],
             ];
         }
         // El mes más reciente con datos reales (para no arrancar en un mes vacío)
@@ -179,6 +184,7 @@ class PadreTutorController {
             'llegadasTarde' => $llegadasTarde,
             'registrosRecientes' => $registrosRecientes,
             'porMes' => $porMes,
+            'bloquesSinToma' => count($bloquesSinToma),
             'anioInicial' => $anioInicial,
             'mesInicial' => $mesNumInicial,
             'avisoImportante' => $avisoImportante,

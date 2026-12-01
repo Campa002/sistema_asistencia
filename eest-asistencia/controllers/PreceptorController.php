@@ -6,6 +6,7 @@ require_once __DIR__ . '/../models/CalculadoraFaltas.php';
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../models/RetiroAnticipado.php';
 require_once __DIR__ . '/../models/Notificacion.php';
+require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/Matricula.php';
 require_once __DIR__ . '/../models/Mensaje.php';
 require_once __DIR__ . '/../models/Comunicado.php';
@@ -320,6 +321,9 @@ class PreceptorController {
             // Notificaciones por rol/curso o dirigidas a este preceptor (H13).
             'notificaciones' => Notificacion::visiblesPara($preceptorId, 'preceptor', null, 30),
             'notifNoLeidas' => Notificacion::contarNoLeidas($preceptorId, 'preceptor'),
+            // Bloques (turno principal o contraturno) con clases según el
+            // horario pero sin asistencia tomada, últimos 30 días.
+            'bloquesSinToma' => Reporte::bloquesSinTomaCursos($cursoIds, (new DateTimeImmutable('-30 days'))->format('Y-m-d'), 20),
             'fechaHoyLarga' => self::fechaLarga($hoy),
         ];
     }

@@ -772,4 +772,46 @@ class Reporte {
         $stmt->execute([$alumnoId, "$ciclo-01-01", "$ciclo-12-31"]);
         return (float) $stmt->fetch(PDO::FETCH_ASSOC)['total'];
     }
+
+    /**
+     * Bloques "sin toma" de un alumno entre dos fechas: turno principal o
+     * contraturno con clases según el horario pero sin toma de asistencia
+     * (resumen_asistencia_diaria.sin_toma = 1). No son presentes ni 0 faltas:
+     * los paneles los muestran como "Sin toma".
+     * @return array<int, array{fecha: string, turno: string}>
+     */
+    public static function bloquesSinTomaAlumno(int $alumnoId, string $desde, string $hasta): array {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT fecha, turno FROM resumen_asistencia_diaria
+                              WHERE alumno_id = ? AND sin_toma = 1 AND fecha BETWEEN ? AND ?
+                              ORDER BY fecha DESC, turno");
+        $stmt->execute([$alumnoId, $desde, $hasta]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Bloques sin toma por curso y fecha desde $desde (para preceptor y
+     * directivo). $cursoIds null = todos los cursos.
+     * @return array<int, array{curso_id: int, anio: int, division: int, fecha: string, turno: string, alumnos: int}>
+     */
+    public static function bloquesSinTomaCursos(?array $cursoIds, string $desde, int $limite = 50): array {
+        $db = Database::getConnection();
+        $params = [$desde];
+        $filtro = '';
+        if ($cursoIds !== null) {
+            $cursoIds = array_values(array_map('intval', $cursoIds));
+            if (!$cursoIds) return [];
+            $filtro = ' AND r.curso_id IN (' . implode(',', array_fill(0, count($cursoIds), '?')) . ')';
+            array_push($params, ...$cursoIds);
+        }
+        $stmt = $db->prepare("SELECT r.curso_id, c.anio, c.division, r.fecha, r.turno, COUNT(*) AS alumnos
+                              FROM resumen_asistencia_diaria r
+                              JOIN cursos c ON c.id = r.curso_id
+                              WHERE r.sin_toma = 1 AND r.fecha >= ?$filtro
+                              GROUP BY r.curso_id, c.anio, c.division, r.fecha, r.turno
+                              ORDER BY r.fecha DESC, c.anio, c.division
+                              LIMIT " . max(1, min(500, $limite)));
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

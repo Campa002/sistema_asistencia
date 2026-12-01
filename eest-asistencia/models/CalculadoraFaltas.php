@@ -33,7 +33,8 @@ class CalculadoraFaltas {
      *    presente ya da 1 con la suma normal.
      *  - 'justificado' suma igual que ausente pero marca tiene_justificacion.
      *
-     * @return array{faltas: float, justificado: bool}
+     * @return array{faltas: float, justificado: bool, sinToma: bool}
+     *   sinToma = el bloque no tiene ninguna toma (no se tomó asistencia).
      */
     public static function calcularTurno(array $estadosPorBloque, bool $dobleTurno): array {
         $tope = $dobleTurno ? 0.5 : 1.0;
@@ -42,7 +43,8 @@ class CalculadoraFaltas {
             foreach ((array) $estados as $e) $todos[] = $e;
         }
         if (!$todos) {
-            return ['faltas' => 0.0, 'justificado' => false];
+            // Bloque sin ninguna toma: no suma faltas, pero NO es "presente".
+            return ['faltas' => 0.0, 'justificado' => false, 'sinToma' => true];
         }
 
         $suma = 0.0;
@@ -68,6 +70,7 @@ class CalculadoraFaltas {
         return [
             'faltas' => round(min($suma, $tope), 2),
             'justificado' => in_array('justificado', $todos, true),
+            'sinToma' => false,
         ];
     }
 

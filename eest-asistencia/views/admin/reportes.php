@@ -1018,8 +1018,17 @@ foreach ($presentismo_por_division as $item) {
                 contenido.innerHTML = '<p style="text-align:center; color:#DC3545; padding:24px;">' + data.error + '</p>';
                 return;
             }
+            // Bloques con clases pero sin toma: se listan como "Sin toma"
+            // (no son presentes ni 0 faltas).
+            let sinTomaHtml = '';
+            if (data.sin_toma && data.sin_toma.length) {
+                sinTomaHtml = '<div style="margin:0 0 14px; padding:10px 14px; background:#F8F9FA; border-radius:8px; font-size:13px; color:#071D3A;">'
+                    + '<strong>Sin toma (' + data.sin_toma.length + '):</strong> '
+                    + data.sin_toma.map(b => b.fecha + ' — turno ' + b.turno).join(' · ')
+                    + '<div style="font-size:12px; color:#6C757D; margin-top:4px;">Había clases según el horario pero no se tomó asistencia.</div></div>';
+            }
             if (!data.registros || data.registros.length === 0) {
-                contenido.innerHTML = '<p style="text-align:center; color:#6C757D; padding:24px;">No hay asistencias registradas para este alumno con los filtros actuales.</p>';
+                contenido.innerHTML = sinTomaHtml + '<p style="text-align:center; color:#6C757D; padding:24px;">No hay asistencias registradas para este alumno con los filtros actuales.</p>';
                 return;
             }
 
@@ -1049,7 +1058,7 @@ foreach ($presentismo_por_division as $item) {
             });
 
             html += '</tbody></table>';
-            contenido.innerHTML = html;
+            contenido.innerHTML = sinTomaHtml + html;
         })
         .catch(() => {
             contenido.innerHTML = '<p style="text-align:center; color:#DC3545; padding:24px;">Ocurrió un error al cargar la asistencia detallada.</p>';

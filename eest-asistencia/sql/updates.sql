@@ -229,3 +229,17 @@ WHERE am.activo = 1
 GROUP BY am.curso_id, c.anio, c.division, am.dia_semana
 HAVING COUNT(DISTINCT LOWER(am.modulo_horario)) >= 3
 ORDER BY am.curso_id, am.dia_semana;
+
+-- ---------------------------------------------------------------------
+-- Etapa 2 · B.1 — Bloques sin toma
+-- ---------------------------------------------------------------------
+-- resumen_asistencia_diaria.sin_toma: 1 = ese bloque (turno principal o
+-- contraturno) tenía clases según el horario pero no se tomó asistencia.
+-- Así los paneles y reportes muestran "Sin toma" en lugar de "presente" o
+-- "0 faltas". Las filas existentes quedan en 0 hasta recalcular (ver
+-- docs/DEPLOY.md: recalcular el ciclo lectivo después de aplicar este archivo).
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE resumen_asistencia_diaria ADD COLUMN sin_toma TINYINT(1) NOT NULL DEFAULT 0 COMMENT ''1 = bloque con clases pero sin toma de asistencia'' AFTER tiene_justificacion',
+    'SELECT 1') FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'resumen_asistencia_diaria' AND COLUMN_NAME = 'sin_toma');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

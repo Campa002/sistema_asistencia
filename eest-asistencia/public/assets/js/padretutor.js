@@ -261,6 +261,7 @@ function renderDayRows(){
         <div>
           <div class="day-type">${d.tipo}</div>
           <div class="day-hour">${horaText}</div>
+          ${d.sinToma && d.sinToma.length ? '<div class="day-hour" style="color:#6C757D;font-style:italic;">Sin toma: ' + Polling.esc(d.sinToma.join(', ')) + '</div>' : ''}
         </div>
         ${badgeHtml}
       </div>

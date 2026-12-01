@@ -561,6 +561,6 @@ $usuario = $portal['usuario'];
 </script>
 <script src="../public/assets/js/toast.js"></script>
 <script src="../public/assets/js/polling.js?v=1"></script>
-<script src="../public/assets/js/padretutor.js?v=5"></script>
+<script src="../public/assets/js/padretutor.js?v=6"></script>
 
 </div>

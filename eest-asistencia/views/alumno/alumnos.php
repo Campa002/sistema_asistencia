@@ -15,7 +15,7 @@ $cursoLabelLarga = $curso ? ($curso['anio'] . '° Año - ' . ($curso['especialid
 
 $curso_sidebar = $cursoLabel;
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=3">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=4">
 <link rel="stylesheet" href="../public/assets/css/toast.css">
 <div id="toast-container" class="toast-container"></div>
 
@@ -315,6 +315,9 @@ $curso_sidebar = $cursoLabel;
           <div class="tarjeta-stat">
             <div class="tarjeta-stat-etiqueta">Inasistencias</div>
             <div class="tarjeta-stat-valor" style="color: var(--rojo);"><?= e($portal['faltasTotales']) ?></div>
+            <?php if ($portal['bloquesSinToma'] > 0): ?>
+              <div class="registro-sin-toma" style="margin-top:6px;"><?= e((string) $portal['bloquesSinToma']) ?> bloque(s) sin toma</div>
+            <?php endif; ?>
           </div>
           <div class="tarjeta-stat">
             <div class="tarjeta-stat-etiqueta-icono">
@@ -427,6 +430,9 @@ $curso_sidebar = $cursoLabel;
                   <div class="registro-estado">
                     <span class="badge-estado <?= e($h['estado']) ?>"><?= e($labelEstado) ?></span>
                     <span class="registro-falta"><?= e(number_format($h['falta'], 2)) ?> Falta</span>
+                    <?php if (!empty($h['sinToma'])): ?>
+                      <span class="registro-sin-toma" title="Había clases en ese turno pero no se tomó asistencia">Sin toma: <?= e(implode(', ', $h['sinToma'])) ?></span>
+                    <?php endif; ?>
                   </div>
                 </div>
               <?php endforeach; endif; ?>

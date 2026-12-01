@@ -705,7 +705,7 @@ class Asistencia {
                     . ($armado['doble'] ? ', doble turno' : ', turno único')
                     . ($partes ? ' — ' . implode(' | ', $partes) : ' — sin tomas');
                 $r = $dia['porTurno'][$clave];
-                self::guardarResumenDiario($alumnoId, $cursoId, $fecha, $bloque['turno'], $r['faltas'], $r['justificado'], $detalle);
+                self::guardarResumenDiario($alumnoId, $cursoId, $fecha, $bloque['turno'], $r['faltas'], $r['justificado'], $detalle, $r['sinToma']);
                 $turnosGuardados[$bloque['turno']] = true;
             }
         }
@@ -746,27 +746,28 @@ class Asistencia {
         return array_keys($turnos);
     }
 
-    private static function guardarResumenDiario($alumnoId, $cursoId, $fecha, $turno, $faltas, $tieneJustificacion, $detalleCalculo) {
+    private static function guardarResumenDiario($alumnoId, $cursoId, $fecha, $turno, $faltas, $tieneJustificacion, $detalleCalculo, bool $sinToma = false) {
         $db = Database::getConnection();
         // PDO sin emulación manda el bool false como '' y MySQL/MariaDB en
         // modo estricto (el default en servidores Linux) rechaza '' en una
         // columna tinyint: se normaliza a 0/1 y la falta a número.
         $tieneJustificacion = $tieneJustificacion ? 1 : 0;
+        $sinToma = $sinToma ? 1 : 0;
         $faltas = round((float) $faltas, 2);
         $stmt = $db->prepare("SELECT id FROM resumen_asistencia_diaria WHERE alumno_id = ? AND curso_id = ? AND fecha = ? AND turno = ? LIMIT 1");
         $stmt->execute([$alumnoId, $cursoId, $fecha, $turno]);
         $existe = $stmt->fetch();
 
         if ($existe) {
-            $stmt = $db->prepare("UPDATE resumen_asistencia_diaria 
-                                  SET faltas_total = ?, tiene_justificacion = ?, detalle_calculo = ?, updated_at = NOW()
-                                  WHERE id = ?");
-            $stmt->execute([$faltas, $tieneJustificacion, $detalleCalculo, $existe['id']]);
+            $db->prepare("UPDATE resumen_asistencia_diaria
+                          SET faltas_total = ?, tiene_justificacion = ?, sin_toma = ?, detalle_calculo = ?, updated_at = NOW()
+                          WHERE id = ?")
+               ->execute([$faltas, $tieneJustificacion, $sinToma, $detalleCalculo, $existe['id']]);
         } else {
-            $stmt = $db->prepare("INSERT INTO resumen_asistencia_diaria 
-                                  (alumno_id, curso_id, fecha, turno, faltas_total, tiene_justificacion, detalle_calculo)
-                                  VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$alumnoId, $cursoId, $fecha, $turno, $faltas, $tieneJustificacion, $detalleCalculo]);
+            $db->prepare("INSERT INTO resumen_asistencia_diaria
+                          (alumno_id, curso_id, fecha, turno, faltas_total, tiene_justificacion, sin_toma, detalle_calculo)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+               ->execute([$alumnoId, $cursoId, $fecha, $turno, $faltas, $tieneJustificacion, $sinToma, $detalleCalculo]);
         }
     }
 

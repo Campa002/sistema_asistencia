@@ -180,10 +180,19 @@ class AdminReportesController {
             ];
         }, $datos['registros']);
 
+        // Bloques sin toma del alumno en el período filtrado.
+        $desde = !empty($filters['fecha_desde']) ? $filters['fecha_desde'] : '2000-01-01';
+        $hasta = !empty($filters['fecha_hasta']) ? $filters['fecha_hasta'] : '2100-12-31';
+        $sinToma = array_map(fn($b) => [
+            'fecha' => e(date('d/m/Y', strtotime($b['fecha']))),
+            'turno' => e(ucfirst($b['turno'])),
+        ], Reporte::bloquesSinTomaAlumno((int) $alumnoId, $desde, $hasta));
+
         header('Content-Type: application/json');
         echo json_encode([
             'total' => $datos['total'],
-            'registros' => $registros
+            'registros' => $registros,
+            'sin_toma' => $sinToma,
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
