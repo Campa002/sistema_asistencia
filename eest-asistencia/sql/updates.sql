@@ -51,3 +51,24 @@ LEFT JOIN alumno_cursos ac
 LEFT JOIN solicitudes_acceso sa ON sa.usuario_id = u.id AND sa.tipo = 'alumno'
 WHERE u.rol = 'alumno' AND u.estado = 'activo' AND ac.id IS NULL
 ORDER BY u.apellido, u.nombre;
+
+-- ---------------------------------------------------------------------
+-- 2.1 DIAGNÓSTICO (solo lectura): registros "modificada" sin auditoría de Admin
+-- ---------------------------------------------------------------------
+-- Antes de esta versión, las ediciones del Preceptor (editar desde el
+-- Historial, repetir la toma, registrar retiro, aprobar justificación)
+-- pasaban el registro a 'modificada', estado reservado a las correcciones
+-- del Administrador (hallazgo H6). Esta consulta lista los registros
+-- 'modificada' en los que ningún usuario admin dejó auditoría: casi seguro
+-- fueron editados solo por un preceptor. NO se cambian: decidir a mano si
+-- vuelven a 'abierta' (o 'cerrada' si su mes ya está cerrado).
+SELECT ra.id, ra.fecha, ra.curso_id, ra.materia_id, ra.preceptor_id,
+       (SELECT GROUP_CONCAT(DISTINCT u2.rol) FROM auditoria_asistencias a2
+          JOIN usuarios u2 ON u2.id = a2.usuario_id WHERE a2.registro_id = ra.id) AS roles_que_auditaron
+FROM registros_asistencia ra
+WHERE ra.estado = 'modificada'
+  AND NOT EXISTS (
+        SELECT 1 FROM auditoria_asistencias a
+        JOIN usuarios u ON u.id = a.usuario_id
+        WHERE a.registro_id = ra.id AND u.rol = 'admin')
+ORDER BY ra.fecha DESC, ra.id;

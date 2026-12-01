@@ -443,6 +443,136 @@ class Asistencia {
         }
     }
 
+    /**
+     * Edición de detalles hecha por el PRECEPTOR (toma repetida, edición
+     * desde el Historial, retiro anticipado, justificación aprobada).
+     *
+     * A diferencia de updateRegistro() (exclusiva del Admin), NO cambia
+     * registros_asistencia.estado a 'modificada': ese estado significa
+     * "corregido por Administración" (reglas_del_sistema.md §9) y además
+     * bloqueaba al preceptor para seguir editando su propio registro (H6).
+     *
+     * Sí: actualiza los detalles, marca detalles_asistencia.modificado = 1
+     * cuando cambia algo ya cargado, guarda el cambio en
+     * historial_cambios_asistencia y en auditoria_asistencias, recalcula el
+     * resumen diario y dispara las alertas (después del commit).
+     *
+     * $cambios: [alumno_id => 'estado'] o
+     *           [alumno_id => ['estado' => ..., 'hora_llegada' => 'HH:MM'|null,
+     *                          'minutos_tarde' => int|null, 'hora_retiro' => 'HH:MM:SS'|null]]
+     * Solo se tocan las columnas presentes en cada array.
+     *
+     * @return array{ok: bool, cambios: int, detalles: array<int,int>, error?: string}
+     *         detalles = [alumno_id => detalle_id] de los alumnos procesados.
+     */
+    public static function actualizarDetallesPreceptor(int $registroId, array $cambios, int $usuarioId, string $motivo = ''): array {
+        $db = Database::getConnection();
+        $enTransaccionExterna = $db->inTransaction();
+        if (!$enTransaccionExterna) $db->beginTransaction();
+
+        try {
+            $registro = self::getByIdRaw($registroId);
+            if (!$registro || self::normalizeRegistroEstado($registro['estado']) === 'anulada') {
+                if (!$enTransaccionExterna) $db->rollBack();
+                return ['ok' => false, 'cambios' => 0, 'detalles' => [], 'error' => 'El registro no existe o está anulado.'];
+            }
+
+            $actuales = [];
+            foreach (self::getDetallesByRegistroId($registroId) as $d) {
+                $actuales[(int) $d['alumno_id']] = $d;
+            }
+
+            $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+            $stmtHist = $db->prepare("INSERT INTO historial_cambios_asistencia
+                (detalle_id, registro_id, alumno_id, estado_anterior, estado_nuevo, modificado_por, motivo, ip_address)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+
+            $totalCambios = 0;
+            $detalleIds = [];
+            $afectados = [];
+            foreach ($cambios as $alumnoId => $cambio) {
+                $alumnoId = (int) $alumnoId;
+                if (!is_array($cambio)) $cambio = ['estado' => $cambio];
+                $estadoNuevo = self::normalizeDetalleEstado($cambio['estado'] ?? null);
+                $extras = array_intersect_key($cambio, array_flip(['hora_llegada', 'minutos_tarde', 'hora_retiro']));
+
+                if (!isset($actuales[$alumnoId])) {
+                    $cols = ['registro_id', 'alumno_id', 'estado', 'modificado'];
+                    $vals = [$registroId, $alumnoId, $estadoNuevo, 1];
+                    foreach ($extras as $col => $val) { $cols[] = $col; $vals[] = $val; }
+                    $db->prepare("INSERT INTO detalles_asistencia (" . implode(', ', $cols) . ") VALUES (" . implode(', ', array_fill(0, count($cols), '?')) . ")")
+                       ->execute($vals);
+                    $detalleId = (int) $db->lastInsertId();
+                    $stmtHist->execute([$detalleId, $registroId, $alumnoId, null, $estadoNuevo, $usuarioId, $motivo ?: null, $ip]);
+                    self::registrarAuditoria($registroId, $alumnoId, $usuarioId, 'editar_preceptor', 'estado', null, $estadoNuevo, $motivo);
+                    $detalleIds[$alumnoId] = $detalleId;
+                    $afectados[] = $alumnoId;
+                    $totalCambios++;
+                    continue;
+                }
+
+                $actual = $actuales[$alumnoId];
+                $detalleId = (int) $actual['id'];
+                $detalleIds[$alumnoId] = $detalleId;
+                $estadoAnterior = self::normalizeDetalleEstado($actual['estado']);
+
+                $sets = [];
+                $params = [];
+                if ($estadoAnterior !== $estadoNuevo) {
+                    $sets[] = 'estado = ?';
+                    $params[] = $estadoNuevo;
+                }
+                foreach ($extras as $col => $val) {
+                    if ((string) ($actual[$col] ?? '') !== (string) ($val ?? '')) {
+                        $sets[] = "$col = ?";
+                        $params[] = $val;
+                    }
+                }
+                if (!$sets) continue;
+
+                $sets[] = 'modificado = 1';
+                $sets[] = 'updated_at = NOW()';
+                $params[] = $detalleId;
+                $db->prepare("UPDATE detalles_asistencia SET " . implode(', ', $sets) . " WHERE id = ?")->execute($params);
+
+                if ($estadoAnterior !== $estadoNuevo) {
+                    $stmtHist->execute([$detalleId, $registroId, $alumnoId, $estadoAnterior, $estadoNuevo, $usuarioId, $motivo ?: null, $ip]);
+                    self::registrarAuditoria($registroId, $alumnoId, $usuarioId, 'editar_preceptor', 'estado', $estadoAnterior, $estadoNuevo, $motivo);
+                }
+                foreach ($extras as $col => $val) {
+                    if ((string) ($actual[$col] ?? '') !== (string) ($val ?? '')) {
+                        self::registrarAuditoria($registroId, $alumnoId, $usuarioId, 'editar_preceptor', $col, $actual[$col] ?? null, $val, $motivo);
+                    }
+                }
+                $afectados[] = $alumnoId;
+                $totalCambios++;
+            }
+
+            if ($totalCambios > 0) {
+                self::calcularResumenDiario((int) $registro['curso_id'], $registro['fecha']);
+            }
+
+            if (!$enTransaccionExterna) $db->commit();
+        } catch (Exception $e) {
+            if (!$enTransaccionExterna && $db->inTransaction()) $db->rollBack();
+            if ($enTransaccionExterna) throw $e;
+            return ['ok' => false, 'cambios' => 0, 'detalles' => [], 'error' => 'No se pudo guardar la edición.'];
+        }
+
+        // Alertas "best effort", fuera de la transacción.
+        if (!$enTransaccionExterna) {
+            foreach (array_unique($afectados) as $alumnoIdAfectado) {
+                try {
+                    NotificacionFaltas::verificarYNotificar((int) $alumnoIdAfectado, $usuarioId);
+                } catch (Exception $e) {
+                    // La edición ya quedó guardada.
+                }
+            }
+        }
+
+        return ['ok' => true, 'cambios' => $totalCambios, 'detalles' => $detalleIds];
+    }
+
     public static function anularRegistro($registroId, $adminId, $observaciones = '') {
         $db = Database::getConnection();
         $db->beginTransaction();
@@ -475,99 +605,6 @@ class Asistencia {
             $db->rollBack();
             return false;
         }
-    }
-
-    /**
-     * Crea (o, si ya existe una toma abierta para el mismo contexto, actualiza
-     * de forma controlada vía updateRegistro) una toma real de asistencia
-     * tomada por un preceptor desde su portal. Reutiliza updateRegistro(),
-     * calcularResumenDiario() y registrarAuditoria() — no duplica ninguna
-     * lógica de cálculo de faltas ni de resumen.
-     *
-     * $estadosPorAlumno: [alumno_id => 'p'|'a'|'t'|'ra'] ya validado por el
-     * controller (alumnos reales del curso, todos presentes en el array).
-     *
-     * @return array{ok:bool, accion?:string, registroId?:int, error?:string}
-     */
-    public static function registrarTomaPreceptor(
-        int $cursoId,
-        int $materiaId,
-        int $preceptorId,
-        string $fecha,
-        string $turno,
-        string $horaInicio,
-        string $horaFin,
-        int $cicloLectivo,
-        array $estadosPorAlumno
-    ): array {
-        $mapaEstados = ['p' => 'presente', 'a' => 'ausente', 't' => 'llegada_tarde', 'ra' => 'retirado_anticipado'];
-        $bloqueHorario = self::inferirBloqueHorario($turno, $horaInicio);
-        $moduloHorario = $bloqueHorario === 'primera_hora' ? '1ra Hora' : '2da Hora';
-
-        $db = Database::getConnection();
-
-        // ¿Ya existe una toma para este contexto exacto? (mismo índice único
-        // que ya protege la tabla: curso_id + materia_id + fecha + modulo_horario)
-        $stmt = $db->prepare("SELECT id FROM registros_asistencia WHERE curso_id = ? AND materia_id = ? AND fecha = ? AND modulo_horario = ? LIMIT 1");
-        $stmt->execute([$cursoId, $materiaId, $fecha, $moduloHorario]);
-        $existenteId = $stmt->fetchColumn();
-
-        if ($existenteId) {
-            $registroExistente = self::getByIdRaw((int) $existenteId);
-            if (!$registroExistente || self::resolveEstadoRegistro($registroExistente) !== 'abierta') {
-                return ['ok' => false, 'error' => 'Ya existe una toma de asistencia finalizada para este curso, materia, fecha y módulo. No se puede volver a cargar; pedile a Administración que la edite si hace falta corregirla.'];
-            }
-
-            $alumnosParaUpdate = [];
-            foreach ($estadosPorAlumno as $alumnoId => $codigo) {
-                $alumnosParaUpdate[(int) $alumnoId] = $mapaEstados[$codigo] ?? 'ausente';
-            }
-            $ok = self::updateRegistro((int) $existenteId, ['alumnos' => $alumnosParaUpdate], $preceptorId, 'Actualización de toma de asistencia desde el portal de Preceptor.');
-            if (!$ok) {
-                return ['ok' => false, 'error' => 'No se pudo actualizar la toma existente.'];
-            }
-            return ['ok' => true, 'accion' => 'actualizado', 'registroId' => (int) $existenteId];
-        }
-
-        $db->beginTransaction();
-        try {
-            $stmt = $db->prepare("INSERT INTO registros_asistencia
-                (curso_id, materia_id, preceptor_id, fecha, modulo_horario, bloque_horario, hora_inicio, hora_fin, turno, estado, ciclo_lectivo)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'abierta', ?)");
-            $stmt->execute([$cursoId, $materiaId, $preceptorId, $fecha, $moduloHorario, $bloqueHorario, $horaInicio, $horaFin, self::normalizeTurno($turno), $cicloLectivo]);
-            $registroId = (int) $db->lastInsertId();
-
-            $stmtDet = $db->prepare("INSERT INTO detalles_asistencia (registro_id, alumno_id, estado) VALUES (?, ?, ?)");
-            foreach ($estadosPorAlumno as $alumnoId => $codigo) {
-                $estado = $mapaEstados[$codigo] ?? 'ausente';
-                $stmtDet->execute([$registroId, (int) $alumnoId, $estado]);
-            }
-
-            self::registrarAuditoria($registroId, null, $preceptorId, 'crear', 'estado', null, 'abierta', 'Toma de asistencia creada desde el portal de Preceptor.');
-
-            self::calcularResumenDiario($cursoId, $fecha);
-
-            $db->commit();
-        } catch (Exception $e) {
-            $db->rollBack();
-            // Condición de carrera (doble clic / dos pestañas): otra petición
-            // ganó la inserción entre el SELECT y el INSERT — el índice único
-            // de la tabla es la última línea de defensa contra el duplicado.
-            if (str_contains($e->getMessage(), 'uq_curso_materia_fecha_modulo')) {
-                return ['ok' => false, 'error' => 'Ya se registró una toma para este mismo curso, materia, fecha y módulo justo ahora. Recargá la pantalla antes de reintentar.'];
-            }
-            return ['ok' => false, 'error' => 'No se pudo guardar la toma de asistencia.'];
-        }
-
-        foreach (array_keys($estadosPorAlumno) as $alumnoIdAfectado) {
-            try {
-                NotificacionFaltas::verificarYNotificar((int) $alumnoIdAfectado, (int) $preceptorId);
-            } catch (Exception $e) {
-                // No interrumpe el flujo: la toma ya quedó guardada.
-            }
-        }
-
-        return ['ok' => true, 'accion' => 'creado', 'registroId' => $registroId];
     }
 
     private static function registrarAuditoria($registroId, $alumnoId, $usuarioId, $accion, $campoModificado, $valorAnterior, $valorNuevo, $observaciones = '') {

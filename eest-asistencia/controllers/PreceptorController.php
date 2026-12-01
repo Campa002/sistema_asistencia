@@ -426,15 +426,10 @@ class PreceptorController {
     }
 
     /**
-     * Reemplaza a Asistencia::registrarTomaPreceptor(), que NO existe en la
-     * copia real de models/Asistencia.php del servidor (ver error "Call to
-     * undefined method"). Replica la misma lógica —crear el registro, o
-     * actualizarlo si ya hay uno abierto para el mismo curso+materia+fecha+
-     * módulo— usando solo métodos públicos ya confirmados
-     * (Asistencia::getById, Asistencia::updateRegistro,
-     * Asistencia::calcularResumenDiario) más el INSERT inicial por SQL
-     * directo, porque no hay otro método público para crear un registro
-     * nuevo. No se modifica models/Asistencia.php.
+     * Crea la toma de asistencia del preceptor, o la actualiza si ya hay una
+     * abierta para el mismo curso + materia + fecha + módulo. La
+     * actualización usa Asistencia::actualizarDetallesPreceptor(), que no
+     * pasa el registro a 'modificada' (reservado al Admin, hallazgos H6/N1).
      */
     private static function registrarTomaPreceptorLocal(
         int $cursoId,
@@ -470,8 +465,10 @@ class PreceptorController {
             foreach ($estadosPorAlumno as $alumnoId => $codigo) {
                 $alumnosParaUpdate[(int) $alumnoId] = $mapaEstados[$codigo] ?? 'ausente';
             }
-            $ok = Asistencia::updateRegistro((int) $existenteId, ['alumnos' => $alumnosParaUpdate], $preceptorId, 'Actualización de toma de asistencia desde el portal de Preceptor.');
-            if (!$ok) {
+            // Edición "de preceptor": no pasa el registro a 'modificada'
+            // (ese estado queda reservado a las correcciones del Admin).
+            $res = Asistencia::actualizarDetallesPreceptor((int) $existenteId, $alumnosParaUpdate, $preceptorId, 'Actualización de toma de asistencia desde el portal de Preceptor.');
+            if (!$res['ok']) {
                 return ['ok' => false, 'error' => 'No se pudo actualizar la toma existente.'];
             }
             return ['ok' => true, 'accion' => 'actualizado', 'registroId' => (int) $existenteId];
@@ -509,7 +506,8 @@ class PreceptorController {
             if (str_contains($e->getMessage(), 'uq_curso_materia_fecha_modulo')) {
                 return ['ok' => false, 'error' => 'Ya se registró una toma para este mismo curso, materia, fecha y módulo justo ahora. Recargá la pantalla antes de reintentar.'];
             }
-            return ['ok' => false, 'error' => 'No se pudo guardar la toma de asistencia: ' . $e->getMessage()];
+            error_log('[PreceptorController] Error guardando toma de asistencia: ' . $e->getMessage());
+            return ['ok' => false, 'error' => 'No se pudo guardar la toma de asistencia.'];
         }
 
         try {
@@ -598,9 +596,8 @@ class PreceptorController {
 
     /**
      * Guardado real de una toma de asistencia desde "Tomar Asistencia"
-     * (AJAX). Reutiliza Asistencia::registrarTomaPreceptor(), que a su vez
-     * reutiliza updateRegistro()/calcularResumenDiario()/registrarAuditoria()
-     * — no duplica lógica de faltas ni de resumen. Nunca confía en datos que
+     * (AJAX), vía registrarTomaPreceptorLocal() — no duplica lógica de
+     * faltas ni de resumen (Asistencia::calcularResumenDiario). Nunca confía en datos que
      * vienen del navegador sin verificarlos contra la BD real: curso propio,
      * materia realmente agendada para ese curso/día/horario, y alumnos
      * realmente matriculados en ese curso.
@@ -795,9 +792,9 @@ class PreceptorController {
     /**
      * Edición real de un registro ya existente desde el Historial del
      * Preceptor (reglas_del_sistema.md §3: "Puede modificar asistencias solo
-     * dentro del mes activo" / aclaraciones: límite de 30 días). Reutiliza
-     * Asistencia::updateRegistro() — no duplica lógica de auditoría, resumen
-     * diario ni recálculo de faltas.
+     * dentro del mes activo"). Usa Asistencia::actualizarDetallesPreceptor():
+     * audita y recalcula igual que el Admin, pero sin pasar el registro a
+     * 'modificada'.
      */
     public static function editarAsistenciaAjax(): void {
         require_role('preceptor');
@@ -847,8 +844,8 @@ class PreceptorController {
             return;
         }
 
-        $ok = Asistencia::updateRegistro($registroId, ['alumnos' => $estadosValidados], $preceptorId, 'Edición de asistencia desde el portal de Preceptor.');
-        if (!$ok) {
+        $res = Asistencia::actualizarDetallesPreceptor($registroId, $estadosValidados, $preceptorId, 'Edición de asistencia desde el portal de Preceptor.');
+        if (!$res['ok']) {
             http_response_code(409);
             echo json_encode(['ok' => false, 'error' => 'No se pudo guardar la edición.']);
             return;
@@ -1037,12 +1034,10 @@ class PreceptorController {
     /**
      * Aprueba una justificación real (reglas_del_sistema.md §14: "El
      * Preceptor aprueba/rechaza. El justificado suma falta pero queda
-     * marcado."). Reutiliza Asistencia::updateRegistro() para pasar el
-     * detalle a estado 'justificado' — el mismo método que ya usa Admin y el
-     * resto de Preceptor, así que el recálculo de resumen/auditoría es
-     * exactamente el mismo, no una lógica paralela. La falta NO desaparece
-     * (updateRegistro/calcularFaltaTurno ya suman 1.0 para 'justificado',
-     * igual que para 'ausente' — solo cambia que queda marcada).
+     * marcado."). Pasa el detalle a 'justificado' con
+     * Asistencia::actualizarDetallesPreceptor(). La falta NO desaparece
+     * (calcularFaltaTurno suma 1.0 para 'justificado', igual que para
+     * 'ausente' — solo cambia que queda marcada).
      */
     public static function aprobarJustificacionAjax(): void {
         require_role('preceptor');
@@ -1078,16 +1073,33 @@ class PreceptorController {
             return;
         }
 
-        $db->prepare("UPDATE justificaciones SET estado = 'aprobada', revisado_por = ?, fecha_revision = NOW(), comentario_revisor = ? WHERE id = ?")
-           ->execute([$preceptorId, $comentario ?: null, $justificacionId]);
-
+        // Aprobar la justificación y marcar el detalle como 'justificado' en
+        // una sola transacción. Edición "de preceptor": el registro no pasa a
+        // 'modificada' (H6).
         require_once __DIR__ . '/../models/Asistencia.php';
-        Asistencia::updateRegistro(
-            (int) $just['registro_id'],
-            ['alumnos' => [(int) $just['detalle_alumno_id'] => 'justificado']],
-            $preceptorId,
-            "Justificación #$justificacionId aprobada."
-        );
+        $db->beginTransaction();
+        try {
+            $db->prepare("UPDATE justificaciones SET estado = 'aprobada', revisado_por = ?, fecha_revision = NOW(), comentario_revisor = ? WHERE id = ?")
+               ->execute([$preceptorId, $comentario ?: null, $justificacionId]);
+            $res = Asistencia::actualizarDetallesPreceptor(
+                (int) $just['registro_id'],
+                [(int) $just['detalle_alumno_id'] => 'justificado'],
+                $preceptorId,
+                "Justificación #$justificacionId aprobada."
+            );
+            if (!$res['ok']) throw new RuntimeException($res['error'] ?? 'Error al justificar');
+            $db->commit();
+        } catch (Exception $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            http_response_code(409);
+            echo json_encode(['ok' => false, 'error' => 'No se pudo aprobar la justificación.']);
+            return;
+        }
+        try {
+            NotificacionFaltas::verificarYNotificar((int) $just['detalle_alumno_id'], $preceptorId);
+        } catch (Exception $e) {
+            // Best-effort.
+        }
 
         require_once __DIR__ . '/../models/LogActividad.php';
         try {
@@ -1157,10 +1169,8 @@ class PreceptorController {
 
     /**
      * Registra el retiro anticipado de un alumno sobre una asistencia YA
-     * tomada hoy (sección "Retiros"). Reutiliza Asistencia::updateRegistro()
-     * para el cambio de estado (misma auditoría/resumen que el resto del
-     * sistema) y solo agrega directamente la hora_retiro real, que
-     * updateRegistro() no gestiona — no se duplica la lógica de faltas.
+     * tomada hoy (sección "Retiros"), con
+     * Asistencia::actualizarDetallesPreceptor() (estado + hora_retiro).
      */
     public static function registrarRetiroAjax(): void {
         require_role('preceptor');
@@ -1201,20 +1211,18 @@ class PreceptorController {
             return;
         }
 
-        $ok = Asistencia::updateRegistro(
+        $horaRetiro = (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('H:i:s');
+        $res = Asistencia::actualizarDetallesPreceptor(
             (int) $detalle['registro_id'],
-            ['alumnos' => [(int) $detalle['alumno_id'] => 'retirado_anticipado']],
+            [(int) $detalle['alumno_id'] => ['estado' => 'retirado_anticipado', 'hora_retiro' => $horaRetiro]],
             $preceptorId,
             'Retiro anticipado registrado desde el portal de Preceptor.'
         );
-        if (!$ok) {
+        if (!$res['ok']) {
             http_response_code(409);
             echo json_encode(['ok' => false, 'error' => 'No se pudo registrar el retiro.']);
             return;
         }
-
-        $horaRetiro = (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('H:i:s');
-        $db->prepare("UPDATE detalles_asistencia SET hora_retiro = ? WHERE id = ?")->execute([$horaRetiro, $detalleId]);
 
         require_once __DIR__ . '/../models/LogActividad.php';
         try {
