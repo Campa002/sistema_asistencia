@@ -61,6 +61,9 @@ class AdminGestionTecnicaController {
         foreach ($configuraciones as $conf) {
             $clave = $conf['clave'];
             $tipo = $conf['tipo'];
+            if ($clave === 'alertas_tarde_desde') {
+                continue; // uso interno (avisos de llegada tarde), no se edita a mano
+            }
 
             if ($tipo === 'booleano') {
                 // Un checkbox no marcado no viaja en el POST: su ausencia significa "0".

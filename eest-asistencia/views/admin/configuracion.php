@@ -45,6 +45,8 @@ $estado_backup_colores = [
 // no por SMTP propio. Estas 4 claves quedan obsoletas para la edición desde acá,
 // pero NO se borran de configuracion_sistema (se conservan como histórico).
 $claves_smtp_obsoletas = ['email_smtp_host', 'email_smtp_pass', 'email_smtp_port', 'email_smtp_user'];
+// Claves de uso interno que no se editan a mano.
+$claves_smtp_obsoletas[] = 'alertas_tarde_desde';
 $configuraciones_editables = array_filter($configuraciones, function ($c) use ($claves_smtp_obsoletas) {
     return !in_array($c['clave'], $claves_smtp_obsoletas, true);
 });

@@ -93,6 +93,7 @@ crear el primer administrador a mano).
 | Tabla `actas_inasistencia` | El Directivo registra que labró el acta de la alerta de 20 faltas. |
 | Clave `mysqldump_path` | Ruta de mysqldump si el backup no lo encuentra solo. |
 | Borra la clave `maximo_tardanzas` | Contradecía la regla de 0,25 por llegada tarde; no se usaba. |
+| Clave `alertas_tarde_desde` (uso interno) | Fecha y hora desde la que se avisan llegadas tarde: al aplicar `updates.sql` queda en "ahora menos 7 días", así no se avisa el historial viejo; después se avisa cada llegada tarde nueva aunque se cargue días más tarde. No se toca si ya existe. |
 | `resumen_asistencia_diaria.sin_toma` | Marca el turno principal o contraturno con clases pero sin asistencia tomada ("Sin toma"). |
 
 ## 5. Servidor web

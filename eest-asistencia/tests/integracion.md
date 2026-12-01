@@ -40,6 +40,8 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] En Retiros, registrar un retiro con motivo, menor de edad y adulto
   que retira (nombre, apellido, DNI).
 - [ ] El tutor ve el aviso de llegada tarde en su campana.
+- [ ] Cargar (o editar) hoy una llegada tarde de una clase de hace más de
+  una semana: el tutor también recibe el aviso.
 - [ ] Admin → Asistencias → ver el registro: muestra hora de llegada,
   minutos y datos del retiro.
 - [ ] Un alumno trasladado (matrícula "trasladado") o con usuario inactivo

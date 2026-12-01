@@ -211,6 +211,15 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM configuracion_sistema WHERE clave = 'm
 -- código la usaba.
 DELETE FROM configuracion_sistema WHERE clave = 'maximo_tardanzas';
 
+-- Avisos de llegada tarde: la primera vez que se aplica este archivo se
+-- guarda "ahora menos 7 días". Las llegadas tarde del historial anterior no
+-- se avisan; desde ahí se avisa cada una nueva aunque se cargue tarde.
+-- Si la clave ya existe no se toca.
+INSERT INTO configuracion_sistema (clave, valor, descripcion, tipo)
+SELECT 'alertas_tarde_desde', DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%Y-%m-%d %H:%i:%s'),
+       'Desde cuándo se avisan llegadas tarde (uso interno)', 'texto'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM configuracion_sistema WHERE clave = 'alertas_tarde_desde');
+
 -- ---------------------------------------------------------------------
 -- Etapa 2 · B — DIAGNÓSTICO (solo lectura): cursos con clases en 3 turnos el mismo día
 -- ---------------------------------------------------------------------

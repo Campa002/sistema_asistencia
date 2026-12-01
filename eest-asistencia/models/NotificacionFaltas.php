@@ -25,8 +25,15 @@ require_once __DIR__ . '/Matricula.php';
  */
 class NotificacionFaltas {
 
-    /** Solo se avisan llegadas tarde de los últimos días (evita avisar el historial viejo). */
-    private const DIAS_AVISO_TARDE = 7;
+    /**
+     * Clave de configuracion_sistema con la fecha y hora desde la que se
+     * avisan llegadas tarde. La fija updates.sql al aplicarse (ahora menos
+     * 7 días) para que la primera vez no se avise el historial viejo; desde
+     * entonces se avisa cada llegada tarde nueva aunque se cargue días
+     * después de la clase.
+     */
+    public const CLAVE_ALERTAS_TARDE_DESDE = 'alertas_tarde_desde';
+    private const DIAS_PRIMERA_VEZ = 7;
 
     public static function verificarYNotificar(int $alumnoId, ?int $creadoPor = null): void {
         $db = Database::getConnection();
@@ -143,8 +150,29 @@ class NotificacionFaltas {
     }
 
     /**
-     * Aviso al tutor por cada llegada tarde (o ausente con presente) de los
-     * últimos días, una vez por detalle.
+     * Desde cuándo se avisan llegadas tarde (Y-m-d H:i:s). Si la clave no
+     * existe (base sin updates.sql), la crea con ahora menos 7 días, el
+     * mismo criterio que usa updates.sql.
+     */
+    public static function alertasTardeDesde(PDO $db): string {
+        $stmt = $db->prepare("SELECT valor FROM configuracion_sistema WHERE clave = ? LIMIT 1");
+        $stmt->execute([self::CLAVE_ALERTAS_TARDE_DESDE]);
+        $valor = trim((string) $stmt->fetchColumn());
+        if (preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/', $valor)) {
+            return strlen($valor) === 10 ? "$valor 00:00:00" : $valor;
+        }
+        $desde = date('Y-m-d H:i:s', strtotime('-' . self::DIAS_PRIMERA_VEZ . ' days'));
+        $db->prepare("INSERT INTO configuracion_sistema (clave, valor, descripcion, tipo) VALUES (?, ?, ?, 'texto')
+                      ON DUPLICATE KEY UPDATE valor = VALUES(valor)")
+           ->execute([self::CLAVE_ALERTAS_TARDE_DESDE, $desde, 'Desde cuándo se avisan llegadas tarde (uso interno)']);
+        return $desde;
+    }
+
+    /**
+     * Aviso al tutor por cada llegada tarde (o ausente con presente), una
+     * vez por detalle. Se avisan las cargadas o modificadas desde
+     * alertas_tarde_desde, sin importar la fecha de la clase, y las de
+     * clases desde esa fecha.
      */
     private static function avisarLlegadasTarde(PDO $db, array $alumno, int $creadoPor): void {
         $alumnoId = (int) $alumno['id'];
@@ -154,8 +182,9 @@ class NotificacionFaltas {
                               JOIN materias m ON m.id = reg.materia_id
                               WHERE da.alumno_id = ? AND da.estado IN ('llegada_tarde', 'ausente_con_presente')
                                 AND reg.estado != 'anulada'
-                                AND reg.fecha >= DATE_SUB(CURDATE(), INTERVAL " . self::DIAS_AVISO_TARDE . " DAY)");
-        $stmt->execute([$alumnoId]);
+                                AND (da.updated_at >= ? OR reg.fecha >= ?)");
+        $desde = self::alertasTardeDesde($db);
+        $stmt->execute([$alumnoId, $desde, substr($desde, 0, 10)]);
         $tardes = $stmt->fetchAll(PDO::FETCH_ASSOC);
         if (!$tardes) return;
 
