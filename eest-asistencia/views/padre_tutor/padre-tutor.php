@@ -316,7 +316,12 @@ $usuario = $portal['usuario'];
         <!-- Lista -->
         <div class="msg-sidebar" id="msg-list-panel">
           <div class="msg-sidebar-header">
-            <div class="msg-sidebar-title">Mensajes</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div class="msg-sidebar-title">Mensajes</div>
+              <?php if (!empty($portal['contactosPreceptores'])): ?>
+                <button type="button" class="btn-nuevo-msg" onclick="abrirModalNuevoMensajePT()">Nuevo mensaje</button>
+              <?php endif; ?>
+            </div>
             <div class="msg-search-wrap">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               <input type="text" placeholder="Buscar preceptor.." oninput="filterMsgs(this.value)">
@@ -491,6 +496,30 @@ $usuario = $portal['usuario'];
 </div>
 
 <!-- Modal: enviar justificación -->
+<style>
+  .btn-nuevo-msg { background: var(--blue-btn, #3498DB); color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .pt-label { display: block; font-size: 12px; font-weight: 600; color: #6C757D; text-transform: uppercase; margin-bottom: 6px; }
+  .pt-input { width: 100%; border: 1px solid #dfe3e8; border-radius: 8px; padding: 9px 12px; font-size: 14px; margin-bottom: 12px; }
+</style>
+<div class="confirm-overlay" id="modal-nuevo-msg-pt" style="display:none;">
+  <div class="confirm-modal" style="max-width:400px;text-align:left;">
+    <div class="confirm-modal__titulo" style="text-align:left;">Nuevo mensaje al preceptor</div>
+    <div id="nuevo-msg-pt-hijo-wrap">
+      <label class="pt-label" for="nuevo-msg-pt-hijo">Hijo/a</label>
+      <select id="nuevo-msg-pt-hijo" class="pt-input" onchange="cargarPreceptoresPT()"></select>
+    </div>
+    <label class="pt-label" for="nuevo-msg-pt-preceptor">Preceptor</label>
+    <select id="nuevo-msg-pt-preceptor" class="pt-input"></select>
+    <label class="pt-label" for="nuevo-msg-pt-texto">Mensaje</label>
+    <textarea id="nuevo-msg-pt-texto" rows="4" maxlength="5000" class="pt-input" placeholder="Escribí tu consulta..."></textarea>
+    <div style="font-size:12px;color:#6C757D;margin:-6px 0 12px;">Si ya tenés una conversación con ese preceptor, el mensaje se agrega a esa.</div>
+    <div class="confirm-modal__acciones">
+      <button type="button" class="confirm-modal__cancelar" onclick="cerrarModalNuevoMensajePT()">Cancelar</button>
+      <button type="button" class="confirm-modal__aceptar" style="background:var(--blue-btn,#3498DB)" id="btn-nuevo-msg-pt" onclick="enviarNuevoMensajePT()">Enviar</button>
+    </div>
+  </div>
+</div>
+
 <div class="confirm-overlay" id="modal-justificar-overlay" style="display:none;">
   <div class="confirm-modal" style="max-width:380px;text-align:left;">
     <div class="confirm-modal__titulo" style="text-align:left;">Justificar ausencia</div>
@@ -555,12 +584,13 @@ $usuario = $portal['usuario'];
         'comentarioRevisor' => $j['comentario_revisor'],
       ], $portal['justificacionesEnviadas']),
       'csrfToken' => csrf_token(),
+      'contactosPreceptores' => $portal['contactosPreceptores'] ?? [],
       'ultimaNotifId' => !empty($portal['notificaciones']) ? max(array_map(fn($n) => (int) $n['id'], $portal['notificaciones'])) : 0,
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
 <script src="../public/assets/js/toast.js"></script>
 <script src="../public/assets/js/polling.js?v=1"></script>
-<script src="../public/assets/js/padretutor.js?v=6"></script>
+<script src="../public/assets/js/padretutor.js?v=7"></script>
 
 </div>

@@ -232,6 +232,12 @@ if ($page === 'padre_tutor/marcar_notificacion_leida_ajax' && is_post()) {
     exit;
 }
 
+if ($page === 'padre_tutor/nuevo_mensaje_ajax' && is_post()) {
+    require_once __DIR__ . '/../controllers/PadreTutorController.php';
+    PadreTutorController::nuevoMensajeAjax();
+    exit;
+}
+
 if ($page === 'padre_tutor/enviar_mensaje_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/PadreTutorController.php';
     PadreTutorController::enviarMensajeAjax();

@@ -189,6 +189,7 @@ class PadreTutorController {
             'mesInicial' => $mesNumInicial,
             'avisoImportante' => $avisoImportante,
             'msgs' => $msgsData,
+            'contactosPreceptores' => self::preceptoresDeHijos($db, $vinculados),
             'notificaciones' => $notificaciones,
             'ausenciasJustificables' => $ausenciasJustificables,
             'justificacionesEnviadas' => $justificacionesEnviadas,
@@ -232,6 +233,97 @@ class PadreTutorController {
     private static function diaSemanaEsp(DateTimeImmutable $fecha): string {
         $dias = ['Sunday' => 'Domingo', 'Monday' => 'Lunes', 'Tuesday' => 'Martes', 'Wednesday' => 'Miércoles', 'Thursday' => 'Jueves', 'Friday' => 'Viernes', 'Saturday' => 'Sábado'];
         return $dias[$fecha->format('l')] ?? $fecha->format('l');
+    }
+
+    /**
+     * Preceptores a los que el tutor puede escribir: los de los cursos (ciclo
+     * actual) de cada hijo vinculado y aprobado.
+     * @return array<int, array{alumnoId: int, alumno: string, preceptores: array<int, array{id: int, nombre: string}>}>
+     */
+    private static function preceptoresDeHijos(PDO $db, array $vinculados): array {
+        require_once __DIR__ . '/../models/Matricula.php';
+        $ciclo = Matricula::cicloLectivoActual();
+        $stmt = $db->prepare("SELECT DISTINCT u.id, u.nombre, u.apellido
+                              FROM alumno_cursos ac
+                              JOIN preceptor_cursos pc ON pc.curso_id = ac.curso_id AND pc.activo = 1
+                              JOIN usuarios u ON u.id = pc.preceptor_id AND u.rol = 'preceptor' AND u.estado = 'activo'
+                              WHERE ac.alumno_id = ? AND ac.ciclo_lectivo = ? AND ac.estado = 'activo'
+                              ORDER BY u.apellido, u.nombre");
+        $lista = [];
+        foreach ($vinculados as $v) {
+            $stmt->execute([(int) $v['alumno_id'], $ciclo]);
+            $lista[] = [
+                'alumnoId' => (int) $v['alumno_id'],
+                'alumno' => trim($v['nombre'] . ' ' . $v['apellido']),
+                'preceptores' => array_map(fn($p) => ['id' => (int) $p['id'], 'nombre' => $p['apellido'] . ', ' . $p['nombre']], $stmt->fetchAll(PDO::FETCH_ASSOC)),
+            ];
+        }
+        return $lista;
+    }
+
+    /**
+     * El tutor inicia (o retoma) una conversación con un preceptor de un curso
+     * de un hijo vinculado y aprobado (N10). Si ya existe una conversación
+     * entre los dos, se usa esa en vez de crear otra.
+     */
+    public static function nuevoMensajeAjax(): void {
+        require_role('padre_tutor');
+        header('Content-Type: application/json');
+        $userId = (int) $_SESSION['usuario_id'];
+
+        if (!verify_csrf_token((string) input('csrf_token', ''))) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido.']);
+            return;
+        }
+
+        $alumnoId = (int) input('alumno_id', 0);
+        $preceptorId = (int) input('preceptor_id', 0);
+        $contenido = trim((string) input('contenido', ''));
+        if ($contenido === '' || mb_strlen($contenido) > 5000) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Escribí el mensaje (máximo 5000 caracteres).']);
+            return;
+        }
+
+        $db = Database::getConnection();
+        $stmtV = $db->prepare("SELECT u.nombre, u.apellido FROM vinculaciones v JOIN usuarios u ON u.id = v.alumno_id
+                               WHERE v.padre_tutor_id = ? AND v.alumno_id = ? AND v.estado = 'aprobado'");
+        $stmtV->execute([$userId, $alumnoId]);
+        $alumno = $stmtV->fetch(PDO::FETCH_ASSOC);
+        $permitidos = [];
+        if ($alumno) {
+            foreach (self::preceptoresDeHijos($db, [['alumno_id' => $alumnoId, 'nombre' => $alumno['nombre'], 'apellido' => $alumno['apellido']]])[0]['preceptores'] as $p) {
+                $permitidos[$p['id']] = $p;
+            }
+        }
+        if (!$alumno || !isset($permitidos[$preceptorId])) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Solo podés escribir a un preceptor de un curso de tus hijos vinculados.']);
+            return;
+        }
+
+        $existente = null;
+        foreach (Mensaje::getAllConversations($userId) as $c) {
+            if ($c['otroParticipante'] && (int) $c['otroParticipante']['id'] === $preceptorId) { $existente = (int) $c['id']; break; }
+        }
+        $conversacionId = $existente ?: (int) Mensaje::crearConversacion([$userId, $preceptorId], trim($alumno['nombre'] . ' ' . $alumno['apellido']));
+        $mensajeId = Mensaje::enviarMensaje($conversacionId, $userId, $contenido);
+
+        require_once __DIR__ . '/../models/LogActividad.php';
+        try {
+            LogActividad::registrar($userId, 'ENVIAR_MENSAJE', ($existente ? 'Escribió' : 'Inició una conversación') . " con el preceptor #$preceptorId (conversación #$conversacionId)", 'mensajes', $conversacionId, null, null);
+        } catch (Exception $e) { /* best effort */ }
+
+        echo json_encode([
+            'ok' => true,
+            'nueva' => !$existente,
+            'conversacionId' => $conversacionId,
+            'mensajeId' => (int) $mensajeId,
+            'hora' => date('H:i'),
+            'from' => $permitidos[$preceptorId]['nombre'] . ' (Preceptor)',
+            'role' => 'Preceptor',
+        ]);
     }
 
     public static function enviarMensajeAjax(): void {

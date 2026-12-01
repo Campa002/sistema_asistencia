@@ -531,3 +531,66 @@ Polling.iniciar({
     }
   }
 });
+
+
+// ═══════════════════════════════════════
+//  NUEVO MENSAJE AL PRECEPTOR (el tutor inicia la conversación)
+// ═══════════════════════════════════════
+const CONTACTOS_PT = SD.contactosPreceptores || [];
+
+function abrirModalNuevoMensajePT() {
+  const selHijo = document.getElementById('nuevo-msg-pt-hijo');
+  selHijo.innerHTML = CONTACTOS_PT.map(c => '<option value="' + c.alumnoId + '">' + Polling.esc(c.alumno) + '</option>').join('');
+  // Con un solo hijo vinculado no hace falta elegir.
+  document.getElementById('nuevo-msg-pt-hijo-wrap').style.display = CONTACTOS_PT.length > 1 ? '' : 'none';
+  document.getElementById('nuevo-msg-pt-texto').value = '';
+  cargarPreceptoresPT();
+  document.getElementById('modal-nuevo-msg-pt').style.display = 'flex';
+}
+
+function cargarPreceptoresPT() {
+  const alumnoId = parseInt(document.getElementById('nuevo-msg-pt-hijo').value, 10);
+  const contacto = CONTACTOS_PT.find(c => c.alumnoId === alumnoId);
+  const sel = document.getElementById('nuevo-msg-pt-preceptor');
+  const lista = contacto ? contacto.preceptores : [];
+  sel.innerHTML = lista.length
+    ? lista.map(p => '<option value="' + p.id + '">' + Polling.esc(p.nombre) + '</option>').join('')
+    : '<option value="">El curso no tiene preceptor asignado</option>';
+}
+
+function cerrarModalNuevoMensajePT() {
+  document.getElementById('modal-nuevo-msg-pt').style.display = 'none';
+}
+
+function enviarNuevoMensajePT() {
+  const alumnoId = document.getElementById('nuevo-msg-pt-hijo').value;
+  const preceptorId = document.getElementById('nuevo-msg-pt-preceptor').value;
+  const texto = document.getElementById('nuevo-msg-pt-texto').value.trim();
+  if (!preceptorId || !texto) { showToast('Elegí un preceptor y escribí el mensaje.', 'warning'); return; }
+  const btn = document.getElementById('btn-nuevo-msg-pt');
+  btn.disabled = true;
+  fetch('index.php?page=padre_tutor/nuevo_mensaje_ajax', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ alumno_id: alumnoId, preceptor_id: preceptorId, contenido: texto, csrf_token: SD.csrfToken })
+  })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false;
+      if (!data.ok) { showToast(data.error || 'No se pudo enviar el mensaje.', 'error'); return; }
+      let conv = msgsData.find(m => m.id === data.conversacionId);
+      if (!conv) {
+        conv = { id: data.conversacionId, from: data.from, role: data.role, time: data.hora, unread: false, preview: texto, preview2: '', conversation: [] };
+        msgsData.unshift(conv);
+        filteredMsgs = [...msgsData];
+      }
+      conv.conversation.push({ id: data.mensajeId, dir: 'out', text: texto, time: data.hora, hasFile: false });
+      conv.preview = texto; conv.time = data.hora;
+      cerrarModalNuevoMensajePT();
+      showView('mensajes');
+      renderMsgList();
+      openConv(conv.id);
+      showToast('Mensaje enviado.', 'success');
+    })
+    .catch(() => { btn.disabled = false; showToast('No se pudo enviar el mensaje. Verificá tu conexión.', 'error'); });
+}
