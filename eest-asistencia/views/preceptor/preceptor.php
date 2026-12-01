@@ -765,6 +765,6 @@ $turno = $portal['turnoResumen'];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=1"></script>
-<script src="../public/assets/js/preceptor.js?v=9"></script>
+<script src="../public/assets/js/preceptor.js?v=10"></script>
 
 </div>

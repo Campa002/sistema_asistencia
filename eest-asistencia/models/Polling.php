@@ -15,7 +15,9 @@ require_once __DIR__ . '/Notificacion.php';
  *   desde_notif_id    última notificación que ya tiene la pantalla
  *
  * Responde:
- *   conversaciones: [{id, noLeidos, ultimoId, preview, hora}]   (si el rol chatea)
+ *   conversaciones: [{id, noLeidos, ultimoId, preview, hora, titulo, otro: {id, nombre,
+ *                    apellidoNombre, rol, rolNombre}}]   (si el rol chatea; alcanza
+ *                    para dibujar una conversación nueva sin recargar)
  *   mensajes: [{id, propio, texto, hora}] nuevos de la conversación abierta
  *             (y la marca como leída)
  *   notificaciones: {noLeidas, nuevas: [{id, titulo, contenido, tipo, prioridad, fecha}]}
@@ -74,7 +76,7 @@ class Polling {
     /** Resumen de cada conversación del usuario (no leídos y último mensaje). */
     private static function conversaciones(int $userId): array {
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT c.id,
+        $stmt = $db->prepare("SELECT c.id, c.titulo,
                    (SELECT COUNT(*) FROM mensajes m
                      WHERE m.conversacion_id = c.id AND m.remitente_id != ? AND m.eliminado = 0
                        AND (cp.ultimo_leido IS NULL OR m.created_at > cp.ultimo_leido)) AS no_leidos,
@@ -84,6 +86,11 @@ class Polling {
         $stmt->execute([$userId, $userId]);
         $lista = [];
         $stmtUlt = $db->prepare("SELECT contenido, created_at FROM mensajes WHERE id = ?");
+        // Otro participante (para que el panel pueda dibujar una conversación
+        // nueva sin recargar).
+        $stmtOtro = $db->prepare("SELECT u.id, u.nombre, u.apellido, u.rol FROM conversacion_participantes cp
+                                  JOIN usuarios u ON u.id = cp.usuario_id
+                                  WHERE cp.conversacion_id = ? AND cp.usuario_id != ? ORDER BY cp.id LIMIT 1");
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $c) {
             $preview = '';
             $hora = '';
@@ -93,12 +100,22 @@ class Polling {
                 $preview = mb_strimwidth((string) $u['contenido'], 0, 90, '…');
                 $hora = date('H:i', strtotime($u['created_at']));
             }
+            $stmtOtro->execute([$c['id'], $userId]);
+            $otro = $stmtOtro->fetch(PDO::FETCH_ASSOC) ?: null;
             $lista[] = [
                 'id' => (int) $c['id'],
                 'noLeidos' => (int) $c['no_leidos'],
                 'ultimoId' => (int) $c['ultimo_id'],
                 'preview' => $preview,
                 'hora' => $hora,
+                'titulo' => (string) ($c['titulo'] ?? ''),
+                'otro' => $otro ? [
+                    'id' => (int) $otro['id'],
+                    'nombre' => trim($otro['nombre'] . ' ' . $otro['apellido']),
+                    'apellidoNombre' => $otro['apellido'] . ', ' . $otro['nombre'],
+                    'rol' => $otro['rol'],
+                    'rolNombre' => get_role_name($otro['rol']),
+                ] : null,
             ];
         }
         return $lista;

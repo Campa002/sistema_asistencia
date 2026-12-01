@@ -842,7 +842,6 @@ document.addEventListener('DOMContentLoaded', function() {
 // bandeja cada 12 s, sin recargar la página.
 (function () {
     const conversacionAbierta = <?= json_encode($conversacionSeleccionada ? (int) $conversacionSeleccionada['id'] : null) ?>;
-    let avisoNueva = false;
     function ultimoId() {
         let max = 0;
         document.querySelectorAll('#chatMessages [data-msg-id]').forEach(function (el) {
@@ -861,14 +860,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 lista.forEach(function (c) {
                     const badge = document.getElementById('unread-conv-' + c.id);
                     if (!badge) {
-                        if (c.noLeidos > 0 && !avisoNueva) {
-                            avisoNueva = true;
-                            const aviso = document.createElement('div');
-                            aviso.className = 'empty-state';
-                            aviso.innerHTML = 'Tenés una conversación nueva. <a href="index.php?page=admin/mensajes">Recargar</a>';
-                            const lista = document.querySelector('.chat-list');
-                            if (lista) lista.insertBefore(aviso, lista.firstChild);
-                        }
+                        // Conversación nueva (otro admin, un directivo o un
+                        // preceptor escribió por primera vez): se agrega a la
+                        // bandeja sin recargar.
+                        if (!c.otro) return;
+                        const lista = document.querySelector('.chat-list');
+                        if (!lista) return;
+                        const vacia = lista.querySelector('.empty-state');
+                        if (vacia) vacia.remove();
+                        const a = document.createElement('a');
+                        a.href = 'index.php?page=admin/mensajes&conversacion_id=' + c.id;
+                        a.className = 'chat-item';
+                        a.dataset.convId = c.id;
+                        a.innerHTML = '<div class="chat-item-info"><div class="chat-item-header"><span class="chat-item-name">'
+                            + Polling.esc(c.otro.apellidoNombre) + ' <small style="color:#6C757D;font-weight:600;">(' + Polling.esc(c.otro.rolNombre) + ')</small></span>'
+                            + '<span class="chat-item-time">' + Polling.esc(c.hora || '') + '</span></div>'
+                            + '<div class="chat-item-preview">' + Polling.esc(c.preview || '') + '</div></div>'
+                            + '<span class="chat-item-unread" id="unread-conv-' + c.id + '"' + (c.noLeidos > 0 ? '' : ' style="display:none"') + '>' + c.noLeidos + '</span>';
+                        lista.insertBefore(a, lista.firstChild);
                         return;
                     }
                     const n = c.id === conversacionAbierta ? 0 : c.noLeidos;

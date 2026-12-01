@@ -1146,13 +1146,19 @@ if (window.Polling) {
         var nueva = false;
         lista.forEach(function (c) {
           var local = conversacionesDirectivo.find(function (x) { return x.id === c.id; });
-          if (!local) { if (c.noLeidos > 0) nueva = true; return; }
+          if (!local) {
+            // Conversación nueva iniciada por Administración: se agrega sin recargar.
+            if (!c.otro) return;
+            conversacionesDirectivo.unshift({ id: c.id, nombre: c.otro.nombre, rol: c.otro.rolNombre, noLeidos: c.noLeidos, ultimoId: 0, mensajes: [] });
+            nueva = true;
+            cambio = true;
+            return;
+          }
           var noLeidos = c.id === conversacionActivaDirectivo && document.getElementById('seccion-mensajes').classList.contains('seccion--activa') ? 0 : c.noLeidos;
           if (local.noLeidos !== noLeidos) { local.noLeidos = noLeidos; cambio = true; }
         });
-        if (nueva && !window._avisoConvNuevaDirectivo) {
-          window._avisoConvNuevaDirectivo = true;
-          showToast('Administración inició una conversación nueva. Recargá la página para verla.', 'info');
+        if (nueva) {
+          showToast('Administración inició una conversación nueva.', 'info');
         }
         if (cambio) { actualizarContadorMensajesDirectivo(); renderBandejaDirectivo(); }
       },

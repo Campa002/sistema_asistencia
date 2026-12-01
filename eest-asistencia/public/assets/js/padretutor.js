@@ -454,7 +454,6 @@ renderMsgList();
 //  POLLING (mensajes cada 12 s, notificaciones cada 45 s)
 // ═══════════════════════════════════════
 let ultimaNotifIdPT = SD.ultimaNotifId || 0;
-let avisoConversacionNuevaPT = false;
 
 function actualizarBadgeNotifPT(valor) {
   const badge = document.getElementById('pt-notif-badge');
@@ -479,10 +478,15 @@ Polling.iniciar({
       lista.forEach(function (c) {
         const local = msgsData.find(m => m.id === c.id);
         if (!local) {
-          if (!avisoConversacionNuevaPT && c.noLeidos > 0) {
-            avisoConversacionNuevaPT = true;
-            showToast('Tenés una conversación nueva. Recargá la página para verla.', 'info');
-          }
+          // Conversación nueva iniciada por un preceptor: se agrega sin recargar.
+          if (!c.otro) return;
+          msgsData.unshift({
+            id: c.id, from: c.otro.apellidoNombre + ' (' + c.otro.rolNombre + ')', role: c.otro.rolNombre,
+            time: c.hora || '', unread: c.noLeidos > 0, preview: c.preview || '(sin mensajes)', preview2: '', conversation: []
+          });
+          filteredMsgs = [...msgsData];
+          showToast('Nueva conversación de ' + c.otro.nombre + '.', 'info');
+          cambio = true;
           return;
         }
         const noLeido = c.id !== activeConv && c.noLeidos > 0;

@@ -1857,7 +1857,6 @@ function actualizarContadorMensajes() {
   actualizarContador('nav-msgs-count', total);
 }
 
-let avisoConversacionNueva = false;
 
 function iniciarPollingPreceptor() {
   if (!window.Polling) return;
@@ -1877,10 +1876,20 @@ function iniciarPollingPreceptor() {
         lista.forEach(function (c) {
           const local = msgsData.find(function (m) { return m.id === c.id; });
           if (!local) {
-            if (!avisoConversacionNueva && c.noLeidos > 0) {
-              avisoConversacionNueva = true;
-              showToast('Tenés una conversación nueva. Recargá la página para verla.', 'info');
-            }
+            // Conversación nueva (por ejemplo, la inició un tutor o el Admin):
+            // se agrega a la lista sin recargar.
+            if (!c.otro) return;
+            msgsData.unshift({
+              id: c.id,
+              from: c.otro.apellidoNombre + ' (' + c.otro.rolNombre + ')',
+              alumno: c.titulo || '',
+              preview: c.preview || '(sin mensajes)',
+              time: c.hora || '',
+              unread: c.noLeidos,
+              conversation: []
+            });
+            showToast('Nueva conversación de ' + c.otro.nombre + '.', 'info');
+            cambio = true;
             return;
           }
           const noLeidos = c.id === activeMsg ? 0 : c.noLeidos;
