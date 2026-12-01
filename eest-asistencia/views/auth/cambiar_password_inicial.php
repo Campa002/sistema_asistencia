@@ -85,6 +85,7 @@ $nombreUsuario = trim(($_SESSION['nombre'] ?? '') . ' ' . ($_SESSION['apellido']
             <div class="auth-links">
                 <form method="POST" action="<?= url('index.php') ?>">
                     <input type="hidden" name="action" value="logout">
+                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                     <button type="submit" class="auth-logout">Cerrar sesión</button>
                 </form>
             </div>

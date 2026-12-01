@@ -56,7 +56,15 @@ class AuthController {
         redirect_by_role();
     }
 
+    /**
+     * Cierra la sesión. Solo por POST (lo garantiza index.php) y con token
+     * CSRF válido: si el token no coincide, vuelve al panel sin cerrar
+     * nada (evita que otra página cierre la sesión del usuario).
+     */
     public static function logout(): void {
+        if (is_logged_in() && !verify_csrf_token((string) input('csrf_token', ''))) {
+            redirect_by_role();
+        }
         logout_user();
         redirect('index.php?page=login');
     }

@@ -10,6 +10,13 @@ date_default_timezone_set('America/Argentina/Buenos_Aires');
 $page = input('page', 'home');
 $GLOBALS['page'] = $page;
 
+// Cerrar sesión solo por POST con token CSRF (AuthController::logout). Un
+// GET a logout (enlace, imagen o URL pegada) no cierra la sesión: vuelve al
+// panel del usuario, o al login si no hay sesión.
+if (!is_post() && ($page === 'logout' || (string) ($_GET['action'] ?? '') === 'logout')) {
+    redirect_by_role();
+}
+
 // Rutas públicas: NO requieren sesión
 $public_routes = ['home', 'login', 'register_alumno', 'primer_acceso', 'unauthorized', 'cambiar_password_inicial'];
 

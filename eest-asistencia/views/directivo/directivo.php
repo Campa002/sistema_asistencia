@@ -265,6 +265,7 @@ header('Pragma: no-cache');
   <div class="barra-lateral__cerrar-sesion">
     <form method="POST" action="index.php" class="js-logout-form">
       <input type="hidden" name="action" value="logout">
+      <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
       <button type="submit" class="boton-cerrar-sesion">Cerrar sesión</button>
     </form>
   </div>
@@ -1031,6 +1032,7 @@ header('Pragma: no-cache');
               </button>
               <form method="POST" action="index.php" class="js-logout-form" style="display:inline;">
               <input type="hidden" name="action" value="logout">
+              <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
               <button type="submit" class="btn-cerrar-sesion-rojo">
                 <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
                 Cerrar sesión

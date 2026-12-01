@@ -15,6 +15,9 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   no puede abrir ningún panel hasta cambiarla; después entra normal.
 - [ ] `sofia.pendiente@eest1.edu.ar` → "pendiente de aprobación".
 - [ ] Cerrar sesión → login; botón Atrás → no muestra el panel.
+- [ ] Con la sesión abierta, pegar `index.php?page=logout` (o
+  `index.php?action=logout`) en la barra: vuelve al panel y la sesión sigue
+  abierta. Solo el botón "Cerrar sesión" (POST con token) la cierra.
 
 ## 2. Registro de alumno → aprobación → asistencia
 - [ ] Registrarse con nombre, apellido, email, contraseña (8+) y curso.

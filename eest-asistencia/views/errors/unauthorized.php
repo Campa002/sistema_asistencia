@@ -81,6 +81,7 @@
 
             <form method="POST" action="<?= url('index.php') ?>" style="margin: 0;">
                 <input type="hidden" name="action" value="logout">
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                 <button type="submit" style="
                     display: inline-flex;
                     align-items: center;
