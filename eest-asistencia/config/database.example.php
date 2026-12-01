@@ -16,3 +16,5 @@ define('DB_NAME', 'eest_asistencia');
 define('DB_USER', 'REEMPLAZAR_CON_USUARIO_REAL');
 define('DB_PASS', 'REEMPLAZAR_CON_CONTRASEÑA_REAL');
 define('DB_CHARSET', 'utf8mb4');
+// Zona horaria de la sesión MySQL (por defecto -03:00, hora argentina).
+// define('DB_TIMEZONE', '-03:00');

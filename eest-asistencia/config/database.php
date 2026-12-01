@@ -34,6 +34,11 @@ if (!defined('DB_NAME'))    define('DB_NAME', eest_env_or_default('DB_NAME', 'ee
 if (!defined('DB_USER'))    define('DB_USER', eest_env_or_default('DB_USER', 'root'));
 if (!defined('DB_PASS'))    define('DB_PASS', eest_env_or_default('DB_PASS', ''));
 if (!defined('DB_CHARSET')) define('DB_CHARSET', eest_env_or_default('DB_CHARSET', 'utf8mb4'));
+// Zona horaria de la sesión MySQL. PHP trabaja en hora argentina
+// (America/Argentina/Buenos_Aires); si el servidor MySQL está en UTC (lo
+// habitual en Linux), NOW()/CURDATE()/CURRENT_TIMESTAMP quedaban 3 horas
+// corridos. Vacío = usar la del servidor MySQL.
+if (!defined('DB_TIMEZONE')) define('DB_TIMEZONE', eest_env_or_default('DB_TIMEZONE', '-03:00'));
 
 class Database {
     private static ?PDO $instance = null;
@@ -51,6 +56,9 @@ class Database {
                 PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci",
             ];
             self::$instance = new PDO($dsn, DB_USER, DB_PASS, $options);
+            if (DB_TIMEZONE !== '') {
+                self::$instance->prepare("SET time_zone = ?")->execute([DB_TIMEZONE]);
+            }
         }
         return self::$instance;
     }
