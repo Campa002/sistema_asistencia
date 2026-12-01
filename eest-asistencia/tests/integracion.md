@@ -1,0 +1,82 @@
+# Pruebas de integración (manuales)
+
+Checklist de punta a punta para correr sobre una base nueva creada con
+`sql/database.sql` + `sql/seed.sql` + `sql/updates.sql`. Usuarios y
+contraseñas en el README (todos con `password`).
+
+Marcar cada punto con ✅ / ❌ y anotar lo que falle.
+
+## 1. Login, logout y redirección
+- [ ] Cada uno de los 5 usuarios del seed entra y cae en su panel
+  (admin/dashboard, directivo/directivo, preceptor/preceptor,
+  alumno/alumnos, padre_tutor/padre-tutor).
+- [ ] Contraseña incorrecta → "Email o contraseña incorrectos".
+- [ ] `preceptor.nuevo@eest1.edu.ar` → lo manda a "Cambiá tu contraseña";
+  no puede abrir ningún panel hasta cambiarla; después entra normal.
+- [ ] `sofia.pendiente@eest1.edu.ar` → "pendiente de aprobación".
+- [ ] Cerrar sesión → login; botón Atrás → no muestra el panel.
+
+## 2. Registro de alumno → aprobación → asistencia
+- [ ] Registrarse con nombre, apellido, email, contraseña (8+) y curso.
+- [ ] Directivo → Solicitudes de Acceso → Aprobar: el modal muestra el
+  curso pedido; se puede cambiar.
+- [ ] El alumno entra y aparece en "Tomar asistencia" de su curso
+  (preceptor del curso).
+
+## 3. Padre/Tutor
+- [ ] Alumno → Padre/Tutor → cargar nombre, apellido, DNI, email,
+  teléfono y relación → "Mis solicitudes" la muestra pendiente.
+- [ ] Directivo → Vinculaciones → Aprobar → aparece el código de 6 dígitos.
+- [ ] Primer acceso (link en login no; ir a `index.php?page=primer_acceso`)
+  con email + DNI + código → crea contraseña → entra y ve solo a ese alumno.
+- [ ] Con solo el email (sin DNI/código) no se puede.
+- [ ] Código equivocado 5 veces → queda bloqueado; "Nuevo código" en
+  Vinculaciones genera otro.
+- [ ] Rechazar una vinculación → el alumno ve el motivo.
+
+## 4. Toma de asistencia (preceptor@eest1.edu.ar, curso 4° 1ª)
+- [ ] Marcar P, A, T (llega 10 min tarde), T (llega 20 min tarde → pasa a
+  AP al guardar) y guardar.
+- [ ] En Retiros, registrar un retiro con motivo, menor de edad y adulto
+  que retira (nombre, apellido, DNI).
+- [ ] El tutor ve el aviso de llegada tarde en su campana.
+- [ ] Admin → Asistencias → ver el registro: muestra hora de llegada,
+  minutos y datos del retiro.
+
+## 5. Edición y cierre mensual
+- [ ] Preceptor → Historial → Editar un registro del mes: sigue "Abierta".
+- [ ] Admin → Gestión Técnica → Cierre mensual → cerrar el mes actual.
+- [ ] El preceptor ya no puede editar ni tomar asistencia de ese mes.
+- [ ] Admin → Asistencias → editar ese registro → queda "Modificada" y
+  aparece en la auditoría.
+
+## 6. Justificaciones
+- [ ] Tutor justifica una ausencia → preceptor la aprueba → el registro
+  queda "justificado" y la falta sigue sumando.
+
+## 7. Alertas 10 / 20 / 28
+- [ ] Cargar ausencias hasta superar 10, 20 y 28 faltas (o bajar los
+  umbrales en Gestión Técnica para probar rápido).
+- [ ] 10 → tutor, alumno y preceptor; 20 → también Directivo (Alertas y
+  Telecomunicados, "Marcar acta realizada"); 28 → también Admin (Dashboard).
+- [ ] Cada umbral llega una sola vez.
+
+## 8. Mensajería y polling
+- [ ] Tutor ↔ Preceptor: un mensaje aparece en el otro panel sin recargar
+  (≤ 15 s).
+- [ ] Admin ↔ Directivo y Admin ↔ Preceptor: idem.
+- [ ] El Admin no ve las conversaciones Tutor–Preceptor.
+- [ ] El alumno no tiene chat. El preceptor no puede escribir a un directivo.
+
+## 9. Permisos
+- [ ] Con sesión de alumno, abrir `index.php?page=admin/usuarios` →
+  "No autorizado". Sin sesión → login.
+- [ ] `index.php?page=directivo/_partial_asistencia_rows` → 404.
+- [ ] Llamar un endpoint `*_ajax` de otro rol → JSON 403.
+
+## 10. Responsive y PWA
+- [ ] Paneles de Preceptor y Alumno en un celular (o DevTools a 390 px).
+- [ ] Instalar como app (Chrome → Instalar).
+
+## 11. Despliegue en GEdeCon
+- [ ] Seguir `docs/DEPLOY.md` y repetir los puntos 1, 4 y 8 en el servidor.

@@ -1,200 +1,118 @@
-Guía de instalación del sistema
+# Guía de instalación en XAMPP (Windows)
 
-Esta guía está pensada para una persona que nunca instaló un proyecto PHP con XAMPP.
+Pensada para alguien que nunca instaló un proyecto PHP. Para un servidor
+real (GEdeCon, Linux, Nginx) ver `docs/DEPLOY.md`.
 
-1. Instalar XAMPP
+## 1. Instalar XAMPP
 
-Descargar e instalar XAMPP para Windows. Durante la instalación, asegurarse de incluir:
+Descargar e instalar XAMPP para Windows con **PHP 8.0 o superior**.
+Incluir Apache, MySQL (MariaDB), PHP y phpMyAdmin. La carpeta habitual es
+`C:\xampp`.
 
-Apache
-MySQL
-PHP
-phpMyAdmin
+## 2. Copiar el proyecto
 
-La ubicación habitual es:
+Copiar la carpeta `eest-asistencia` dentro de `C:\xampp\htdocs`. La ruta
+tiene que quedar así:
 
-C:\xampp
-2. Copiar la carpeta del proyecto
-
-Buscar la carpeta completa del sistema, llamada:
-
-eest-asistencia
-
-Copiarla dentro de:
-
-C:\xampp\htdocs
-
-La ruta final debe quedar exactamente así:
-
+```
 C:\xampp\htdocs\eest-asistencia
+```
 
-No colocarla dentro de otra carpeta duplicada. Esto estaría mal:
+No dejarla duplicada (`htdocs\eest-asistencia\eest-asistencia` está mal).
 
-C:\xampp\htdocs\eest-asistencia\eest-asistencia
-3. Iniciar XAMPP
+## 3. Iniciar XAMPP
 
-Abrir:
+En el XAMPP Control Panel, presionar **Start** en Apache y en MySQL.
+Ambos tienen que quedar en verde. Si no arrancan, otro programa está usando
+los puertos 80/443 (Apache) o 3306 (MySQL).
 
-XAMPP Control Panel
+## 4. Crear la base de datos
 
-Presionar Start en:
+1. Abrir `http://localhost/phpmyadmin`.
+2. **Nueva** → nombre `eest_asistencia` → cotejamiento `utf8mb4_unicode_ci` → **Crear**.
 
-Apache
-MySQL
+## 5. Importar los archivos SQL (en este orden)
 
-Ambos deberían quedar en color verde.
+Con la base `eest_asistencia` seleccionada, pestaña **Importar**, importar
+uno por uno estos archivos de `C:\xampp\htdocs\eest-asistencia\sql\`:
 
-Si Apache o MySQL no arrancan, probablemente otro programa esté usando sus puertos.
+| Orden | Archivo | Qué hace |
+|---|---|---|
+| 1 | `database.sql` | Crea las 28 tablas base (sin datos). |
+| 2 | `seed.sql` | Carga datos de prueba **ficticios** (usuarios, cursos, horarios). |
+| 3 | `updates.sql` | Agrega las tablas y columnas nuevas (retiros, alertas, actas, etc.). |
 
-4. Crear la base de datos
+Al terminar tiene que haber 30 tablas. `updates.sql` se puede volver a
+importar sin problema: no repite cambios ya hechos.
 
-Abrir el navegador e ingresar:
+> **¿Ya tenías la base de una versión anterior con datos reales?** No
+> importes `database.sql` ni `seed.sql`: importá **solo** `updates.sql`
+> sobre tu base actual. Antes, hacé un backup (phpMyAdmin → Exportar).
+> Al final de `updates.sql` hay consultas de diagnóstico que solo muestran
+> datos para revisar a mano (alumnos sin curso, registros "modificada" sin
+> auditoría de Admin); no cambian nada.
 
-http://localhost/phpmyadmin
+## 6. Conexión a la base
 
-Luego:
+No hay que tocar código. En XAMPP la conexión usa por defecto
+`localhost`, usuario `root` sin contraseña y la base `eest_asistencia`.
+Si tu MySQL tiene otra contraseña, copiá `config\database.example.php` a
+`config\database.local.php` y completá los datos (ese archivo no se sube
+al repositorio).
 
-Presionar Nueva.
-En nombre de la base escribir:
-eest_asistencia
-Seleccionar una cotejación como:
-utf8mb4_unicode_ci
-Presionar Crear.
+## 7. Abrir el sistema
 
-El nombre debe ser exactamente:
+Con Apache y MySQL encendidos:
 
-eest_asistencia
-5. Importar la base de datos
-
-Dentro de phpMyAdmin:
-
-Seleccionar la base eest_asistencia.
-Presionar la pestaña Importar.
-Presionar Seleccionar archivo.
-Buscar la carpeta:
-C:\xampp\htdocs\eest-asistencia\sql
-Seleccionar el archivo SQL principal y más actualizado del sistema.
-
-Debería ser un archivo parecido a:
-
-eest_asistencia_completa_final_corregida.sql
-
-o el archivo completo que se encuentre actualmente dentro de sql.
-
-Presionar Importar o Continuar.
-
-Cuando termine, deberían aparecer tablas como:
-
-usuarios
-cursos
-registros_asistencia
-detalles_asistencia
-resumen_asistencia_diaria
-mensajes
-conversaciones
-
-No importar varios archivos completos uno encima de otro, porque pueden aparecer tablas duplicadas.
-
-6. Revisar la conexión
-
-Abrir el archivo de conexión del proyecto. Puede encontrarse en:
-
-C:\xampp\htdocs\eest-asistencia\config\database.php
-
-o en:
-
-C:\xampp\htdocs\eest-asistencia\database.php
-
-Para una instalación normal de XAMPP debería usar valores similares a estos:
-
-$host = 'localhost';
-$dbname = 'eest_asistencia';
-$username = 'root';
-$password = '';
-
-En XAMPP, MySQL normalmente utiliza:
-
-Usuario: root
-Contraseña: vacía
-
-No cambiar estos datos si la conexión ya funciona.
-
-7. Abrir el sistema
-
-Con Apache y MySQL encendidos, abrir:
-
-http://localhost/eest-asistencia/public/
-
-También puede abrirse directamente:
-
+```
 http://localhost/eest-asistencia/public/index.php
+```
 
-Nunca abrir los archivos haciendo doble clic desde Windows, porque PHP necesita ejecutarse mediante Apache.
+Nunca abrir los `.php` con doble clic: tienen que pasar por Apache.
 
-Incorrecto:
+## Usuarios de prueba (del `seed.sql`)
 
-C:\xampp\htdocs\eest-asistencia\public\index.php
+Todos con la contraseña `password`:
 
-Correcto:
+| Rol | Email | Entra a |
+|---|---|---|
+| Administrador | `admin@eest1.edu.ar` | `index.php?page=admin/dashboard` |
+| Directivo | `directivo@eest1.edu.ar` | `index.php?page=directivo/directivo` |
+| Preceptor | `preceptor@eest1.edu.ar` | `index.php?page=preceptor/preceptor` |
+| Preceptor (otro curso) | `preceptor2@eest1.edu.ar` | `index.php?page=preceptor/preceptor` |
+| Alumno | `lucas.alumno@eest1.edu.ar` | `index.php?page=alumno/alumnos` |
+| Padre/Tutor | `carlos.padre@eest1.edu.ar` | `index.php?page=padre_tutor/padre-tutor` |
 
-http://localhost/eest-asistencia/public/index.php
-Usuarios de prueba
+Para probar flujos especiales:
 
-Todos estos usuarios utilizan la contraseña:
+- `preceptor.nuevo@eest1.edu.ar` / `password`: tiene contraseña provisoria;
+  al entrar el sistema lo obliga a cambiarla.
+- `sofia.pendiente@eest1.edu.ar` / `password`: alumna con solicitud
+  pendiente; no puede entrar hasta que el Directivo la apruebe.
 
-password
-Rol	Correo	Contraseña
-Administrador	admin@eest.edu.ar	password
-Alumno	usuario.t1vl@gmail.com	password
-Preceptor	preceptor@abc.gob.ar	password
-Directivo	directivo@abc.gob.ar	password
-Padre/Tutor	padretutor@gmail.com	password
+## 8. Probar el cierre de sesión
 
-Después de iniciar sesión, cada usuario debería ser enviado automáticamente al panel de su rol.
+En cada panel: **Cerrar sesión** → vuelve al login → botón **Atrás** del
+navegador → el panel no tiene que volver a mostrarse.
 
-Rutas esperadas
+## 9. Correr los tests
 
-Administrador:
+En una consola (cmd) dentro de la carpeta del proyecto:
 
-index.php?page=admin/dashboard
+```
+C:\xampp\php\php.exe tests\run.php
+```
 
-Alumno:
+Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
+`tests\integracion.md`.
 
-index.php?page=alumnos/alumnos_owen
+## Problemas comunes
 
-Preceptor:
-
-index.php?page=preceptor/preceptor
-
-Directivo:
-
-index.php?page=directivo/directivo
-
-Padre/Tutor:
-
-index.php?page=padre_tutor/padre-tutor
-8. Probar el cierre de sesión
-
-En cada panel:
-
-Presionar Cerrar sesión.
-Confirmar que vuelve al login.
-Presionar Atrás en el navegador.
-Confirmar que el panel no vuelve a quedar accesible.
-Problemas comunes
-
-Apache no inicia: cerrar programas como IIS, Skype u otros servidores locales.
-
-MySQL no inicia: puede estar ocupado el puerto 3306.
-
-Página en blanco: activar errores PHP temporalmente o revisar el registro de Apache.
-
-Base de datos no encontrada: confirmar que se llama exactamente:
-
-eest_asistencia
-
-CSS o JS no cargan: recargar con:
-
-Ctrl + F5
-
-Error de usuario o contraseña: comprobar que el usuario esté activo y que el hash haya sido generado con password_hash().
+- **Apache no inicia:** cerrar IIS, Skype u otro servidor local (puerto 80).
+- **MySQL no inicia:** el puerto 3306 está ocupado.
+- **Página en blanco o error de base:** revisar que la base se llame
+  `eest_asistencia` y que se hayan importado los tres SQL.
+- **"Table ... doesn't exist" (retiros_anticipados, actas_inasistencia):**
+  falta importar `updates.sql`.
+- **CSS o JS viejos:** recargar con `Ctrl + F5`.
+- **El backup de Gestión Técnica falla:** ver `docs/DEPLOY.md`, sección backups.
