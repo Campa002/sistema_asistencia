@@ -79,6 +79,65 @@ check('dos llegadas tarde en el mismo turno = 0,25 (decisión 4)', 0.25, f('lleg
 check('dos materias tarde en el mismo bloque = 0,25', 0.25, CalculadoraFaltas::calcularTurno(['primera_hora' => ['llegada_tarde', 'llegada_tarde']], false)['faltas']);
 check('tarde + retiro en el mismo turno = 0,75', 0.75, f('llegada_tarde', 'retirado_anticipado'));
 
+echo "\nCaso N19 (tarde en 1ra + ausente en 2da)\n";
+check('turno único: tarde 1ra + ausente 2da = 0,75', 0.75, f('llegada_tarde', 'ausente'));
+check('doble turno: tarde 1ra + ausente 2da = 0,5 (tope del bloque)', 0.5, f('llegada_tarde', 'ausente', true));
+check('retiro 1ra + ausente 2da = 1 (turno único)', 1.0, f('retirado_anticipado', 'ausente'));
+
+echo "\nTurno principal y contraturno (según el horario del día)\n";
+/** Registro de prueba: [turno, bloque, hora de inicio, estado]. */
+function reg(string $turno, string $bloque, string $hora, string $estado): array {
+    return ['turno' => $turno, 'bloque_horario' => $bloque, 'hora_inicio' => $hora, 'estado' => $estado];
+}
+/** Falta del día armando los bloques igual que Asistencia::calcularResumenDiario. */
+function faltaDia(string $principal, array $turnosHorario, array $registros): array {
+    $a = CalculadoraFaltas::armarBloquesDia($principal, $turnosHorario, $registros);
+    $d = CalculadoraFaltas::calcularDia(array_map(fn($b) => $b['estados'], $a['bloques']), $a['doble']);
+    return ['doble' => $a['doble'], 'total' => $d['total'], 'bloques' => $a['bloques'], 'porTurno' => $d['porTurno']];
+}
+$m1 = fn($e) => reg('mañana', 'primera_hora', '07:35:00', $e);
+$m2 = fn($e) => reg('mañana', 'segunda_hora', '09:55:00', $e);
+$t1 = fn($e) => reg('tarde', 'primera_hora', '12:55:00', $e);
+$t2 = fn($e) => reg('tarde', 'segunda_hora', '15:15:00', $e);
+$v1 = fn($e) => reg('vespertino', 'primera_hora', '17:35:00', $e);
+
+$r = faltaDia('mañana', ['mañana'], [$m1('ausente'), $m2('ausente')]);
+check('día solo con turno principal → turno único', false, $r['doble']);
+check('día solo principal, ausente en todo = 1', 1.0, $r['total']);
+
+$r = faltaDia('mañana', ['mañana', 'tarde'], [$m1('presente'), $m2('presente'), $t1('ausente'), $t2('ausente')]);
+check('principal + contraturno en un turno → doble turno', true, $r['doble']);
+check('ausente solo en contraturno = 0,5', 0.5, $r['total']);
+
+$r = faltaDia('mañana', ['mañana', 'tarde', 'vespertino'], [$m1('presente'), $m2('presente'), $t1('ausente'), $t2('ausente'), $v1('ausente')]);
+check('principal + contraturno repartido en 2 turnos (3 turnos horarios) → doble turno', true, $r['doble']);
+check('el contraturno en tarde + vespertino es un solo bloque', ['principal', 'contraturno'], array_keys($r['bloques']));
+check('el contraturno se guarda en su primer turno horario (tarde)', 'tarde', $r['bloques']['contraturno']['turno']);
+check('ausente en todo el contraturno repartido = 0,5 (no 1)', 0.5, $r['total']);
+
+$r = faltaDia('mañana', ['mañana', 'tarde', 'vespertino'], [$m1('ausente'), $m2('ausente'), $t1('ausente'), $t2('ausente'), $v1('ausente')]);
+check('3 turnos horarios, ausente en todo = 1 (tope del día)', 1.0, $r['total']);
+
+$r = faltaDia('mañana', ['mañana', 'tarde', 'vespertino'], [$m1('presente'), $m2('presente'), $t1('presente'), $t2('presente'), $v1('ausente')]);
+check('contraturno repartido: presente y después ausente = 0,5 de ese bloque', 0.5, $r['total']);
+
+$r = faltaDia('mañana', ['tarde'], [$t1('ausente'), $t2('ausente')]);
+check('día solo con contraturno → turno único', false, $r['doble']);
+check('día solo contraturno, ausente en todo = 1', 1.0, $r['total']);
+
+$r = faltaDia('mañana', ['mañana', 'tarde'], [$m1('ausente'), $m2('ausente'), $t1('ausente'), $t2('ausente')]);
+check('principal + contraturno, ausente en todo = 1', 1.0, $r['total']);
+
+$r = faltaDia('mañana', ['mañana', 'tarde'], [$m1('ausente'), $m2('ausente')]);
+check('doble turno sin tomas del contraturno: ausente en principal = 0,5', 0.5, $r['total']);
+check('doble turno sin tomas del contraturno: el contraturno suma 0', 0.0, $r['porTurno']['contraturno']['faltas']);
+
+$r = faltaDia('mañana', [], [$m1('ausente')]);
+check('sin horario cargado: los turnos salen de las tomas', false, $r['doble']);
+
+check('turnoDeClase usa modulo_horario', 'tarde', CalculadoraFaltas::turnoDeClase('Tarde', '07:35:00'));
+check('turnoDeClase deduce por la hora si el módulo no es un turno', 'vespertino', CalculadoraFaltas::turnoDeClase('1ra Hora', '19:45:00'));
+
 echo "\nTope: nunca más de 1 falta por día\n";
 $estados = array_keys(CalculadoraFaltas::PESOS);
 $combinaciones = 0;
