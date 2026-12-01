@@ -21,7 +21,7 @@ header('Pragma: no-cache');
 ?>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=2">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 
@@ -80,6 +80,45 @@ header('Pragma: no-cache');
     <div style="font-size:12px;color:var(--gris-texto);">Por seguridad no se vuelve a mostrar. Si se pierde, generá uno nuevo desde la solicitud aprobada.</div>
     <div class="modal-directivo__acciones">
       <button class="boton-primario" onclick="cerrarModalCodigo()">Listo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: acta de inasistencias realizada -->
+<div class="modal-overlay-directivo" id="modal-acta-overlay" style="display:none;">
+  <div class="modal-directivo">
+    <div class="modal-directivo__titulo">Acta de inasistencias</div>
+    <div id="acta-texto" style="font-size:14px;color:var(--gris-texto);margin-bottom:12px;"></div>
+    <div class="modal-directivo__campo">
+      <label for="acta-observaciones">Observaciones (opcional)</label>
+      <textarea id="acta-observaciones" rows="2" maxlength="500" placeholder="Ej: acta N° 12, firmada por el tutor"></textarea>
+    </div>
+    <div class="modal-directivo__acciones">
+      <button class="boton-secundario" onclick="cerrarModalActa()">Cancelar</button>
+      <button class="boton-primario" id="btn-confirmar-acta" onclick="confirmarActa()">Marcar realizada</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: nuevo mensaje institucional -->
+<div class="modal-overlay-directivo" id="modal-nuevo-msg-overlay" style="display:none;">
+  <div class="modal-directivo">
+    <div class="modal-directivo__titulo">Nuevo mensaje a Administración</div>
+    <div class="modal-directivo__campo">
+      <label for="nuevo-msg-admin">Destinatario</label>
+      <select id="nuevo-msg-admin">
+        <?php foreach ($portal['adminsContacto'] as $ad): ?>
+          <option value="<?= (int) $ad['id'] ?>"><?= e($ad['apellido'] . ', ' . $ad['nombre']) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div class="modal-directivo__campo">
+      <label for="nuevo-msg-texto">Mensaje</label>
+      <textarea id="nuevo-msg-texto" rows="4" maxlength="5000"></textarea>
+    </div>
+    <div class="modal-directivo__acciones">
+      <button class="boton-secundario" onclick="cerrarModalNuevoMensajeDirectivo()">Cancelar</button>
+      <button class="boton-primario" id="btn-nuevo-msg" onclick="enviarNuevoMensajeDirectivo()">Enviar</button>
     </div>
   </div>
 </div>
@@ -181,27 +220,43 @@ header('Pragma: no-cache');
   </div>
 
   <nav class="barra-lateral__nav">
-    <button class="nav__item nav__item--activo" onclick="mostrarSeccion('dashboard', this)">
+    <button class="nav__item nav__item--activo" data-seccion="dashboard" onclick="mostrarSeccion('dashboard', this)">
       <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
       Dashboard
     </button>
-    <button class="nav__item" onclick="mostrarSeccion('solicitudes', this)">
+    <button class="nav__item" data-seccion="solicitudes" onclick="mostrarSeccion('solicitudes', this)">
       <svg viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       Solicitudes de Acceso
+      <span class="nav__contador" id="nav-contador-solicitudes" style="<?= ($portal['pendientesAlumnos'] ?? 0) > 0 ? '' : 'display:none' ?>"><?= (int) ($portal['pendientesAlumnos'] ?? 0) ?></span>
     </button>
-    <button class="nav__item" onclick="mostrarSeccion('reemplazos', this)">
+    <button class="nav__item" data-seccion="vinculaciones" onclick="mostrarSeccion('vinculaciones', this)">
+      <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
+      Vinculaciones
+      <span class="nav__contador" id="nav-contador-vinculaciones" style="<?= ($portal['pendientesVinculacion'] ?? 0) > 0 ? '' : 'display:none' ?>"><?= (int) ($portal['pendientesVinculacion'] ?? 0) ?></span>
+    </button>
+    <button class="nav__item" data-seccion="reemplazos" onclick="mostrarSeccion('reemplazos', this)">
       <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
       Reemplazos
     </button>
-    <button class="nav__item" onclick="mostrarSeccion('asistencia', this)">
+    <button class="nav__item" data-seccion="asistencia" onclick="mostrarSeccion('asistencia', this)">
       <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
       Asistencia Institucional
     </button>
-    <button class="nav__item" onclick="mostrarSeccion('notificaciones', this)">
+    <button class="nav__item" data-seccion="alertas" onclick="mostrarSeccion('alertas', this)">
+      <svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+      Alertas y Telecomunicados
+    </button>
+    <button class="nav__item" data-seccion="notificaciones" onclick="mostrarSeccion('notificaciones', this)">
       <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
       Notificaciones
+      <span class="nav__contador" id="nav-contador-notificaciones" style="<?= ($portal['notifNoLeidas'] ?? 0) > 0 ? '' : 'display:none' ?>"><?= (int) ($portal['notifNoLeidas'] ?? 0) ?></span>
     </button>
-    <button class="nav__item" onclick="mostrarSeccion('perfil', this)">
+    <button class="nav__item" data-seccion="mensajes" onclick="mostrarSeccion('mensajes', this)">
+      <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+      Mensajes Institucionales
+      <span class="nav__contador" id="nav-contador-mensajes" style="<?= ($portal['msgsNoLeidos'] ?? 0) > 0 ? '' : 'display:none' ?>"><?= (int) ($portal['msgsNoLeidos'] ?? 0) ?></span>
+    </button>
+    <button class="nav__item" data-seccion="perfil" onclick="mostrarSeccion('perfil', this)">
       <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       Perfil
     </button>
@@ -230,12 +285,12 @@ header('Pragma: no-cache');
       <button class="barra-superior__icono-btn">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
       </button>
-      <button class="barra-superior__icono-btn" onclick="mostrarSeccion('notificaciones', document.querySelectorAll('.nav__item')[4])">
+      <button class="barra-superior__icono-btn" onclick="mostrarSeccion('notificaciones', null)">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
         <span class="insignia-notificacion"></span>
       </button>
       <div class="barra-superior__separador"></div>
-      <div class="barra-superior__avatar" onclick="mostrarSeccion('perfil', document.querySelectorAll('.nav__item')[5])">
+      <div class="barra-superior__avatar" onclick="mostrarSeccion('perfil', null)">
         <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
       </div>
     </div>
@@ -318,7 +373,7 @@ header('Pragma: no-cache');
                   <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                   <span class="acceso-rapido__texto">Buscar Alumno</span>
                 </div>
-                <div class="acceso-rapido" style="cursor:pointer" onclick="mostrarSeccion('reemplazos', document.querySelectorAll('.nav__item')[2]); abrirModalNuevoReemplazo();">
+                <div class="acceso-rapido" style="cursor:pointer" onclick="mostrarSeccion('reemplazos', null); abrirModalNuevoReemplazo();">
                   <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
                   <span class="acceso-rapido__texto">Nuevo Reemplazo</span>
                 </div>
@@ -356,7 +411,7 @@ header('Pragma: no-cache');
       <div class="tarjeta-contenedor">
         <div class="tarjeta-contenedor__encabezado">
           <div class="tarjeta-contenedor__titulo">Avisos Recientes</div>
-          <button class="enlace-ver-todos" onclick="mostrarSeccion('notificaciones', document.querySelectorAll('.nav__item')[4])">Ver todos</button>
+          <button class="enlace-ver-todos" onclick="mostrarSeccion('notificaciones', null)">Ver todos</button>
         </div>
         <div class="tarjeta-contenedor__cuerpo" style="padding: 4px 20px 8px;">
           <?php if (empty($portal['avisos'])): ?>
@@ -382,42 +437,28 @@ header('Pragma: no-cache');
       </div>
     </section>
 
-    <!-- ===== SOLICITUDES DE ACCESO ===== -->
+    <!-- ===== SOLICITUDES DE ACCESO (ALUMNOS) ===== -->
     <section class="seccion" id="seccion-solicitudes">
-      <div style="font-size: 13px; color: var(--gris-texto); margin-bottom: 16px;">Solicitudes de Acceso</div>
+      <div class="migaja-pan">Panel / <span>Solicitudes de Acceso</span></div>
+      <div class="encabezado-seccion">
+        <div>
+          <div class="seccion__titulo">Solicitudes de Acceso</div>
+          <div class="seccion__subtitulo">Alumnos que se registraron y esperan aprobación. Al aprobar, quedan matriculados en su curso.</div>
+        </div>
+      </div>
 
       <div class="cuadricula-solicitudes">
         <div class="tarjeta-estadistica tarjeta-estadistica--borde-azul">
           <div class="tarjeta-estadistica__etiqueta">PENDIENTES</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['solicitudesPendientes']) ?></div>
+          <div class="tarjeta-estadistica__valor"><?= e((string) $portal['pendientesAlumnos']) ?></div>
         </div>
         <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">TOTAL</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['solicitudesTotal']) ?></div>
+          <div class="tarjeta-estadistica__etiqueta">MOSTRADAS</div>
+          <div class="tarjeta-estadistica__valor"><?= e((string) count($portal['solicitudesAlumnos'])) ?></div>
         </div>
       </div>
 
       <div class="tarjeta-contenedor">
-        <div style="padding: 0 0 0 0;">
-          <div style="display:flex; align-items:center; justify-content:space-between; padding: 14px 20px; border-bottom: 1px solid #f0f0f0;">
-            <div class="tabs-filtro" style="padding:0; margin:0; gap:8px; display:flex; flex-wrap:wrap;">
-              <button class="tab-btn tab-btn--activo">Todos <span class="tab-btn__conteo"><?= e($portal['solicitudesTotal']) ?></span></button>
-              <button class="tab-btn" onclick="filtrarSolicitudes(this)">Estudiantes</button>
-              <button class="tab-btn" onclick="filtrarSolicitudes(this)">Padres</button>
-              <button class="tab-btn" onclick="filtrarSolicitudes(this)">Preceptores</button>
-            </div>
-            <div style="display:flex; gap:10px;">
-              <button class="boton-secundario">
-                <svg viewBox="0 0 24 24"><path d="M4.25 5.61C6.27 8.2 10 13 10 13v6c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-6s3.72-4.8 5.74-7.39C20.25 4.95 19.78 4 18.95 4H5.04c-.83 0-1.3.95-.79 1.61z"/></svg>
-                Filtros
-              </button>
-              <button class="boton-secundario">
-                <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zm-8 2V5h2v6h1.17L12 13.17 9.83 11H11zm-6 7h14v2H5z"/></svg>
-                Exportar
-              </button>
-            </div>
-          </div>
-
           <div class="tabla-contenedor">
             <table class="tabla">
               <thead>
@@ -425,16 +466,17 @@ header('Pragma: no-cache');
                   <th>NOMBRE</th>
                   <th>DNI</th>
                   <th>CONTACTO</th>
-                  <th>TIPO</th>
+                  <th>DETALLE</th>
                   <th>FECHA</th>
                   <th>ESTADO</th>
                   <th>ACCIONES</th>
                 </tr>
               </thead>
               <tbody>
-                <?php if (empty($portal['solicitudes'])): ?>
-                  <tr><td colspan="7" style="text-align:center;color:var(--gris-texto)">No hay solicitudes registradas.</td></tr>
-                <?php else: foreach ($portal['solicitudes'] as $s):
+                <?php if (empty($portal['solicitudesAlumnos'])): ?>
+                  <tr><td colspan="7" style="text-align:center;color:var(--gris-texto)">No hay solicitudes de alumnos.</td></tr>
+                <?php else: foreach ($portal['solicitudesAlumnos'] as $s): ?>
+                <?php
                   $fechaSol = new DateTimeImmutable($s['created_at']);
                   $estadoClase = ['pendiente' => 'pendiente', 'aprobado' => 'completo', 'rechazado' => 'sin-asignar'][$s['estado']] ?? 'pendiente';
                   $estadoLabel = ucfirst($s['estado']);
@@ -452,7 +494,7 @@ header('Pragma: no-cache');
                         <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(ucfirst($s['relacion'] ?? 'tutor')) ?> de <?= e($s['alumno_nombre'] ?? 'alumno no encontrado') ?></div>
                       <?php endif; ?>
                     </td>
-                    <td><div><?= e($fechaSol->format('d')) ?></div><div><?= e(format_date_short_argentina($s['created_at'])) ?></div></td>
+                    <td><?= e(format_date_short_argentina($s['created_at'])) ?></td>
                     <td id="solicitud-estado-<?= (int) $s['id'] ?>"><span class="indicador-estado indicador-estado--<?= e($estadoClase) ?>"><?= e($estadoLabel) ?></span></td>
                     <td id="solicitud-acciones-<?= (int) $s['id'] ?>">
                       <?php if ($s['estado'] === 'pendiente'): ?>
@@ -475,10 +517,162 @@ header('Pragma: no-cache');
               </tbody>
             </table>
           </div>
+      </div>
+    </section>
 
-          <div class="paginacion">
-            <span class="paginacion__texto">Mostrando <?= e(count($portal['solicitudes'])) ?> de <?= e($portal['solicitudesTotal']) ?> solicitudes</span>
+    <!-- ===== VINCULACIONES DE PADRES/TUTORES ===== -->
+    <section class="seccion" id="seccion-vinculaciones">
+      <div class="migaja-pan">Panel / <span>Vinculaciones de Padres/Tutores</span></div>
+      <div class="encabezado-seccion">
+        <div>
+          <div class="seccion__titulo">Vinculaciones de Padres/Tutores</div>
+          <div class="seccion__subtitulo">Pedidos de los alumnos para vincular a su padre, madre o tutor. Al aprobar se genera el código de primer acceso.</div>
+        </div>
+      </div>
+
+      <div class="cuadricula-solicitudes">
+        <div class="tarjeta-estadistica tarjeta-estadistica--borde-azul">
+          <div class="tarjeta-estadistica__etiqueta">PENDIENTES</div>
+          <div class="tarjeta-estadistica__valor"><?= e((string) $portal['pendientesVinculacion']) ?></div>
+        </div>
+        <div class="tarjeta-estadistica">
+          <div class="tarjeta-estadistica__etiqueta">MOSTRADAS</div>
+          <div class="tarjeta-estadistica__valor"><?= e((string) count($portal['solicitudesVinculacion'])) ?></div>
+        </div>
+      </div>
+
+      <div class="tarjeta-contenedor">
+          <div class="tabla-contenedor">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th>NOMBRE</th>
+                  <th>DNI</th>
+                  <th>CONTACTO</th>
+                  <th>DETALLE</th>
+                  <th>FECHA</th>
+                  <th>ESTADO</th>
+                  <th>ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php if (empty($portal['solicitudesVinculacion'])): ?>
+                  <tr><td colspan="7" style="text-align:center;color:var(--gris-texto)">No hay solicitudes de vinculación.</td></tr>
+                <?php else: foreach ($portal['solicitudesVinculacion'] as $s): ?>
+                <?php
+                  $fechaSol = new DateTimeImmutable($s['created_at']);
+                  $estadoClase = ['pendiente' => 'pendiente', 'aprobado' => 'completo', 'rechazado' => 'sin-asignar'][$s['estado']] ?? 'pendiente';
+                  $estadoLabel = ucfirst($s['estado']);
+                ?>
+                  <tr id="solicitud-row-<?= (int) $s['id'] ?>">
+                    <td><strong><?= e(trim($s['nombre'] . ' ' . $s['apellido'])) ?></strong></td>
+                    <td><?= e($s['dni'] ?? '—') ?></td>
+                    <td><div><?= e($s['email']) ?></div><div style="font-size:12px; color:var(--gris-texto);"><?= e($s['telefono'] ?? '—') ?></div></td>
+                    <td>
+                      <?php if ($s['tipo'] === 'alumno'): ?>
+                        <span class="insignia insignia--azul">Estudiante</span>
+                        <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e($s['curso_solicitado_label'] ?? 'Sin curso válido') ?></div>
+                      <?php else: ?>
+                        <span class="insignia insignia--gris">Padre/Tutor</span>
+                        <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(ucfirst($s['relacion'] ?? 'tutor')) ?> de <?= e($s['alumno_nombre'] ?? 'alumno no encontrado') ?></div>
+                      <?php endif; ?>
+                    </td>
+                    <td><?= e(format_date_short_argentina($s['created_at'])) ?></td>
+                    <td id="solicitud-estado-<?= (int) $s['id'] ?>"><span class="indicador-estado indicador-estado--<?= e($estadoClase) ?>"><?= e($estadoLabel) ?></span></td>
+                    <td id="solicitud-acciones-<?= (int) $s['id'] ?>">
+                      <?php if ($s['estado'] === 'pendiente'): ?>
+                        <button class="btn-accion btn-accion--aprobar" title="Aprobar" onclick="aprobarSolicitud(<?= (int) $s['id'] ?>, '<?= e($s['tipo']) ?>', <?= (int) $s['curso_solicitado_id'] ?>, <?= e(json_encode(trim($s['nombre'] . ' ' . $s['apellido']), JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></button>
+                        <button class="btn-accion btn-accion--rechazar" title="Rechazar" onclick="abrirModalRechazo(<?= (int) $s['id'] ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg></button>
+                      <?php else: ?>
+                        <span style="font-size:12px;color:var(--gris-texto)">
+                          <?= $s['estado'] === 'aprobado' ? 'Aprobada' : 'Rechazada' ?>
+                          <?php if (!empty($s['fecha_revision'])): ?>
+                            — <?= e(format_date_short_argentina($s['fecha_revision'])) ?>
+                          <?php endif; ?>
+                        </span>
+                        <?php if (!empty($s['tutor_pendiente_password']) && $s['estado'] === 'aprobado'): ?>
+                          <div><button class="boton-secundario" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="regenerarCodigoTutor(<?= (int) $s['id'] ?>)">Nuevo código</button></div>
+                        <?php endif; ?>
+                      <?php endif; ?>
+                    </td>
+                  </tr>
+                <?php endforeach; endif; ?>
+              </tbody>
+            </table>
           </div>
+      </div>
+    </section>
+
+    <!-- ===== ALERTAS Y TELECOMUNICADOS ===== -->
+    <section class="seccion" id="seccion-alertas">
+      <div class="migaja-pan">Panel / <span>Alertas y Telecomunicados</span></div>
+      <div class="encabezado-seccion">
+        <div>
+          <div class="seccion__titulo">Alertas y Telecomunicados</div>
+          <div class="seccion__subtitulo">Alumnos que alcanzaron los umbrales de inasistencias del ciclo lectivo (aviso, acta formal y máximo permitido).</div>
+        </div>
+      </div>
+
+      <div class="tarjeta-contenedor">
+        <div class="filtros-alertas">
+          <select id="filtro-alerta-curso" onchange="filtrarAlertas()">
+            <option value="">Todos los cursos</option>
+            <?php
+              $cursosAlertas = [];
+              foreach ($portal['alertas'] as $al) if ($al['curso_id']) $cursosAlertas[$al['curso_id']] = $al['curso'];
+              asort($cursosAlertas);
+              foreach ($cursosAlertas as $cid => $clabel): ?>
+              <option value="<?= (int) $cid ?>"><?= e($clabel) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <select id="filtro-alerta-nivel" onchange="filtrarAlertas()">
+            <option value="">Todos los umbrales</option>
+            <option value="aviso">Aviso de inasistencias</option>
+            <option value="acta">Acta formal</option>
+            <option value="maximo">Máximo permitido</option>
+          </select>
+          <label class="filtro-alerta-check"><input type="checkbox" id="filtro-alerta-pendientes" onchange="filtrarAlertas()"> Solo actas pendientes</label>
+        </div>
+        <div class="tabla-contenedor">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>ALUMNO</th>
+                <th>CURSO</th>
+                <th>ALERTA</th>
+                <th>FALTAS ACTUALES</th>
+                <th>FECHA</th>
+                <th>ACTA</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php if (empty($portal['alertas'])): ?>
+                <tr><td colspan="6" style="text-align:center;color:var(--gris-texto)">No hay alumnos con alertas de inasistencias en este ciclo.</td></tr>
+              <?php else: foreach ($portal['alertas'] as $al):
+                  $nivelLabel = ['aviso' => 'Aviso', 'acta' => 'Acta formal', 'maximo' => 'Máximo permitido'][$al['nivel']] ?? $al['nivel'];
+                  $nivelClase = ['aviso' => 'pendiente', 'acta' => 'en-proceso', 'maximo' => 'sin-asignar'][$al['nivel']] ?? 'pendiente';
+                  $esActa = $al['nivel'] === 'acta';
+              ?>
+                <tr class="fila-alerta" data-curso="<?= (int) $al['curso_id'] ?>" data-nivel="<?= e($al['nivel']) ?>" data-acta-pendiente="<?= $esActa && !$al['acta'] ? '1' : '0' ?>">
+                  <td><strong><?= e($al['alumno']) ?></strong></td>
+                  <td><?= e($al['curso']) ?></td>
+                  <td><span class="indicador-estado indicador-estado--<?= e($nivelClase) ?>"><?= e($nivelLabel) ?> (<?= e(rtrim(rtrim(number_format($al['umbral'], 2, ',', ''), '0'), ',')) ?>)</span></td>
+                  <td><?= e(rtrim(rtrim(number_format($al['faltas'], 2, ',', ''), '0'), ',')) ?></td>
+                  <td><?= e(format_date_short_argentina($al['fecha'])) ?></td>
+                  <td id="acta-celda-<?= (int) $al['alumno_id'] ?>-<?= e($al['nivel']) ?>">
+                    <?php if (!$esActa): ?>
+                      <span style="color:var(--gris-texto);font-size:12px;">—</span>
+                    <?php elseif ($al['acta']): ?>
+                      <span class="indicador-estado indicador-estado--completo">Realizada</span>
+                      <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(format_date_short_argentina($al['acta']['realizada_en'])) ?> — <?= e($al['acta']['apellido'] . ', ' . $al['acta']['nombre']) ?><?= $al['acta']['observaciones'] ? ' — ' . e($al['acta']['observaciones']) : '' ?></div>
+                    <?php else: ?>
+                      <button class="boton-secundario" style="padding:4px 10px;font-size:12px;" onclick="abrirModalActa(<?= (int) $al['alumno_id'] ?>, <?= e(json_encode($al['umbral'])) ?>, <?= e(json_encode($al['alumno'], JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)">Marcar acta realizada</button>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; endif; ?>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -733,6 +927,35 @@ header('Pragma: no-cache');
       </div>
     </section>
 
+    <!-- ===== MENSAJES INSTITUCIONALES ===== -->
+    <section class="seccion" id="seccion-mensajes">
+      <div class="migaja-pan">Panel / <span>Mensajes Institucionales</span></div>
+      <div class="encabezado-seccion">
+        <div>
+          <div class="seccion__titulo">Mensajes Institucionales</div>
+          <div class="seccion__subtitulo">Conversaciones con Administración.</div>
+        </div>
+        <?php if (!empty($portal['adminsContacto'])): ?>
+          <button class="boton-primario" onclick="abrirModalNuevoMensajeDirectivo()">Nuevo mensaje</button>
+        <?php endif; ?>
+      </div>
+
+      <div class="tarjeta-contenedor bandeja-directivo">
+        <div class="bandeja-directivo__lista" id="bandeja-lista"></div>
+        <div class="bandeja-directivo__chat">
+          <div class="bandeja-directivo__vacio" id="bandeja-vacio">Elegí una conversación para leerla.</div>
+          <div id="bandeja-chat" style="display:none;">
+            <div class="bandeja-directivo__cabecera" id="bandeja-cabecera"></div>
+            <div class="bandeja-directivo__mensajes" id="bandeja-mensajes"></div>
+            <div class="bandeja-directivo__responder">
+              <textarea id="bandeja-texto" rows="2" maxlength="5000" placeholder="Escribí tu respuesta..."></textarea>
+              <button class="boton-primario" id="btn-bandeja-enviar" onclick="enviarMensajeDirectivo()">Enviar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== PERFIL ===== -->
     <section class="seccion" id="seccion-perfil">
       <div class="encabezado-perfil">
@@ -843,6 +1066,7 @@ header('Pragma: no-cache');
       'presentesTarde' => $presentesTarde,
       'ausentesTarde' => $ausentesTarde,
       'csrfToken' => csrf_token(),
+      'conversaciones' => $portal['conversaciones'],
       'usuario' => [
         'nombre' => $nombre,
         'apellido' => $apellido,
@@ -852,4 +1076,4 @@ header('Pragma: no-cache');
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/directivo.js?v=5"></script>
+<script src="../public/assets/js/directivo.js?v=6"></script>

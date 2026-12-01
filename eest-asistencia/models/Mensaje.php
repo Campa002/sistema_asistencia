@@ -164,6 +164,7 @@ class Mensaje {
         ";
         $stmt = $db->prepare($sql);
         $stmt->execute([$conversacionId, $remitenteId, $contenido]);
+        $mensajeId = (int) $db->lastInsertId();
         
         // Update conversation updated_at
         $sql2 = "
@@ -174,7 +175,8 @@ class Mensaje {
         $stmt2 = $db->prepare($sql2);
         $stmt2->execute([$conversacionId]);
         
-        return true;
+        // Id del mensaje creado (truthy, compatible con quien lo usaba como bool).
+        return $mensajeId;
     }
     
     /**

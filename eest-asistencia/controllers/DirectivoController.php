@@ -4,6 +4,10 @@ require_once __DIR__ . '/../models/Usuario.php';
 require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/Asistencia.php';
 require_once __DIR__ . '/../models/Matricula.php';
+require_once __DIR__ . '/../models/Notificacion.php';
+require_once __DIR__ . '/../models/NotificacionFaltas.php';
+require_once __DIR__ . '/../models/Mensaje.php';
+require_once __DIR__ . '/../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/auth.php';
 
@@ -48,11 +52,18 @@ class DirectivoController {
         $avisos = self::notificacionesPara($db, $directivoId, ['aviso', 'alerta', 'recordatorio'], 2);
 
         // Solicitudes de acceso reales
-        $stmtS = $db->query("SELECT sa.*, u.nombre, u.apellido, u.dni, u.email, u.telefono
-                              FROM solicitudes_acceso sa
-                              JOIN usuarios u ON u.id = sa.usuario_id
-                              ORDER BY sa.created_at DESC LIMIT 30");
-        $solicitudes = $stmtS->fetchAll(PDO::FETCH_ASSOC);
+        // Últimas 50 de cada tipo: solicitudes de alumnos y vinculaciones de
+        // padres/tutores se muestran en secciones separadas (H15).
+        $solicitudes = [];
+        foreach (['alumno', 'vinculacion_padre'] as $tipoSol) {
+            $stmtS = $db->prepare("SELECT sa.*, u.nombre, u.apellido, u.dni, u.email, u.telefono
+                                  FROM solicitudes_acceso sa
+                                  JOIN usuarios u ON u.id = sa.usuario_id
+                                  WHERE sa.tipo = ?
+                                  ORDER BY sa.estado = 'pendiente' DESC, sa.created_at DESC LIMIT 50");
+            $stmtS->execute([$tipoSol]);
+            $solicitudes = array_merge($solicitudes, $stmtS->fetchAll(PDO::FETCH_ASSOC));
+        }
 
         // Curso pedido por el alumno al registrarse (datos_extra.curso_id),
         // para mostrarlo y poder corregirlo antes de aprobar (H4).
@@ -130,7 +141,21 @@ class DirectivoController {
                                     FROM cursos c WHERE c.estado = 'activo'
                                     ORDER BY c.anio, c.division")->fetchAll(PDO::FETCH_ASSOC);
 
+        $solicitudesAlumnos = array_values(array_filter($solicitudes, fn($x) => $x['tipo'] === 'alumno'));
+        $solicitudesVinculacion = array_values(array_filter($solicitudes, fn($x) => $x['tipo'] === 'vinculacion_padre'));
+        $contarPendientes = fn(array $l) => count(array_filter($l, fn($x) => $x['estado'] === 'pendiente'));
+
         return [
+            'solicitudesAlumnos' => $solicitudesAlumnos,
+            'solicitudesVinculacion' => $solicitudesVinculacion,
+            'pendientesAlumnos' => (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso WHERE estado = 'pendiente' AND tipo = 'alumno'")->fetchColumn(),
+            'pendientesVinculacion' => (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso WHERE estado = 'pendiente' AND tipo = 'vinculacion_padre'")->fetchColumn(),
+            'alertas' => self::alertasInasistencia($db),
+            'umbralActa' => (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20),
+            'conversaciones' => $conversaciones = self::conversacionesInstitucionales($directivoId),
+            'msgsNoLeidos' => array_sum(array_column($conversaciones, 'noLeidos')),
+            'adminsContacto' => $db->query("SELECT id, nombre, apellido FROM usuarios WHERE rol = 'admin' AND estado = 'activo' ORDER BY apellido, nombre")->fetchAll(PDO::FETCH_ASSOC),
+            'notifNoLeidas' => Notificacion::contarNoLeidas($directivoId, 'directivo'),
             'usuario' => $usuario,
             'statsGenerales' => $stats,
             'presentes' => $presentes,
@@ -224,6 +249,224 @@ class DirectivoController {
     private static function preceptoresConReemplazoHoy(PDO $db): int {
         $stmt = $db->query("SELECT COUNT(DISTINCT preceptor_titular_id) FROM reemplazos_preceptores WHERE fecha = CURDATE() AND estado != 'cancelado'");
         return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Alertas de inasistencias (10/20/28) agrupadas por alumno y umbral, con
+     * curso, faltas actuales del ciclo y si ya se labró el acta (umbral de
+     * acta). Sale de las alertas que generó NotificacionFaltas
+     * (clave_dedup 'faltas:ALUMNO:CICLO:UMBRAL').
+     */
+    private static function alertasInasistencia(PDO $db): array {
+        $ciclo = Matricula::cicloLectivoActual();
+        $stmt = $db->prepare("SELECT n.alumno_id, n.clave_dedup, MIN(n.created_at) AS fecha
+                              FROM notificaciones n
+                              WHERE n.clave_dedup LIKE ? AND n.alumno_id IS NOT NULL
+                              GROUP BY n.alumno_id, n.clave_dedup
+                              ORDER BY fecha DESC");
+        $stmt->execute(["faltas:%:$ciclo:%"]);
+        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!$filas) return [];
+
+        $umbrales = NotificacionFaltas::umbrales();
+        $niveles = [];
+        foreach ($umbrales as $nivel => $valor) $niveles[(string) (float) $valor] = $nivel;
+
+        $actas = [];
+        $stmtA = $db->prepare("SELECT a.alumno_id, a.umbral, a.realizada_en, a.observaciones, u.nombre, u.apellido
+                               FROM actas_inasistencia a JOIN usuarios u ON u.id = a.realizada_por
+                               WHERE a.ciclo_lectivo = ?");
+        $stmtA->execute([$ciclo]);
+        foreach ($stmtA->fetchAll(PDO::FETCH_ASSOC) as $a) $actas[(int) $a['alumno_id'] . ':' . (float) $a['umbral']] = $a;
+
+        $stmtAl = $db->prepare("SELECT u.nombre, u.apellido, c.id AS curso_id, c.anio, c.division
+                                FROM usuarios u
+                                LEFT JOIN alumno_cursos ac ON ac.alumno_id = u.id AND ac.ciclo_lectivo = ?
+                                LEFT JOIN cursos c ON c.id = ac.curso_id
+                                WHERE u.id = ? LIMIT 1");
+        $faltasCache = [];
+        $resultado = [];
+        foreach ($filas as $f) {
+            $umbral = (float) substr($f['clave_dedup'], strrpos($f['clave_dedup'], ':') + 1);
+            $alumnoId = (int) $f['alumno_id'];
+            $stmtAl->execute([$ciclo, $alumnoId]);
+            $al = $stmtAl->fetch(PDO::FETCH_ASSOC) ?: [];
+            $faltasCache[$alumnoId] ??= NotificacionFaltas::faltasDelCiclo($alumnoId, $ciclo);
+            $nivel = $niveles[(string) $umbral] ?? 'aviso';
+            $acta = $actas[$alumnoId . ':' . $umbral] ?? null;
+            $resultado[] = [
+                'alumno_id' => $alumnoId,
+                'alumno' => trim(($al['apellido'] ?? '') . ', ' . ($al['nombre'] ?? ''), ', '),
+                'curso_id' => isset($al['curso_id']) ? (int) $al['curso_id'] : null,
+                'curso' => isset($al['anio']) ? $al['anio'] . '° ' . $al['division'] . '°' : 'Sin curso',
+                'umbral' => $umbral,
+                'nivel' => $nivel,
+                'faltas' => $faltasCache[$alumnoId],
+                'fecha' => $f['fecha'],
+                'acta' => $acta,
+            ];
+        }
+        return $resultado;
+    }
+
+    /** Conversaciones del Directivo con Administración, con sus mensajes. */
+    private static function conversacionesInstitucionales(int $directivoId): array {
+        $lista = [];
+        foreach (Mensaje::getAllConversations($directivoId) as $conv) {
+            $otro = $conv['otroParticipante'];
+            $mensajes = Mensaje::getMensajesByConversacionId($conv['id']);
+            $lista[] = [
+                'id' => (int) $conv['id'],
+                'nombre' => $otro ? trim($otro['nombre'] . ' ' . $otro['apellido']) : ($conv['titulo'] ?? 'Conversación'),
+                'rol' => $otro ? get_role_name($otro['rol']) : '',
+                'noLeidos' => (int) ($conv['no_leidos'] ?? 0),
+                'ultimoId' => $mensajes ? (int) end($mensajes)['id'] : 0,
+                'mensajes' => array_map(fn($m) => [
+                    'id' => (int) $m['id'],
+                    'propio' => (int) $m['remitente_id'] === $directivoId,
+                    'texto' => $m['contenido'],
+                    'hora' => date('d/m H:i', strtotime($m['created_at'])),
+                ], $mensajes),
+            ];
+        }
+        return $lista;
+    }
+
+    /**
+     * Marca como labrada el acta formal de inasistencias de un alumno (alerta
+     * del umbral de acta). Solo si existe esa alerta en el ciclo actual.
+     */
+    public static function marcarActaAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        $directivoId = (int) $_SESSION['usuario_id'];
+
+        if (!verify_csrf_token((string) input('csrf_token', ''))) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido. Recargá la página e intentá de nuevo.']);
+            return;
+        }
+
+        $alumnoId = (int) input('alumno_id', 0);
+        $umbral = (float) input('umbral', 0);
+        $observaciones = mb_substr(trim((string) input('observaciones', '')), 0, 500);
+        $ciclo = Matricula::cicloLectivoActual();
+        $umbralActa = (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20);
+
+        if ($umbral !== $umbralActa) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Solo se registra acta para la alerta de acta formal.']);
+            return;
+        }
+
+        $db = Database::getConnection();
+        $clave = "faltas:$alumnoId:$ciclo:" . (fmod($umbral, 1.0) == 0.0 ? (string) (int) $umbral : rtrim(rtrim(number_format($umbral, 2, '.', ''), '0'), '.'));
+        $stmt = $db->prepare("SELECT 1 FROM notificaciones WHERE alumno_id = ? AND clave_dedup = ? LIMIT 1");
+        $stmt->execute([$alumnoId, $clave]);
+        if (!$stmt->fetchColumn()) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'No hay una alerta de acta para ese alumno en este ciclo.']);
+            return;
+        }
+
+        try {
+            $db->prepare("INSERT INTO actas_inasistencia (alumno_id, ciclo_lectivo, umbral, realizada_por, observaciones) VALUES (?, ?, ?, ?, ?)")
+               ->execute([$alumnoId, $ciclo, $umbral, $directivoId, $observaciones !== '' ? $observaciones : null]);
+        } catch (PDOException $e) {
+            http_response_code(409);
+            echo json_encode(['ok' => false, 'error' => 'El acta de ese alumno ya estaba registrada.']);
+            return;
+        }
+
+        require_once __DIR__ . '/../models/LogActividad.php';
+        try {
+            LogActividad::registrar($directivoId, 'REGISTRAR_ACTA', "Registró el acta de inasistencias del alumno #$alumnoId (ciclo $ciclo)", 'actas_inasistencia', (int) $db->lastInsertId(), null, ['observaciones' => $observaciones]);
+        } catch (Exception $e) { /* best effort */ }
+
+        echo json_encode(['ok' => true, 'fecha' => date('d/m/Y')]);
+    }
+
+    /**
+     * Mensajería institucional del Directivo (reglas §17: Administrador ↔
+     * Directivo). Responde en una conversación propia cuyos demás
+     * participantes son admins, o inicia una nueva con un admin activo.
+     */
+    public static function enviarMensajeAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        $userId = (int) $_SESSION['usuario_id'];
+
+        if (!verify_csrf_token((string) input('csrf_token', ''))) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido.']);
+            return;
+        }
+
+        $conversacionId = (int) input('conversacion_id', 0);
+        $destinatarioId = (int) input('destinatario_id', 0);
+        $contenido = trim((string) input('contenido', ''));
+        if ($contenido === '' || mb_strlen($contenido) > 5000) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'El mensaje no puede estar vacío (máximo 5000 caracteres).']);
+            return;
+        }
+
+        $db = Database::getConnection();
+        $esAdmin = function (int $id) use ($db): bool {
+            $st = $db->prepare("SELECT 1 FROM usuarios WHERE id = ? AND rol = 'admin' AND estado = 'activo'");
+            $st->execute([$id]);
+            return (bool) $st->fetchColumn();
+        };
+
+        if (!$conversacionId) {
+            if (!$destinatarioId || !$esAdmin($destinatarioId)) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Solo se puede escribir a Administración.']);
+                return;
+            }
+            $conversacionId = (int) Mensaje::crearConversacion([$userId, $destinatarioId]);
+        }
+
+        if (!Mensaje::getConversacionById($conversacionId, $userId)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Conversación no encontrada.']);
+            return;
+        }
+        foreach (Mensaje::otrosParticipantes($conversacionId, $userId) as $otroId) {
+            if (!$esAdmin($otroId)) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'El Directivo solo conversa con Administración.']);
+                return;
+            }
+        }
+
+        $mensajeId = Mensaje::enviarMensaje($conversacionId, $userId, $contenido);
+        require_once __DIR__ . '/../models/LogActividad.php';
+        try {
+            LogActividad::registrar($userId, 'ENVIAR_MENSAJE', "Envió un mensaje en la conversación #$conversacionId", 'mensajes', $conversacionId, null, null);
+        } catch (Exception $e) { /* best effort */ }
+
+        echo json_encode(['ok' => true, 'conversacionId' => $conversacionId, 'mensajeId' => (int) $mensajeId, 'hora' => date('d/m H:i')]);
+    }
+
+    /** Marca como leída una conversación propia (al abrirla en la bandeja). */
+    public static function leerConversacionAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        $userId = (int) $_SESSION['usuario_id'];
+        if (!verify_csrf_token((string) input('csrf_token', ''))) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido.']);
+            return;
+        }
+        $conversacionId = (int) input('conversacion_id', 0);
+        if (!$conversacionId || !Mensaje::getConversacionById($conversacionId, $userId)) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Conversación no encontrada.']);
+            return;
+        }
+        Mensaje::marcarComoLeido($conversacionId, $userId);
+        echo json_encode(['ok' => true]);
     }
 
     /** Notificaciones visibles para el Directivo (por rol o dirigidas a él). */

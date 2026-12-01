@@ -169,3 +169,27 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM configuracion_sistema WHERE clave = 'a
 INSERT INTO configuracion_sistema (clave, valor, descripcion, tipo)
 SELECT 'alerta_faltas_acta', '20', 'Faltas para alerta de acta formal (suma al Directivo)', 'numero'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM configuracion_sistema WHERE clave = 'alerta_faltas_acta');
+
+-- ---------------------------------------------------------------------
+-- 2.9 Actas de inasistencia (alerta de 20 faltas)
+-- ---------------------------------------------------------------------
+-- actas_inasistencia: el Directivo marca que labró el acta formal cuando
+-- un alumno llegó al umbral de acta (alerta_faltas_acta, 20 por defecto).
+-- Una fila por alumno, ciclo lectivo y umbral.
+--   alumno_id, ciclo_lectivo, umbral   qué alerta se resolvió
+--   realizada_por                      directivo que la marcó
+--   realizada_en                       cuándo
+--   observaciones                      opcional (n° de acta, etc.)
+CREATE TABLE IF NOT EXISTS actas_inasistencia (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  alumno_id INT UNSIGNED NOT NULL,
+  ciclo_lectivo YEAR NOT NULL,
+  umbral DECIMAL(5,2) NOT NULL,
+  realizada_por INT UNSIGNED NOT NULL,
+  realizada_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  observaciones VARCHAR(500) DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_acta_alumno_ciclo_umbral (alumno_id, ciclo_lectivo, umbral),
+  CONSTRAINT fk_acta_alumno FOREIGN KEY (alumno_id) REFERENCES usuarios (id),
+  CONSTRAINT fk_acta_usuario FOREIGN KEY (realizada_por) REFERENCES usuarios (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

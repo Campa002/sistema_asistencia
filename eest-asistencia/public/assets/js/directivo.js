@@ -82,7 +82,9 @@ var datosTarde = SD.presentesTarde;
 var ausentesManana = SD.ausentesManana;
 var ausentesTarde = SD.ausentesTarde;
 
-var grafico = new Chart(ctxGrafico, {
+// Si Chart.js (CDN) no cargó —sin internet o bloqueado— el panel sigue
+// funcionando sin el gráfico: antes el error cortaba todo este archivo.
+var grafico = typeof Chart === 'undefined' ? null : new Chart(ctxGrafico, {
   type: 'bar',
 
   data: {
@@ -146,6 +148,7 @@ var grafico = new Chart(ctxGrafico, {
 });
 
 function cambiarTurnoGrafico(turno, boton) {
+  if (!grafico) return;
   document
     .querySelectorAll('.selector-turno__opcion')
     .forEach(function (item) {
@@ -196,18 +199,30 @@ function mostrarSeccion(idSeccion, botonNav) {
       );
     });
 
-  if (botonNav) {
-    botonNav.classList.add(
+  // El botón del menú se busca por data-seccion (antes por índice fijo,
+  // que se rompía al agregar secciones).
+  var botonMenu = (botonNav && botonNav.classList && botonNav.classList.contains('nav__item'))
+    ? botonNav
+    : document.querySelector('.nav__item[data-seccion="' + idSeccion + '"]');
+  if (botonMenu) {
+    botonMenu.classList.add(
       'nav__item--activo'
     );
+  }
+
+  if (idSeccion === 'mensajes') {
+    renderBandejaDirectivo();
   }
 
   var titulos = {
     dashboard: 'Sistema de Asistencia',
     solicitudes: 'Solicitudes de Acceso',
+    vinculaciones: 'Vinculaciones de Padres/Tutores',
     reemplazos: 'Sistema de Asistencia',
     asistencia: 'Asistencia Institucional',
+    alertas: 'Alertas y Telecomunicados',
     notificaciones: 'Notificaciones',
+    mensajes: 'Mensajes Institucionales',
     perfil: 'Sistema de Asistencia'
   };
 
@@ -229,17 +244,12 @@ function mostrarSeccion(idSeccion, botonNav) {
   cerrarSidebar();
 }
 
-// Orden real de las secciones en el sidebar (mismo orden que .nav__item en
-// el HTML) — se usa solo para restaurar la sección activa tras un reload.
-var ORDEN_SECCIONES = ['dashboard', 'solicitudes', 'reemplazos', 'asistencia', 'notificaciones', 'perfil'];
-
 function restaurarSeccionActiva() {
   var guardada = null;
   try { guardada = sessionStorage.getItem('directivoSeccionActiva'); } catch (e) {}
   if (!guardada || guardada === 'dashboard') return;
-  var idx = ORDEN_SECCIONES.indexOf(guardada);
-  var botones = document.querySelectorAll('.nav__item');
-  mostrarSeccion(guardada, idx >= 0 ? botones[idx] : null);
+  if (!document.getElementById('seccion-' + guardada)) return;
+  mostrarSeccion(guardada, null);
 }
 
 // Filtros de solicitudes
@@ -932,3 +942,181 @@ function guardarPerfilDirectivo() {
 // hubo) en vez de volver siempre a Dashboard.
 restaurarSeccionActiva();
 
+
+
+// ─── ALERTAS Y TELECOMUNICADOS ───
+function filtrarAlertas() {
+  var curso = document.getElementById('filtro-alerta-curso').value;
+  var nivel = document.getElementById('filtro-alerta-nivel').value;
+  var soloPendientes = document.getElementById('filtro-alerta-pendientes').checked;
+  document.querySelectorAll('.fila-alerta').forEach(function (fila) {
+    var visible = (!curso || fila.dataset.curso === curso)
+      && (!nivel || fila.dataset.nivel === nivel)
+      && (!soloPendientes || fila.dataset.actaPendiente === '1');
+    fila.style.display = visible ? '' : 'none';
+  });
+}
+
+var actaActual = null;
+
+function abrirModalActa(alumnoId, umbral, nombre) {
+  actaActual = { alumnoId: alumnoId, umbral: umbral };
+  document.getElementById('acta-texto').textContent = 'Registrar que se labró el acta formal de inasistencias de ' + nombre + '.';
+  document.getElementById('acta-observaciones').value = '';
+  document.getElementById('modal-acta-overlay').style.display = 'flex';
+}
+
+function cerrarModalActa() {
+  actaActual = null;
+  document.getElementById('modal-acta-overlay').style.display = 'none';
+}
+
+function confirmarActa() {
+  if (!actaActual) return;
+  var actual = actaActual;
+  var boton = document.getElementById('btn-confirmar-acta');
+  boton.disabled = true;
+  fetch('index.php?page=directivo/marcar_acta_ajax', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      alumno_id: actual.alumnoId,
+      umbral: actual.umbral,
+      observaciones: document.getElementById('acta-observaciones').value.trim(),
+      csrf_token: SD.csrfToken
+    })
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      boton.disabled = false;
+      if (!data.ok) { showToast(data.error || 'No se pudo registrar el acta.', 'error'); return; }
+      var celda = document.getElementById('acta-celda-' + actual.alumnoId + '-acta');
+      if (celda) {
+        celda.innerHTML = '<span class="indicador-estado indicador-estado--completo">Realizada</span>';
+        var fila = celda.closest('.fila-alerta');
+        if (fila) fila.dataset.actaPendiente = '0';
+      }
+      cerrarModalActa();
+      showToast('Acta registrada.', 'success');
+    })
+    .catch(function () {
+      boton.disabled = false;
+      showToast('No se pudo registrar el acta. Verificá tu conexión.', 'error');
+    });
+}
+
+// ─── MENSAJES INSTITUCIONALES (Directivo ↔ Administración) ───
+var conversacionesDirectivo = SD.conversaciones || [];
+var conversacionActivaDirectivo = null;
+
+function escHTMLDirectivo(valor) {
+  var div = document.createElement('div');
+  div.textContent = valor == null ? '' : String(valor);
+  return div.innerHTML;
+}
+
+function actualizarContadorMensajesDirectivo() {
+  var total = conversacionesDirectivo.reduce(function (acc, c) { return acc + (c.noLeidos || 0); }, 0);
+  var el = document.getElementById('nav-contador-mensajes');
+  if (el) { el.textContent = total; el.style.display = total > 0 ? '' : 'none'; }
+}
+
+function renderBandejaDirectivo() {
+  var lista = document.getElementById('bandeja-lista');
+  if (!lista) return;
+  if (conversacionesDirectivo.length === 0) {
+    lista.innerHTML = '<div class="bandeja-directivo__vacio">No tenés conversaciones con Administración.</div>';
+    return;
+  }
+  lista.innerHTML = conversacionesDirectivo.map(function (c) {
+    var ultimo = c.mensajes.length ? c.mensajes[c.mensajes.length - 1].texto : '(sin mensajes)';
+    return '<div class="bandeja-directivo__item' + (c.id === conversacionActivaDirectivo ? ' bandeja-directivo__item--activo' : '') + '" onclick="abrirConversacionDirectivo(' + c.id + ')">'
+      + '<div class="bandeja-directivo__nombre">' + escHTMLDirectivo(c.nombre)
+      + (c.noLeidos > 0 ? ' <span class="nav__contador">' + c.noLeidos + '</span>' : '') + '</div>'
+      + '<div class="bandeja-directivo__preview">' + escHTMLDirectivo(ultimo) + '</div></div>';
+  }).join('');
+}
+
+function renderMensajesConversacionDirectivo() {
+  var c = conversacionesDirectivo.find(function (x) { return x.id === conversacionActivaDirectivo; });
+  if (!c) return;
+  document.getElementById('bandeja-vacio').style.display = 'none';
+  document.getElementById('bandeja-chat').style.display = 'block';
+  document.getElementById('bandeja-cabecera').textContent = c.nombre + (c.rol ? ' — ' + c.rol : '');
+  var cont = document.getElementById('bandeja-mensajes');
+  cont.innerHTML = c.mensajes.map(function (m) {
+    return '<div class="bandeja-directivo__msg' + (m.propio ? ' bandeja-directivo__msg--propio' : '') + '">'
+      + '<div>' + escHTMLDirectivo(m.texto) + '</div><div class="bandeja-directivo__hora">' + escHTMLDirectivo(m.hora) + '</div></div>';
+  }).join('');
+  cont.scrollTop = cont.scrollHeight;
+}
+
+function abrirConversacionDirectivo(id) {
+  conversacionActivaDirectivo = id;
+  var c = conversacionesDirectivo.find(function (x) { return x.id === id; });
+  if (c && c.noLeidos > 0) {
+    c.noLeidos = 0;
+    fetch('index.php?page=directivo/leer_conversacion_ajax', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ conversacion_id: id, csrf_token: SD.csrfToken })
+    }).catch(function () {});
+    actualizarContadorMensajesDirectivo();
+  }
+  renderBandejaDirectivo();
+  renderMensajesConversacionDirectivo();
+}
+
+function postMensajeDirectivo(datos) {
+  datos.csrf_token = SD.csrfToken;
+  return fetch('index.php?page=directivo/enviar_mensaje_ajax', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(datos)
+  }).then(function (r) { return r.json(); });
+}
+
+function enviarMensajeDirectivo() {
+  var campo = document.getElementById('bandeja-texto');
+  var texto = campo.value.trim();
+  if (!texto || !conversacionActivaDirectivo) return;
+  var boton = document.getElementById('btn-bandeja-enviar');
+  boton.disabled = true;
+  postMensajeDirectivo({ conversacion_id: conversacionActivaDirectivo, contenido: texto })
+    .then(function (data) {
+      boton.disabled = false;
+      if (!data.ok) { showToast(data.error || 'No se pudo enviar el mensaje.', 'error'); return; }
+      var c = conversacionesDirectivo.find(function (x) { return x.id === conversacionActivaDirectivo; });
+      if (c) { c.mensajes.push({ id: data.mensajeId, propio: true, texto: texto, hora: data.hora }); c.ultimoId = data.mensajeId; }
+      campo.value = '';
+      renderBandejaDirectivo();
+      renderMensajesConversacionDirectivo();
+    })
+    .catch(function () { boton.disabled = false; showToast('No se pudo enviar el mensaje. Verificá tu conexión.', 'error'); });
+}
+
+function abrirModalNuevoMensajeDirectivo() {
+  document.getElementById('nuevo-msg-texto').value = '';
+  document.getElementById('modal-nuevo-msg-overlay').style.display = 'flex';
+}
+
+function cerrarModalNuevoMensajeDirectivo() {
+  document.getElementById('modal-nuevo-msg-overlay').style.display = 'none';
+}
+
+function enviarNuevoMensajeDirectivo() {
+  var texto = document.getElementById('nuevo-msg-texto').value.trim();
+  var destinatario = document.getElementById('nuevo-msg-admin').value;
+  if (!texto || !destinatario) { showToast('Escribí el mensaje.', 'warning'); return; }
+  var boton = document.getElementById('btn-nuevo-msg');
+  boton.disabled = true;
+  postMensajeDirectivo({ destinatario_id: destinatario, contenido: texto })
+    .then(function (data) {
+      boton.disabled = false;
+      if (!data.ok) { showToast(data.error || 'No se pudo enviar el mensaje.', 'error'); return; }
+      showToast('Mensaje enviado.', 'success');
+      cerrarModalNuevoMensajeDirectivo();
+      setTimeout(function () { location.reload(); }, 700);
+    })
+    .catch(function () { boton.disabled = false; showToast('No se pudo enviar el mensaje. Verificá tu conexión.', 'error'); });
+}

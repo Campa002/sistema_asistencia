@@ -1824,3 +1824,73 @@
   gap: 10px;
   margin-top: 18px;
 }
+/* ─── Contadores del menú ─── */
+#directivo-portal-root .nav__contador,
+.nav__contador {
+  margin-left: auto;
+  background: var(--rojo);
+  color: var(--blanco);
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+}
+
+/* ─── Alertas y telecomunicados ─── */
+#directivo-portal-root .filtros-alertas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid #f0f0f0;
+}
+#directivo-portal-root .filtros-alertas select {
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  background: var(--blanco);
+}
+#directivo-portal-root .filtro-alerta-check {
+  font-size: 13px;
+  color: var(--gris-texto);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* ─── Bandeja de mensajes institucionales ─── */
+#directivo-portal-root .bandeja-directivo {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  min-height: 420px;
+}
+#directivo-portal-root .bandeja-directivo__lista {
+  border-right: 1px solid #f0f0f0;
+  overflow-y: auto;
+  max-height: 560px;
+}
+#directivo-portal-root .bandeja-directivo__item {
+  padding: 14px 18px;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+}
+#directivo-portal-root .bandeja-directivo__item:hover,
+#directivo-portal-root .bandeja-directivo__item--activo { background: var(--gris-fondo); }
+#directivo-portal-root .bandeja-directivo__nombre { font-weight: 700; font-size: 14px; color: var(--azul-oscuro); display: flex; gap: 6px; align-items: center; }
+#directivo-portal-root .bandeja-directivo__preview { font-size: 12px; color: var(--gris-texto); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#directivo-portal-root .bandeja-directivo__chat { display: flex; flex-direction: column; }
+#directivo-portal-root .bandeja-directivo__vacio { padding: 24px; color: var(--gris-texto); text-align: center; font-size: 14px; }
+#directivo-portal-root .bandeja-directivo__cabecera { padding: 14px 18px; border-bottom: 1px solid #f0f0f0; font-weight: 700; color: var(--azul-oscuro); }
+#directivo-portal-root .bandeja-directivo__mensajes { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+#directivo-portal-root .bandeja-directivo__msg { max-width: 78%; background: var(--gris-fondo); border-radius: 10px; padding: 10px 12px; font-size: 14px; color: var(--azul-medio); white-space: pre-wrap; word-break: break-word; }
+#directivo-portal-root .bandeja-directivo__msg--propio { align-self: flex-end; background: var(--azul-primario); color: var(--blanco); }
+#directivo-portal-root .bandeja-directivo__hora { font-size: 11px; opacity: .7; margin-top: 4px; }
+#directivo-portal-root .bandeja-directivo__responder { display: flex; gap: 10px; padding: 12px 18px; border-top: 1px solid #f0f0f0; margin-top: auto; }
+#directivo-portal-root .bandeja-directivo__responder textarea { flex: 1; border: 1px solid #dfe3e8; border-radius: 8px; padding: 9px 12px; font-size: 14px; resize: vertical; }
+
+@media (max-width: 760px) {
+  #directivo-portal-root .bandeja-directivo { grid-template-columns: 1fr; }
+  #directivo-portal-root .bandeja-directivo__lista { border-right: none; border-bottom: 1px solid #f0f0f0; max-height: 220px; }
+}
