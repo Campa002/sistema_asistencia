@@ -218,12 +218,6 @@ if ($page === 'alumno/solicitar_vinculacion_ajax' && is_post()) {
     exit;
 }
 
-if ($page === 'alumno/enviar_mensaje_ajax' && is_post()) {
-    require_once __DIR__ . '/../controllers/AlumnoController.php';
-    AlumnoController::enviarMensajeAjax();
-    exit;
-}
-
 if (is_post()) {
     require_once __DIR__ . '/../controllers/AuthController.php';
     require_once __DIR__ . '/../controllers/AdminAsistenciasController.php';

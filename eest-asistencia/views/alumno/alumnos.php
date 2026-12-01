@@ -551,62 +551,8 @@ $curso_sidebar = $cursoLabel;
                 <div class="alumno-nombre"><?= e($c['nombre'] . ' ' . $c['apellido']) ?></div>
                 <div class="alumno-curso"><?= e($c['anio']) ?>° Año - <?= e($c['division']) ?>°<?= $c['especialidad_nombre'] ? ' - ' . e($c['especialidad_nombre']) : '' ?></div>
               </div>
-              <button class="alumno-chat-btn" onclick="mostrarPantalla('pantalla-mensajes')">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              </button>
             </div>
           <?php endforeach; endif; ?>
-        </div>
-      </div>
- 
- 
-      <!--  PANTALLA: MENSAJES  -->
-      <div class="pantalla" id="pantalla-mensajes">
-        <div class="contenedor-mensajes">
- 
-          <!-- Panel izquierdo -->
-          <div class="mensajes-panel-izq" id="panel-conversaciones">
-            <div class="mensajes-busqueda">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6C757D" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-              <input type="text" placeholder="Buscar mensajes..." />
-            </div>
-            <div class="conversaciones-lista" id="conversaciones-lista"></div>
-            <div id="mensajes-vacio" style="display:none;padding:24px;text-align:center;color:#6C757D;font-size:14px;">Todavía no tenés conversaciones.</div>
-          </div>
-
-          <!-- Panel derecho - Chat -->
-          <div class="mensajes-panel-der" id="panel-chat">
-            <div class="chat-cabecera" id="chat-cabecera" style="display:none;">
-              <button class="chat-volver" onclick="volverConversaciones()">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15,18 9,12 15,6"/></svg>
-              </button>
-              <div class="conv-avatar" id="chat-avatar" style="width:36px;height:36px;font-size:13px;"></div>
-              <div>
-                <div class="chat-nombre" id="chat-nombre"></div>
-                <div class="chat-rol" id="chat-rol"></div>
-              </div>
-            </div>
-
-            <div class="chat-mensajes" id="chat-mensajes">
-              <div id="chat-mensajes-vacio" style="padding:24px;text-align:center;color:#6C757D;font-size:14px;">Seleccioná una conversación para ver los mensajes.</div>
-            </div>
- 
-            <div class="chat-input-area">
-              <div class="chat-input-fila">
-                <button class="chat-emoji-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
-                </button>
-                <textarea class="chat-input" placeholder="Escribe un mensaje..." rows="1" id="campo-mensaje" onkeydown="enviarMensaje(event)"></textarea>
-                <button class="chat-adjunto-btn">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-                </button>
-                <button class="chat-enviar" onclick="enviarMensajeClick()">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9"/></svg>
-                </button>
-              </div>
-              <div class="chat-hint">Presiona Enter para enviar, Shift + Enter para nueva linea.</div>
-            </div>
-          </div>
         </div>
       </div>
  
@@ -795,7 +741,6 @@ $curso_sidebar = $cursoLabel;
   window.SERVER_DATA = <?php
     echo json_encode([
       'calendario' => $portal['calendario'],
-      'msgs' => $portal['msgs'],
       'csrfToken' => csrf_token(),
       'notificaciones' => array_map(fn($n) => [
         'id' => (int) $n['id'],
@@ -809,4 +754,4 @@ $curso_sidebar = $cursoLabel;
   ?>;
 </script>
 <script src="../public/assets/js/toast.js"></script>
-<script src="../public/assets/js/alumnos.js?v=7"></script>
+<script src="../public/assets/js/alumnos.js?v=8"></script>

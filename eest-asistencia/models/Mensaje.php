@@ -152,6 +152,9 @@ class Mensaje {
     }
     
     public static function enviarMensaje($conversacionId, $remitenteId, $contenido) {
+        if (self::hayAlumno(Database::getConnection(), [(int) $remitenteId])) {
+            throw new InvalidArgumentException('Los alumnos no envían mensajes.');
+        }
         $db = Database::getConnection();
         
         // Insert message
@@ -174,8 +177,34 @@ class Mensaje {
         return true;
     }
     
+    /**
+     * Reglas de mensajería (reglas_del_sistema.md §17): el alumno no
+     * participa de ninguna conversación. Se valida acá además de en cada
+     * controller, para que ningún flujo pueda crear una conversación con un
+     * alumno ni enviar mensajes como alumno.
+     */
+    private static function hayAlumno(PDO $db, array $usuarioIds): bool {
+        $usuarioIds = array_values(array_filter(array_map('intval', $usuarioIds)));
+        if (!$usuarioIds) return false;
+        $in = implode(',', array_fill(0, count($usuarioIds), '?'));
+        $stmt = $db->prepare("SELECT COUNT(*) FROM usuarios WHERE id IN ($in) AND rol = 'alumno'");
+        $stmt->execute($usuarioIds);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /** Ids de los otros participantes activos de una conversación. */
+    public static function otrosParticipantes(int $conversacionId, int $userId): array {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT usuario_id FROM conversacion_participantes WHERE conversacion_id = ? AND usuario_id != ? AND activo = 1");
+        $stmt->execute([$conversacionId, $userId]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     public static function crearConversacion($participantes, $titulo = null) {
         $db = Database::getConnection();
+        if (self::hayAlumno($db, (array) $participantes)) {
+            throw new InvalidArgumentException('Los alumnos no participan de la mensajería.');
+        }
         
         // First, check if conversation already exists
         $placeholders = str_repeat('?,', count($participantes) - 1) . '?';

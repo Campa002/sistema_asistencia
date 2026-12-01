@@ -207,10 +207,10 @@ class PreceptorController {
         $turnos = array_unique(array_column($cursosData, 'turno'));
         $turnoResumen = count($turnos) === 1 ? $turnos[0] : (count($turnos) > 1 ? 'Múltiples turnos' : '');
 
-        // Destinatarios reales y permitidos para "Nuevo mensaje" (reemplaza el
-        // prompt() del navegador): padres/tutores vinculados y aprobados de
-        // alumnos de MIS cursos, más Admin/Directivo. Misma lógica de permisos
-        // que ya valida destinatarioPermitido() en enviarMensajeAjax().
+        // Destinatarios permitidos para "Nuevo mensaje" (reglas §17, decisión
+        // 3.5): padres/tutores vinculados y aprobados de alumnos de MIS
+        // cursos, y Administración. Ya no Directivo. Misma lógica que
+        // valida destinatarioPermitido() en enviarMensajeAjax().
         $contactos = [];
         if (!empty($cursoIds)) {
             $in = implode(',', array_fill(0, count($cursoIds), '?'));
@@ -232,7 +232,7 @@ class PreceptorController {
             }
         }
         $stmtInst = $db->prepare("SELECT id, nombre, apellido, rol FROM usuarios
-                                   WHERE rol IN ('admin', 'directivo') AND estado = 'activo'
+                                   WHERE rol = 'admin' AND estado = 'activo'
                                    ORDER BY rol, apellido, nombre");
         $stmtInst->execute();
         foreach ($stmtInst->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -647,8 +647,7 @@ class PreceptorController {
 
         if (!$conversacionId && $destinatarioId) {
             // Solo se permite iniciar conversación con un padre/tutor de un
-            // alumno propio, o con un directivo/admin — nunca con un alumno
-            // ajeno arbitrario.
+            // alumno propio o con Administración.
             $permitido = self::destinatarioPermitido($userId, $destinatarioId);
             if (!$permitido) {
                 http_response_code(403);
@@ -662,6 +661,16 @@ class PreceptorController {
             http_response_code(403);
             echo json_encode(['ok' => false, 'error' => 'Conversación no encontrada.']);
             return;
+        }
+
+        // También al responder: todos los demás participantes tienen que
+        // seguir siendo destinatarios permitidos (p. ej. no un directivo).
+        foreach (Mensaje::otrosParticipantes((int) $conversacionId, $userId) as $otroId) {
+            if (!self::destinatarioPermitido($userId, $otroId)) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Esta conversación ya no está permitida para el rol Preceptor.']);
+                return;
+            }
         }
 
         Mensaje::enviarMensaje($conversacionId, $userId, $contenido);
@@ -1146,7 +1155,9 @@ class PreceptorController {
         $stmt = $db->prepare("SELECT rol FROM usuarios WHERE id = ? AND estado = 'activo'");
         $stmt->execute([$destinatarioId]);
         $destRol = $stmt->fetchColumn();
-        if (in_array($destRol, ['admin', 'directivo'], true)) return true;
+        // Reglas §17: Preceptor ↔ Admin y Preceptor ↔ Padre/Tutor de sus
+        // cursos. Preceptor ↔ Directivo se quitó (decisión 3.5).
+        if ($destRol === 'admin') return true;
         if ($destRol !== 'padre_tutor') return false;
 
         // El destinatario debe ser tutor de un alumno de alguno de los cursos del preceptor

@@ -6,7 +6,6 @@
     'pantalla-dashboard': 'nav-dashboard',
     'pantalla-asistencia': 'nav-asistencia',
     'pantalla-alumnos': 'nav-alumnos',
-    'pantalla-mensajes': 'nav-mensajes',
     'pantalla-tutor': 'nav-tutor',
     'pantalla-notificaciones': 'nav-notificaciones',
     'pantalla-perfil': 'nav-perfil'
@@ -14,7 +13,7 @@
 
   // Datos reales inyectados por el servidor (ver alumnos.php -> window.SERVER_DATA),
   // generados por AlumnoController::portalData() a partir de la BD real.
-  const SD = window.SERVER_DATA || { calendario: {}, msgs: [], csrfToken: '' };
+  const SD = window.SERVER_DATA || { calendario: {}, csrfToken: '' };
 
   // Arranca en el mes más reciente que tenga registros reales (si no hay
   // ninguno, en el mes actual) — antes arrancaba siempre en Mayo 2026 fijo.
@@ -102,10 +101,6 @@
 
     destino.classList.add('activa');
 
-    if (id === 'pantalla-mensajes' && typeof renderConversaciones === 'function') {
-      renderConversaciones();
-    }
-
     if (id === 'pantalla-notificaciones') {
       renderNotificacionesAlumno();
     }
@@ -166,9 +161,6 @@
           : 'none';
       });
   };
-
-  // ─── MENSAJES (conversaciones reales, ver Mensaje.php) ───
-  let activeConv = null;
 
   // ─── Notificaciones (marcar como leída, H13) ───
   let notificacionesAlumno = SD.notificaciones || [];
@@ -282,140 +274,6 @@
         showToast('No se pudo enviar la solicitud. Verificá tu conexión.', 'error');
       });
     return false;
-  };
-
-  function iniciales(nombre) {
-    return (nombre || '?')
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(function (p) { return p[0].toUpperCase(); })
-      .join('');
-  }
-
-  function renderConversaciones() {
-    const lista = byId('conversaciones-lista');
-    const vacio = byId('mensajes-vacio');
-    if (!lista) return;
-
-    if (!SD.msgs.length) {
-      lista.innerHTML = '';
-      if (vacio) vacio.style.display = 'block';
-      return;
-    }
-    if (vacio) vacio.style.display = 'none';
-
-    lista.innerHTML = SD.msgs.map(function (m) {
-      return '<div class="conversacion-item' + (activeConv === m.id ? ' activa' : '') + '" onclick="abrirChat(' + m.id + ')">' +
-        '<div class="conv-avatar">' + iniciales(m.nombre) + '</div>' +
-        '<div style="flex:1; min-width:0;">' +
-          '<div class="conv-nombre">' + m.nombre + '</div>' +
-          '<div class="conv-rol">' + m.rol + '</div>' +
-          '<div class="conv-preview">' + m.preview + '</div>' +
-        '</div>' +
-        '<div class="conv-hora">' + m.hora + '</div>' +
-      '</div>';
-    }).join('');
-  }
-
-  function renderChatMensajes(conv) {
-    const body = byId('chat-mensajes');
-    if (!body) return;
-    if (!conv.conversation.length) {
-      body.innerHTML = '<div style="padding:24px;text-align:center;color:#6C757D;font-size:14px;">Sin mensajes todavía. Escribí el primero.</div>';
-      return;
-    }
-    body.innerHTML = conv.conversation.map(function (msg) {
-      const claseHora = msg.dir === 'enviado' ? 'mensaje-hora der' : 'mensaje-hora';
-      return '<div class="mensaje-burbuja ' + msg.dir + '">' + msg.text + '</div>' +
-        '<div class="' + claseHora + '">' + msg.time + '</div>';
-    }).join('');
-    body.scrollTop = body.scrollHeight;
-  }
-
-  window.abrirChat = function (id) {
-    activeConv = id;
-    const conv = SD.msgs.find(function (m) { return m.id === id; });
-    if (!conv) return;
-
-    renderConversaciones();
-
-    const cabecera = byId('chat-cabecera');
-    const vacioMsg = byId('chat-mensajes-vacio');
-    if (cabecera) cabecera.style.display = 'flex';
-    if (vacioMsg) vacioMsg.style.display = 'none';
-
-    const avatar = byId('chat-avatar');
-    if (avatar) avatar.textContent = iniciales(conv.nombre);
-    const nombreEl = byId('chat-nombre');
-    if (nombreEl) nombreEl.textContent = conv.nombre;
-    const rolEl = byId('chat-rol');
-    if (rolEl) rolEl.textContent = conv.rol;
-
-    renderChatMensajes(conv);
-
-    const panel = byId('panel-chat');
-    if (panel && window.innerWidth <= 640) {
-      panel.classList.add('activo');
-    }
-  };
-
-  window.volverConversaciones = function () {
-    const panel = byId('panel-chat');
-
-    if (panel) {
-      panel.classList.remove('activo');
-    }
-  };
-
-  window.enviarMensaje = function (evento) {
-    if (
-      evento.key === 'Enter' &&
-      !evento.shiftKey
-    ) {
-      evento.preventDefault();
-      window.enviarMensajeClick();
-    }
-  };
-
-  window.enviarMensajeClick = function () {
-    const campo = byId('campo-mensaje');
-    if (!campo || activeConv === null) return;
-
-    const texto = campo.value.trim();
-    if (texto === '') return;
-
-    const conv = SD.msgs.find(function (m) { return m.id === activeConv; });
-    if (!conv) return;
-
-    campo.value = '';
-    campo.disabled = true;
-
-    fetch('index.php?page=alumno/enviar_mensaje_ajax', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ conversacion_id: activeConv, contenido: texto, csrf_token: SD.csrfToken })
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        campo.disabled = false;
-        campo.focus();
-        if (!data.ok) {
-          showToast(data.error || 'No se pudo enviar el mensaje.', 'error');
-          campo.value = texto;
-          return;
-        }
-        conv.conversation.push({ dir: 'enviado', text: texto, time: data.hora || '' });
-        conv.preview = texto;
-        renderChatMensajes(conv);
-        renderConversaciones();
-        showToast('Mensaje enviado correctamente.', 'success');
-      })
-      .catch(function () {
-        campo.disabled = false;
-        showToast('No se pudo enviar el mensaje. Verificá tu conexión.', 'error');
-        campo.value = texto;
-      });
   };
 
   function estadoCalendario(anio, mes, dia) {
@@ -568,29 +426,6 @@
     renderizarCalendarioAlumno();
   };
 
-  function iniciarFiltrosMensajes() {
-    document
-      .querySelectorAll(
-        '#alumno-portal-root .filtro-pill'
-      )
-      .forEach(function (pill) {
-        pill.addEventListener(
-          'click',
-          function () {
-            document
-              .querySelectorAll(
-                '#alumno-portal-root .filtro-pill'
-              )
-              .forEach(function (item) {
-                item.classList.remove('activo');
-              });
-
-            pill.classList.add('activo');
-          }
-        );
-      });
-  }
-
   function manejarTeclado(evento) {
     if (evento.key === 'Escape') {
       window.cerrarSidebarAlumno();
@@ -604,7 +439,6 @@
   }
 
   function iniciarPanelAlumno() {
-    iniciarFiltrosMensajes();
     renderizarCalendarioAlumno();
 
     document.addEventListener(

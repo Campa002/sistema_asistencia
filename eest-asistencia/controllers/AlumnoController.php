@@ -5,7 +5,6 @@ require_once __DIR__ . '/../models/RetiroAnticipado.php';
 require_once __DIR__ . '/../models/Curso.php';
 require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/Comunicado.php';
-require_once __DIR__ . '/../models/Mensaje.php';
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
@@ -142,26 +141,6 @@ class AlumnoController {
             sort($materiasCurso, SORT_STRING | SORT_FLAG_CASE);
         }
 
-        // Mensajes reales
-        $conversaciones = Mensaje::getAllConversations($alumnoId);
-        $msgsData = [];
-        foreach ($conversaciones as $conv) {
-            $otro = $conv['otroParticipante'];
-            $mensajes = Mensaje::getMensajesByConversacionId($conv['id']);
-            $msgsData[] = [
-                'id' => (int) $conv['id'],
-                'nombre' => $otro ? ($otro['nombre'] . ' ' . $otro['apellido']) : ($conv['titulo'] ?? 'Conversación'),
-                'rol' => $otro ? ucfirst(str_replace('_', ' ', $otro['rol'])) : '',
-                'preview' => $conv['ultimo_mensaje'] ?? '(sin mensajes)',
-                'hora' => $conv['ultimo_mensaje_fecha'] ? date('H:i', strtotime($conv['ultimo_mensaje_fecha'])) : '',
-                'conversation' => array_map(fn($m) => [
-                    'dir' => (int) $m['remitente_id'] === $alumnoId ? 'enviado' : 'recibido',
-                    'text' => $m['contenido'],
-                    'time' => date('H:i', strtotime($m['created_at'])),
-                ], $mensajes),
-            ];
-        }
-
         return [
             'usuario' => $usuario,
             'curso' => $curso,
@@ -187,7 +166,6 @@ class AlumnoController {
             'solicitudesTutor' => $solicitudesTutor,
             'horarioPorDia' => $horarioPorDia,
             'materiasCurso' => $materiasCurso,
-            'msgs' => $msgsData,
             'fechaHoyLarga' => format_date_long_argentina(),
         ];
     }
@@ -378,38 +356,5 @@ class AlumnoController {
                 'fecha' => date('Y-m-d H:i:s'),
             ],
         ]);
-    }
-
-    public static function enviarMensajeAjax(): void {
-        require_role('alumno');
-        header('Content-Type: application/json');
-        $userId = (int) $_SESSION['usuario_id'];
-
-        if (!verify_csrf_token(input('csrf_token', ''))) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido.']);
-            return;
-        }
-
-        $conversacionId = (int) input('conversacion_id', 0);
-        $contenido = trim((string) input('contenido', ''));
-
-        if ($contenido === '') {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'El mensaje no puede estar vacío.']);
-            return;
-        }
-
-        if (!$conversacionId || !Mensaje::getConversacionById($conversacionId, $userId)) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Conversación no encontrada.']);
-            return;
-        }
-
-        Mensaje::enviarMensaje($conversacionId, $userId, $contenido);
-        require_once __DIR__ . '/../models/LogActividad.php';
-        LogActividad::registrar($userId, 'ENVIAR_MENSAJE', "Envió un mensaje en la conversación #$conversacionId", 'mensajes', $conversacionId, null, null);
-
-        echo json_encode(['ok' => true, 'conversacionId' => $conversacionId, 'hora' => date('H:i')]);
     }
 }
