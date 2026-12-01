@@ -118,6 +118,7 @@ class PadreTutorController {
                 'unread' => (int) $conv['no_leidos'] > 0,
                 'preview' => $conv['ultimo_mensaje'] ?? '(sin mensajes)',
                 'conversation' => array_map(fn($m) => [
+                    'id' => (int) $m['id'],
                     'dir' => (int) $m['remitente_id'] === $padreTutorId ? 'out' : 'in',
                     'text' => $m['contenido'],
                     'time' => date('H:i', strtotime($m['created_at'])),
@@ -250,11 +251,11 @@ class PadreTutorController {
             return;
         }
 
-        Mensaje::enviarMensaje($conversacionId, $userId, $contenido);
+        $mensajeId = Mensaje::enviarMensaje($conversacionId, $userId, $contenido);
         require_once __DIR__ . '/../models/LogActividad.php';
         LogActividad::registrar($userId, 'ENVIAR_MENSAJE', "Envió un mensaje en la conversación #$conversacionId", 'mensajes', $conversacionId, null, null);
 
-        echo json_encode(['ok' => true, 'conversacionId' => $conversacionId, 'hora' => date('H:i')]);
+        echo json_encode(['ok' => true, 'conversacionId' => $conversacionId, 'mensajeId' => (int) $mensajeId, 'hora' => date('H:i')]);
     }
 
     /**

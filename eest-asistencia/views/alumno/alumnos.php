@@ -754,4 +754,5 @@ $curso_sidebar = $cursoLabel;
   ?>;
 </script>
 <script src="../public/assets/js/toast.js"></script>
-<script src="../public/assets/js/alumnos.js?v=8"></script>
+<script src="../public/assets/js/polling.js?v=1"></script>
+<script src="../public/assets/js/alumnos.js?v=9"></script>

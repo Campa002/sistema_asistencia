@@ -188,6 +188,7 @@ class PreceptorController {
                 'time' => $conv['ultimo_mensaje_fecha'] ? date('H:i', strtotime($conv['ultimo_mensaje_fecha'])) : '',
                 'unread' => (int) $conv['no_leidos'],
                 'conversation' => array_map(fn($m) => [
+                    'id' => (int) $m['id'],
                     'dir' => (int) $m['remitente_id'] === $preceptorId ? 'out' : 'in',
                     'text' => $m['contenido'],
                     'time' => date('H:i', strtotime($m['created_at'])),
@@ -673,7 +674,7 @@ class PreceptorController {
             }
         }
 
-        Mensaje::enviarMensaje($conversacionId, $userId, $contenido);
+        $mensajeId = Mensaje::enviarMensaje($conversacionId, $userId, $contenido);
         try {
             require_once __DIR__ . '/../models/LogActividad.php';
             LogActividad::registrar($userId, 'ENVIAR_MENSAJE', "Envió un mensaje en la conversación #$conversacionId", 'mensajes', $conversacionId, null, null);
@@ -682,7 +683,7 @@ class PreceptorController {
             // quedó guardado y el preceptor no debe ver un error falso.
         }
 
-        echo json_encode(['ok' => true, 'conversacionId' => (int) $conversacionId, 'hora' => date('H:i')]);
+        echo json_encode(['ok' => true, 'conversacionId' => (int) $conversacionId, 'mensajeId' => (int) $mensajeId, 'hora' => date('H:i')]);
     }
 
     /**

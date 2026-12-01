@@ -441,6 +441,30 @@
   function iniciarPanelAlumno() {
     renderizarCalendarioAlumno();
 
+    // Polling de notificaciones cada 45 s (el alumno no tiene chat).
+    if (window.Polling) {
+      Polling.iniciar({
+        url: 'index.php?page=alumno/poll_ajax',
+        csrfToken: SD.csrfToken,
+        notificaciones: {
+          intervalo: 45000,
+          ultimoId: function () {
+            return notificacionesAlumno.reduce(function (max, n) { return Math.max(max, n.id); }, 0);
+          },
+          onNotificaciones: function (noLeidas, nuevas) {
+            const ids = new Set(notificacionesAlumno.map(function (n) { return n.id; }));
+            const agregar = nuevas.filter(function (n) { return !ids.has(n.id); });
+            if (agregar.length) {
+              notificacionesAlumno = agregar.concat(notificacionesAlumno);
+              renderNotificacionesAlumno();
+              showToast(agregar.length === 1 ? 'Nueva notificación: ' + agregar[0].titulo : agregar.length + ' notificaciones nuevas.', 'info');
+            }
+            actualizarContadorNotif(noLeidas);
+          }
+        }
+      });
+    }
+
     document.addEventListener(
       'keydown',
       manejarTeclado

@@ -79,6 +79,7 @@ function marcarNotificacionLeidaPT(notificacionId){
         showToast(data.error || 'No se pudo marcar como leída.', 'error');
         return;
       }
+      actualizarBadgeNotifPT(data.noLeidas);
       var item = document.getElementById('pt-notif-' + notificacionId);
       if (item) {
         item.style.cursor = 'default';
@@ -302,11 +303,11 @@ function renderMsgList(){
         ${m.unread?'<div class="msg-dot"></div>':''}
       </div>
       <div class="msg-info">
-        <div class="msg-from">${m.from}</div>
-        <div class="${m.unread?'msg-preview-bold':'msg-preview'}">${m.preview}</div>
+        <div class="msg-from">${Polling.esc(m.from)}</div>
+        <div class="${m.unread?'msg-preview-bold':'msg-preview'}">${Polling.esc(m.preview)}</div>
       </div>
       <div class="msg-meta">
-        <span class="${m.unread?'msg-time':'msg-time-gray'}">${m.time}</span>
+        <span class="${m.unread?'msg-time':'msg-time-gray'}">${Polling.esc(m.time)}</span>
       </div>
     </div>
   `).join('');
@@ -325,6 +326,8 @@ function openConv(id){
   const conv = msgsData.find(m=>m.id===id);
   conv.unread = false;
   renderMsgList();
+  // El servidor marca la conversación como leída al consultarla.
+  Polling.ahora('mensajes');
 
   const chatPanel = document.getElementById('chat-panel');
   const chatEmpty = document.getElementById('chat-empty');
@@ -358,8 +361,8 @@ function renderChat(conv){
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             </div>
             <div class="file-info">
-              <div class="file-name">${msg.fileName}</div>
-              <div class="file-size">${msg.fileSize}</div>
+              <div class="file-name">${Polling.esc(msg.fileName)}</div>
+              <div class="file-size">${Polling.esc(msg.fileSize)}</div>
             </div>
           </div>
           <div class="file-preview-placeholder">
@@ -370,20 +373,20 @@ function renderChat(conv){
             Descargar
           </a>
         </div>
-        <div class="bubble-time">${msg.time}</div>
+        <div class="bubble-time">${Polling.esc(msg.time)}</div>
       </div>`;
     }
     if(msg.dir==='out'){
       return `
       <div class="bubble-wrap out">
-        <div class="bubble bubble-out">${msg.text}</div>
-        <div class="bubble-check">${msg.time} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/><polyline points="20 6 9 17 4 12" transform="translate(4,0)"/></svg></div>
+        <div class="bubble bubble-out">${Polling.esc(msg.text)}</div>
+        <div class="bubble-check">${Polling.esc(msg.time)} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/><polyline points="20 6 9 17 4 12" transform="translate(4,0)"/></svg></div>
       </div>`;
     }
     return `
     <div class="bubble-wrap in">
-      <div class="bubble bubble-in">${msg.text}</div>
-      <div class="bubble-time">${msg.time}</div>
+      <div class="bubble bubble-in">${Polling.esc(msg.text)}</div>
+      <div class="bubble-time">${Polling.esc(msg.time)}</div>
     </div>`;
   }).join('');
   body.scrollTop = body.scrollHeight;
@@ -413,7 +416,7 @@ function sendMsg(){
         input.value = text;
         return;
       }
-      conv.conversation.push({ dir:'out', text, time: data.hora || nowTime(), hasFile:false });
+      conv.conversation.push({ id: data.mensajeId, dir:'out', text, time: data.hora || nowTime(), hasFile:false });
       conv.preview = text;
       renderChat(conv);
       showToast('Mensaje enviado correctamente.', 'success');
@@ -445,3 +448,85 @@ showView('resumen');
 restaurarSeccionActivaPT();
 renderDayRows();
 renderMsgList();
+
+// ═══════════════════════════════════════
+//  POLLING (mensajes cada 12 s, notificaciones cada 45 s)
+// ═══════════════════════════════════════
+let ultimaNotifIdPT = SD.ultimaNotifId || 0;
+let avisoConversacionNuevaPT = false;
+
+function actualizarBadgeNotifPT(valor) {
+  const badge = document.getElementById('pt-notif-badge');
+  if (!badge || typeof valor !== 'number') return;
+  badge.textContent = valor;
+  badge.style.display = valor > 0 ? '' : 'none';
+}
+
+Polling.iniciar({
+  url: 'index.php?page=padre_tutor/poll_ajax',
+  csrfToken: SD.csrfToken,
+  mensajes: {
+    intervalo: 12000,
+    conversacionAbierta: function () { return activeConv; },
+    ultimoMensajeId: function () {
+      const conv = msgsData.find(m => m.id === activeConv);
+      if (!conv) return 0;
+      return conv.conversation.reduce((max, c) => Math.max(max, c.id || 0), 0);
+    },
+    onConversaciones: function (lista) {
+      let cambio = false;
+      lista.forEach(function (c) {
+        const local = msgsData.find(m => m.id === c.id);
+        if (!local) {
+          if (!avisoConversacionNuevaPT && c.noLeidos > 0) {
+            avisoConversacionNuevaPT = true;
+            showToast('Tenés una conversación nueva. Recargá la página para verla.', 'info');
+          }
+          return;
+        }
+        const noLeido = c.id !== activeConv && c.noLeidos > 0;
+        if (Boolean(local.unread) !== noLeido || (c.preview && local.preview !== c.preview)) {
+          local.unread = noLeido;
+          if (c.preview) { local.preview = c.preview; local.time = c.hora; }
+          cambio = true;
+        }
+      });
+      if (cambio && document.getElementById('msg-list')) renderMsgList();
+    },
+    onMensajes: function (conversacionId, nuevos) {
+      const conv = msgsData.find(m => m.id === conversacionId);
+      if (!conv) return;
+      const ids = new Set(conv.conversation.map(c => c.id));
+      let agregados = 0;
+      nuevos.forEach(function (n) {
+        if (ids.has(n.id)) return;
+        conv.conversation.push({ id: n.id, dir: n.propio ? 'out' : 'in', text: n.texto, time: n.hora, hasFile: false });
+        agregados++;
+      });
+      if (agregados && activeConv === conversacionId) renderChat(conv);
+    }
+  },
+  notificaciones: {
+    intervalo: 45000,
+    ultimoId: function () { return ultimaNotifIdPT; },
+    onNotificaciones: function (noLeidas, nuevas, ultimoId) {
+      const cont = document.getElementById('pt-notif-nuevas');
+      nuevas.forEach(function (n) {
+        if (document.getElementById('pt-notif-' + n.id)) return;
+        const item = document.createElement('div');
+        item.className = 'notif-p-item';
+        item.id = 'pt-notif-' + n.id;
+        item.style.cursor = 'pointer';
+        item.style.background = '#F1F5FB';
+        item.onclick = function () { marcarNotificacionLeidaPT(n.id); };
+        item.innerHTML = '<div class="notif-p-title">' + Polling.esc(n.titulo) + ' <span style="color:var(--blue-btn,#3498DB);font-size:11px;">● nueva</span></div>'
+          + '<div class="notif-p-body">' + Polling.esc(n.contenido) + '</div>'
+          + '<div class="notif-p-time">' + Polling.esc(n.fecha) + '</div>';
+        if (cont) cont.insertBefore(item, cont.firstChild);
+      });
+      if (nuevas.length) showToast(nuevas.length === 1 ? 'Nueva notificación: ' + nuevas[0].titulo : nuevas.length + ' notificaciones nuevas.', 'info');
+      ultimaNotifIdPT = Math.max(ultimaNotifIdPT, ultimoId || 0);
+      actualizarBadgeNotifPT(noLeidas);
+    }
+  }
+});

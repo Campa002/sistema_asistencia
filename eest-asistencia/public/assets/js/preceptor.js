@@ -1219,22 +1219,22 @@ function renderMsgs() {
 
           <div class="msg-info">
             <div class="msg-from">
-              ${message.from}
+              ${escHTML(message.from)}
             </div>
 
             <div class="msg-alumno">
               Alumno:
-              ${message.alumno}
+              ${escHTML(message.alumno)}
             </div>
 
             <div class="msg-preview">
-              ${message.preview}
+              ${escHTML(message.preview)}
             </div>
           </div>
 
           <div class="msg-meta">
             <span class="msg-time">
-              ${message.time}
+              ${escHTML(message.time)}
             </span>
 
             ${
@@ -1267,6 +1267,10 @@ function openMsg(id) {
   }
 
   message.unread = 0;
+  actualizarContadorMensajes();
+  // Pide ya mismo los mensajes nuevos: el servidor marca la conversación
+  // como leída (antes solo se ponía en 0 en pantalla).
+  if (window.Polling) Polling.ahora('mensajes');
 
   const noSelection =
     document.getElementById(
@@ -1320,7 +1324,7 @@ function openMsg(id) {
                 bubble-${conversation.dir}
               "
             >
-              ${conversation.text}
+              ${escHTML(conversation.text)}
             </div>
 
             <div
@@ -1334,7 +1338,7 @@ function openMsg(id) {
                 };
               "
             >
-              ${conversation.time}
+              ${escHTML(conversation.time)}
             </div>
           </div>
         `;
@@ -1402,6 +1406,7 @@ function sendMsg() {
       }
 
       message.conversation.push({
+        id: data.mensajeId,
         dir: 'out',
         text: text,
         time: data.hora || 'Ahora'
@@ -1846,10 +1851,87 @@ function marcarNotificacionLeida(id) {
     .catch(function () { showToast('No se pudo marcar como leída. Verificá tu conexión.', 'error'); });
 }
 
+// ─── POLLING (mensajes cada 12 s, notificaciones cada 45 s) ───
+function actualizarContadorMensajes() {
+  const total = msgsData.reduce(function (acc, m) { return acc + (m.unread || 0); }, 0);
+  actualizarContador('nav-msgs-count', total);
+}
+
+let avisoConversacionNueva = false;
+
+function iniciarPollingPreceptor() {
+  if (!window.Polling) return;
+  Polling.iniciar({
+    url: 'index.php?page=preceptor/poll_ajax',
+    csrfToken: SD.csrfToken,
+    mensajes: {
+      intervalo: 12000,
+      conversacionAbierta: function () { return activeMsg; },
+      ultimoMensajeId: function () {
+        const m = msgsData.find(function (x) { return x.id === activeMsg; });
+        if (!m || !m.conversation.length) return 0;
+        return m.conversation.reduce(function (max, c) { return Math.max(max, c.id || 0); }, 0);
+      },
+      onConversaciones: function (lista) {
+        let cambio = false;
+        lista.forEach(function (c) {
+          const local = msgsData.find(function (m) { return m.id === c.id; });
+          if (!local) {
+            if (!avisoConversacionNueva && c.noLeidos > 0) {
+              avisoConversacionNueva = true;
+              showToast('Tenés una conversación nueva. Recargá la página para verla.', 'info');
+            }
+            return;
+          }
+          const noLeidos = c.id === activeMsg ? 0 : c.noLeidos;
+          if (local.unread !== noLeidos || (c.preview && local.preview !== c.preview)) {
+            local.unread = noLeidos;
+            if (c.preview) { local.preview = c.preview; local.time = c.hora; }
+            cambio = true;
+          }
+        });
+        if (cambio) {
+          actualizarContadorMensajes();
+          if (document.getElementById('view-mensajes').classList.contains('active')) renderMsgs();
+        }
+      },
+      onMensajes: function (conversacionId, nuevos) {
+        const m = msgsData.find(function (x) { return x.id === conversacionId; });
+        if (!m) return;
+        const ids = new Set(m.conversation.map(function (c) { return c.id; }));
+        let agregados = 0;
+        nuevos.forEach(function (n) {
+          if (ids.has(n.id)) return;
+          m.conversation.push({ id: n.id, dir: n.propio ? 'out' : 'in', text: n.texto, time: n.hora });
+          agregados++;
+        });
+        if (agregados && activeMsg === conversacionId) openMsg(conversacionId);
+      }
+    },
+    notificaciones: {
+      intervalo: 45000,
+      ultimoId: function () {
+        return notificacionesData.reduce(function (max, n) { return Math.max(max, n.id); }, 0);
+      },
+      onNotificaciones: function (noLeidas, nuevas) {
+        const ids = new Set(notificacionesData.map(function (n) { return n.id; }));
+        const agregar = nuevas.filter(function (n) { return !ids.has(n.id); });
+        if (agregar.length) {
+          notificacionesData = agregar.concat(notificacionesData);
+          if (document.getElementById('view-notificaciones').classList.contains('active')) renderNotificaciones();
+          showToast(agregar.length === 1 ? 'Nueva notificación: ' + agregar[0].titulo : agregar.length + ' notificaciones nuevas.', 'info');
+        }
+        actualizarContadoresNotificaciones(noLeidas);
+      }
+    }
+  });
+}
+
 // ─── INICIALIZACIÓN ───
 document.addEventListener(
   'DOMContentLoaded',
   function () {
     showView('dashboard');
+    iniciarPollingPreceptor();
   }
 );

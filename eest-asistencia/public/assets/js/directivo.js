@@ -1053,6 +1053,7 @@ function renderMensajesConversacionDirectivo() {
 
 function abrirConversacionDirectivo(id) {
   conversacionActivaDirectivo = id;
+  if (window.Polling) Polling.ahora('mensajes');
   var c = conversacionesDirectivo.find(function (x) { return x.id === id; });
   if (c && c.noLeidos > 0) {
     c.noLeidos = 0;
@@ -1119,4 +1120,67 @@ function enviarNuevoMensajeDirectivo() {
       setTimeout(function () { location.reload(); }, 700);
     })
     .catch(function () { boton.disabled = false; showToast('No se pudo enviar el mensaje. Verificá tu conexión.', 'error'); });
+}
+
+
+// ─── POLLING (mensajes cada 12 s, notificaciones cada 45 s) ───
+var ultimaNotifIdDirectivo = SD.ultimaNotifId || 0;
+
+if (window.Polling) {
+  Polling.iniciar({
+    url: 'index.php?page=directivo/poll_ajax',
+    csrfToken: SD.csrfToken,
+    mensajes: {
+      intervalo: 12000,
+      conversacionAbierta: function () {
+        var seccion = document.getElementById('seccion-mensajes');
+        return seccion && seccion.classList.contains('seccion--activa') ? conversacionActivaDirectivo : null;
+      },
+      ultimoMensajeId: function () {
+        var c = conversacionesDirectivo.find(function (x) { return x.id === conversacionActivaDirectivo; });
+        if (!c) return 0;
+        return c.mensajes.reduce(function (max, m) { return Math.max(max, m.id || 0); }, 0);
+      },
+      onConversaciones: function (lista) {
+        var cambio = false;
+        var nueva = false;
+        lista.forEach(function (c) {
+          var local = conversacionesDirectivo.find(function (x) { return x.id === c.id; });
+          if (!local) { if (c.noLeidos > 0) nueva = true; return; }
+          var noLeidos = c.id === conversacionActivaDirectivo && document.getElementById('seccion-mensajes').classList.contains('seccion--activa') ? 0 : c.noLeidos;
+          if (local.noLeidos !== noLeidos) { local.noLeidos = noLeidos; cambio = true; }
+        });
+        if (nueva && !window._avisoConvNuevaDirectivo) {
+          window._avisoConvNuevaDirectivo = true;
+          showToast('Administración inició una conversación nueva. Recargá la página para verla.', 'info');
+        }
+        if (cambio) { actualizarContadorMensajesDirectivo(); renderBandejaDirectivo(); }
+      },
+      onMensajes: function (conversacionId, nuevos) {
+        var c = conversacionesDirectivo.find(function (x) { return x.id === conversacionId; });
+        if (!c) return;
+        var ids = {};
+        c.mensajes.forEach(function (m) { ids[m.id] = true; });
+        var agregados = 0;
+        nuevos.forEach(function (n) {
+          if (ids[n.id]) return;
+          c.mensajes.push({ id: n.id, propio: n.propio, texto: n.texto, hora: n.hora });
+          agregados++;
+        });
+        if (agregados) { renderBandejaDirectivo(); renderMensajesConversacionDirectivo(); }
+      }
+    },
+    notificaciones: {
+      intervalo: 45000,
+      ultimoId: function () { return ultimaNotifIdDirectivo; },
+      onNotificaciones: function (noLeidas, nuevas, ultimoId) {
+        var el = document.getElementById('nav-contador-notificaciones');
+        if (el) { el.textContent = noLeidas; el.style.display = noLeidas > 0 ? '' : 'none'; }
+        if (nuevas.length) {
+          showToast(nuevas.length === 1 ? 'Nueva notificación: ' + nuevas[0].titulo : nuevas.length + ' notificaciones nuevas (recargá para verlas en la lista).', 'info');
+        }
+        ultimaNotifIdDirectivo = Math.max(ultimaNotifIdDirectivo, ultimoId || 0);
+      }
+    }
+  });
 }

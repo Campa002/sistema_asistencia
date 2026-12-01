@@ -119,7 +119,7 @@ $rolNombres = [
                         </div>
                     <?php else: ?>
                         <?php foreach ($conversaciones as $conv): ?>
-                            <a href="index.php?page=admin/mensajes&conversacion_id=<?= e($conv['id']) ?>" 
+                            <a href="index.php?page=admin/mensajes&conversacion_id=<?= e($conv['id']) ?>" data-conv-id="<?= (int) $conv['id'] ?>"
                                class="chat-item <?= $conversacionSeleccionada && $conversacionSeleccionada['id'] === $conv['id'] ? 'active' : '' ?>">
                                 <div class="chat-item-avatar">
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -168,9 +168,7 @@ $rolNombres = [
                                         <?php endif; ?>
                                     </div>
                                 </div>
-                                <?php if ($conv['no_leidos'] > 0): ?>
-                                    <span class="chat-item-unread"><?= e($conv['no_leidos']) ?></span>
-                                <?php endif; ?>
+                                <span class="chat-item-unread" id="unread-conv-<?= (int) $conv['id'] ?>" style="<?= $conv['no_leidos'] > 0 ? '' : 'display:none' ?>"><?= e($conv['no_leidos']) ?></span>
                             </a>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -205,7 +203,7 @@ $rolNombres = [
                             </div>
                         <?php else: ?>
                             <?php foreach ($mensajesSeleccionados as $msg): ?>
-                                <div class="chat-message <?= $msg['remitente_id'] === $userId ? 'sent' : 'received' ?>">
+                                <div class="chat-message <?= $msg['remitente_id'] === $userId ? 'sent' : 'received' ?>" data-msg-id="<?= (int) $msg['id'] ?>">
                                     <div class="chat-message-bubble">
                                         <div class="chat-message-text">
                                             <?= e($msg['contenido']) ?>
@@ -837,4 +835,64 @@ document.addEventListener('DOMContentLoaded', function() {
         chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 });
+</script>
+<script src="<?= url('assets/js/polling.js?v=1') ?>"></script>
+<script>
+// Polling: mensajes nuevos de la conversación abierta y no leídos de la
+// bandeja cada 12 s, sin recargar la página.
+(function () {
+    const conversacionAbierta = <?= json_encode($conversacionSeleccionada ? (int) $conversacionSeleccionada['id'] : null) ?>;
+    let avisoNueva = false;
+    function ultimoId() {
+        let max = 0;
+        document.querySelectorAll('#chatMessages [data-msg-id]').forEach(function (el) {
+            max = Math.max(max, parseInt(el.dataset.msgId, 10) || 0);
+        });
+        return max;
+    }
+    Polling.iniciar({
+        url: 'index.php?page=admin/poll_ajax',
+        csrfToken: <?= json_encode(csrf_token()) ?>,
+        mensajes: {
+            intervalo: 12000,
+            conversacionAbierta: function () { return conversacionAbierta; },
+            ultimoMensajeId: ultimoId,
+            onConversaciones: function (lista) {
+                lista.forEach(function (c) {
+                    const badge = document.getElementById('unread-conv-' + c.id);
+                    if (!badge) {
+                        if (c.noLeidos > 0 && !avisoNueva) {
+                            avisoNueva = true;
+                            const aviso = document.createElement('div');
+                            aviso.className = 'empty-state';
+                            aviso.innerHTML = 'Tenés una conversación nueva. <a href="index.php?page=admin/mensajes">Recargar</a>';
+                            const lista = document.querySelector('.chat-list');
+                            if (lista) lista.insertBefore(aviso, lista.firstChild);
+                        }
+                        return;
+                    }
+                    const n = c.id === conversacionAbierta ? 0 : c.noLeidos;
+                    badge.textContent = n;
+                    badge.style.display = n > 0 ? '' : 'none';
+                });
+            },
+            onMensajes: function (conversacionId, nuevos) {
+                const cont = document.getElementById('chatMessages');
+                if (!cont || conversacionId !== conversacionAbierta) return;
+                const vacio = cont.querySelector('.empty-chat');
+                if (vacio) vacio.remove();
+                nuevos.forEach(function (m) {
+                    if (cont.querySelector('[data-msg-id="' + m.id + '"]')) return;
+                    const div = document.createElement('div');
+                    div.className = 'chat-message ' + (m.propio ? 'sent' : 'received');
+                    div.dataset.msgId = m.id;
+                    div.innerHTML = '<div class="chat-message-bubble"><div class="chat-message-text">' + Polling.esc(m.texto) +
+                        '</div><div class="chat-message-time">' + Polling.esc(m.hora) + '</div></div>';
+                    cont.appendChild(div);
+                });
+                cont.scrollTop = cont.scrollHeight;
+            }
+        }
+    });
+})();
 </script>

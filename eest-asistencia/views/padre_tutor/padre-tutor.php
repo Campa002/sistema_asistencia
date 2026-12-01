@@ -23,6 +23,7 @@ $usuario = $portal['usuario'];
 <!-- NOTIF PANEL -->
 <div class="notif-panel" id="notif-panel">
   <div class="notif-panel-header">Notificaciones</div>
+  <div id="pt-notif-nuevas"></div>
   <?php if (empty($portal['notificaciones'])): ?>
     <div class="notif-p-item"><div class="notif-p-body">Sin notificaciones nuevas.</div></div>
   <?php else: foreach ($portal['notificaciones'] as $n):
@@ -51,7 +52,8 @@ $usuario = $portal['usuario'];
   <div class="topbar-icons">
     <button class="notif-wrap" onclick="toggleNotifPanel()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      <?php if (!empty($portal['notificaciones'])): ?><span class="notif-badge"><?= e(count($portal['notificaciones'])) ?></span><?php endif; ?>
+      <?php $ptNoLeidas = count(array_filter($portal['notificaciones'] ?? [], fn($n) => !$n['leida'])); ?>
+      <span class="notif-badge" id="pt-notif-badge" style="<?= $ptNoLeidas > 0 ? '' : 'display:none' ?>"><?= e((string) $ptNoLeidas) ?></span>
     </button>
   </div>
 </header>
@@ -553,10 +555,12 @@ $usuario = $portal['usuario'];
         'comentarioRevisor' => $j['comentario_revisor'],
       ], $portal['justificacionesEnviadas']),
       'csrfToken' => csrf_token(),
+      'ultimaNotifId' => !empty($portal['notificaciones']) ? max(array_map(fn($n) => (int) $n['id'], $portal['notificaciones'])) : 0,
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
 <script src="../public/assets/js/toast.js"></script>
-<script src="../public/assets/js/padretutor.js?v=3"></script>
+<script src="../public/assets/js/polling.js?v=1"></script>
+<script src="../public/assets/js/padretutor.js?v=4"></script>
 
 </div>

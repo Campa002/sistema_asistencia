@@ -38,6 +38,14 @@ if (debe_cambiar_password()) {
 // 1. Manejar acciones de formulario primero
 // ========================================
 // Handle AJAX requests
+
+// Polling de mensajes y notificaciones (todos los roles, ver models/Polling.php).
+if (preg_match('#^(admin|directivo|preceptor|alumno|padre_tutor)/poll_ajax$#', $page, $mPoll) && is_post()) {
+    require_once __DIR__ . '/../models/Polling.php';
+    Polling::responder($mPoll[1]);
+    exit;
+}
+
 if ($page === 'admin/reportes/autocomplete_alumnos') {
     require_once __DIR__ . '/../controllers/AdminReportesController.php';
     AdminReportesController::autocompleteAlumnos();

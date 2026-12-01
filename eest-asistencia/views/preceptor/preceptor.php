@@ -751,6 +751,7 @@ $turno = $portal['turnoResumen'];
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/preceptor.js?v=7"></script>
+<script src="../public/assets/js/polling.js?v=1"></script>
+<script src="../public/assets/js/preceptor.js?v=8"></script>
 
 </div>
