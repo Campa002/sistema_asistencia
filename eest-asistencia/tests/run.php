@@ -12,6 +12,7 @@
  */
 
 require_once __DIR__ . '/../models/CalculadoraFaltas.php';
+require_once __DIR__ . '/../models/RangoFechas.php';
 
 $pasados = 0;
 $fallados = [];
@@ -135,6 +136,14 @@ check('doble turno sin tomas del contraturno: el contraturno suma 0', 0.0, $r['p
 $r = faltaDia('mañana', [], [$m1('ausente')]);
 check('sin horario cargado: los turnos salen de las tomas', false, $r['doble']);
 
+echo "\nBloques sin toma\n";
+$r = faltaDia('mañana', ['mañana', 'tarde'], [$m1('presente'), $m2('presente')]);
+check('contraturno con clases pero sin tomas → sinToma', true, $r['porTurno']['contraturno']['sinToma']);
+check('el bloque sin toma no suma faltas', 0.0, $r['porTurno']['contraturno']['faltas']);
+check('el bloque con tomas no es sinToma', false, $r['porTurno']['principal']['sinToma']);
+check('un bloque presente no se confunde con sin toma', false, CalculadoraFaltas::calcularTurno(['primera_hora' => ['presente']], false)['sinToma']);
+check('bloque vacío → sinToma', true, CalculadoraFaltas::calcularTurno([], true)['sinToma']);
+
 check('turnoDeClase usa modulo_horario', 'tarde', CalculadoraFaltas::turnoDeClase('Tarde', '07:35:00'));
 check('turnoDeClase deduce por la hora si el módulo no es un turno', 'vespertino', CalculadoraFaltas::turnoDeClase('1ra Hora', '19:45:00'));
 
@@ -210,6 +219,20 @@ check('salto de 9 a 21 dispara 10 y 20 juntos', [10.0, 20.0], CalculadoraFaltas:
 check('con 20 ya avisado, 25 no dispara nada', [], CalculadoraFaltas::umbralesPendientes(25, $umbrales, [10, 20]));
 check('9,75 faltas no dispara', [], CalculadoraFaltas::umbralesPendientes(9.75, $umbrales, []));
 check('umbral 0 (desactivado) se ignora', [10.0], CalculadoraFaltas::umbralesPendientes(12, [0, 10], []));
+
+echo "\nRecálculo de resúmenes: rango de fechas\n";
+check('rango válido', [true, null], RangoFechas::validar('2026-03-01', '2026-06-30'));
+check('fecha inexistente (31/02) rechazada', false, RangoFechas::validar('2026-02-31', '2026-03-01')[0]);
+check('formato inválido rechazado', false, RangoFechas::validar('01/03/2026', '2026-03-31')[0]);
+check('desde posterior a hasta rechazado', false, RangoFechas::validar('2026-06-30', '2026-03-01')[0]);
+check('un solo día es válido', true, RangoFechas::validar('2026-05-10', '2026-05-10')[0]);
+check('rango de 401 días supera el máximo de 400', false, RangoFechas::validar('2026-01-01', '2027-02-05', 400)[0]);
+check('rango de 400 días entra en el máximo', true, RangoFechas::validar('2026-01-01', '2027-02-04', 400)[0]);
+check('dias() cuenta los dos extremos', 365, RangoFechas::dias('2026-01-01', '2026-12-31'));
+check('script sin argumentos: todo el ciclo lectivo', ['desde' => '2026-01-01', 'hasta' => '2026-12-31', 'curso' => null, 'simular' => false],
+    RangoFechas::desdeArgumentos(['recalcular_resumenes.php'], 2026));
+check('script con --desde, --hasta, --curso y --simular', ['desde' => '2026-03-01', 'hasta' => '2026-03-31', 'curso' => 7, 'simular' => true],
+    RangoFechas::desdeArgumentos(['x', '--desde=2026-03-01', '--hasta=2026-03-31', '--curso=7', '--simular'], 2026));
 
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";
