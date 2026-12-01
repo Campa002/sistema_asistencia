@@ -376,23 +376,76 @@ document.addEventListener(
 );
 
 // ─── SOLICITUDES DE ACCESO (aprobar / rechazar reales) ───
-function aprobarSolicitud(solicitudId) {
-  var body = new URLSearchParams({ solicitud_id: solicitudId, csrf_token: SD.csrfToken });
+// Aprobar una solicitud. Para alumnos se abre un modal para confirmar (o
+// corregir) el curso en el que queda matriculado; para vinculaciones de
+// Padre/Tutor solo se confirma.
+var solicitudAprobarActual = null;
+
+function aprobarSolicitud(solicitudId, tipo, cursoSolicitadoId, nombre) {
+  solicitudAprobarActual = { id: solicitudId, tipo: tipo || 'alumno' };
+  var esAlumno = solicitudAprobarActual.tipo === 'alumno';
+  var titulo = document.getElementById('aprobar-titulo');
+  var texto = document.getElementById('aprobar-texto');
+  var campoCurso = document.getElementById('aprobar-campo-curso');
+  var select = document.getElementById('aprobar-curso');
+  var pedido = document.getElementById('aprobar-curso-pedido');
+
+  titulo.textContent = esAlumno ? 'Aprobar alumno' : 'Aprobar vinculación';
+  texto.textContent = esAlumno
+    ? 'Se habilita la cuenta de ' + (nombre || 'el alumno') + ' y queda matriculado en el curso elegido.'
+    : 'Se aprueba la vinculación de ' + (nombre || 'el Padre/Tutor') + ' con el alumno.';
+  campoCurso.style.display = esAlumno ? '' : 'none';
+
+  if (esAlumno) {
+    select.value = cursoSolicitadoId ? String(cursoSolicitadoId) : '';
+    if (select.value === '') {
+      pedido.textContent = 'El curso que pidió el alumno no existe o no está activo: elegí uno.';
+    } else {
+      pedido.textContent = 'Preseleccionado: el curso que pidió el alumno al registrarse.';
+    }
+  }
+
+  document.getElementById('modal-aprobar-overlay').style.display = 'flex';
+}
+
+function cerrarModalAprobar() {
+  solicitudAprobarActual = null;
+  document.getElementById('modal-aprobar-overlay').style.display = 'none';
+}
+
+function confirmarAprobarSolicitud() {
+  if (!solicitudAprobarActual) return;
+  var actual = solicitudAprobarActual;
+  var datos = { solicitud_id: actual.id, csrf_token: SD.csrfToken };
+  if (actual.tipo === 'alumno') {
+    var cursoId = document.getElementById('aprobar-curso').value;
+    if (!cursoId) {
+      showToast('Elegí el curso del alumno antes de aprobar.', 'warning');
+      return;
+    }
+    datos.curso_id = cursoId;
+  }
+  var boton = document.getElementById('btn-confirmar-aprobar');
+  boton.disabled = true;
+
   fetch('index.php?page=directivo/aprobar_solicitud_ajax', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body
+    body: new URLSearchParams(datos)
   })
     .then(function (r) { return r.json(); })
     .then(function (data) {
+      boton.disabled = false;
       if (!data.ok) {
         showToast(data.error || 'No se pudo aprobar la solicitud.', 'error');
         return;
       }
-      aplicarResolucionSolicitudEnDOM(solicitudId, 'Aprobada', 'completo');
-      showToast('Solicitud aprobada correctamente.', 'success');
+      cerrarModalAprobar();
+      aplicarResolucionSolicitudEnDOM(actual.id, 'Aprobada', 'completo');
+      showToast(data.curso ? 'Alumno aprobado y matriculado en ' + data.curso + '.' : 'Solicitud aprobada correctamente.', 'success');
     })
     .catch(function () {
+      boton.disabled = false;
       showToast('No se pudo aprobar la solicitud. Verificá tu conexión.', 'error');
     });
 }

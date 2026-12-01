@@ -196,6 +196,11 @@ $filters = $data['filters'];
                                     <td style="padding: 16px 24px; font-size: 14px; color: #071D3A;"><?= e($usuario['dni'] ?? 'N/A') ?></td>
                                     <td style="padding: 16px 24px;">
                                         <span class="role-badge"><?= e(get_role_name($usuario['rol'])) ?></span>
+                                        <?php if ($usuario['rol'] === 'alumno'): ?>
+                                            <div style="font-size: 12px; margin-top: 6px; color: <?= $usuario['curso_label'] ? '#6C757D' : '#DC3545' ?>;">
+                                                <?= e($usuario['curso_label'] ?? 'Sin curso en ' . $data['ciclo']) ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </td>
                                     <td style="padding: 16px 24px;">
                                         <span class="status-badge <?= $usuario['estado'] === 'activo' ? 'active' : 'inactive' ?>">
@@ -393,6 +398,16 @@ $filters = $data['filters'];
                         </select>
                     </div>
                 </div>
+                <div id="edit_curso_wrap" style="display: none; margin-bottom: 24px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Curso del alumno (ciclo <?= e((string) $data['ciclo']) ?>)</label>
+                    <select name="curso_id" id="edit_curso_id" class="filter-input" style="width: 100%;">
+                        <option value="">Sin cambios / sin curso</option>
+                        <?php foreach ($data['cursos'] as $c): ?>
+                            <option value="<?= (int) $c['id'] ?>"><?= e($c['etiqueta']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div style="font-size: 12px; color: #6C757D; margin-top: 6px;">Cambiar el curso mueve al alumno de lista de asistencia desde ahora; las asistencias ya tomadas no se modifican.</div>
+                </div>
                 <div style="display: flex; gap: 12px; justify-content: flex-end;">
                     <button type="button" class="btn-outline" onclick="closeModal('editModal')">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Guardar Cambios</button>
@@ -440,6 +455,10 @@ function openViewModal(usuario) {
                     <strong style="color: #071D3A;">Estado:</strong>
                     <div>${getStatusBadgeHTML(usuario.estado)}</div>
                 </div>
+                ${usuario.rol === 'alumno' ? `<div>
+                    <strong style="color: #071D3A;">Curso:</strong>
+                    <div>${eHTML(usuario.curso_label || 'Sin curso asignado')}</div>
+                </div>` : ''}
                 <div>
                     <strong style="color: #071D3A;">Último Acceso:</strong>
                     <div>${eHTML(usuario.ultimo_acceso || 'Nunca')}</div>
@@ -463,6 +482,9 @@ function openEditModal(usuario) {
     document.getElementById('edit_telefono').value = usuario.telefono || '';
     document.getElementById('edit_rol').value = usuario.rol;
     document.getElementById('edit_estado').value = usuario.estado;
+    const esAlumno = usuario.rol === 'alumno';
+    document.getElementById('edit_curso_wrap').style.display = esAlumno ? 'block' : 'none';
+    document.getElementById('edit_curso_id').value = esAlumno && usuario.curso_id ? String(usuario.curso_id) : '';
     openModal('editModal');
 }
 

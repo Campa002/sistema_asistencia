@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Usuario.php';
 require_once __DIR__ . '/../models/LogActividad.php';
+require_once __DIR__ . '/../models/Matricula.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
@@ -21,6 +22,25 @@ class AdminUsuariosController {
             Usuario::getAll($filters)
         );
         
+        // Curso vigente de cada alumno (ciclo lectivo actual), para mostrarlo
+        // y poder corregirlo desde el modal de edición (H4).
+        $ciclo = Matricula::cicloLectivoActual();
+        $db = Database::getConnection();
+        $stmtM = $db->prepare("SELECT alumno_id, curso_id FROM alumno_cursos WHERE ciclo_lectivo = ? AND estado = 'activo'");
+        $stmtM->execute([$ciclo]);
+        $cursoPorAlumno = [];
+        foreach ($stmtM->fetchAll(PDO::FETCH_ASSOC) as $m) $cursoPorAlumno[(int) $m['alumno_id']] = (int) $m['curso_id'];
+        $cursos = Matricula::cursosActivos();
+        $etiquetas = [];
+        foreach ($cursos as $c) $etiquetas[(int) $c['id']] = $c['etiqueta'];
+        foreach ($usuarios as &$u) {
+            if ($u['rol'] === 'alumno') {
+                $u['curso_id'] = $cursoPorAlumno[(int) $u['id']] ?? null;
+                $u['curso_label'] = $u['curso_id'] ? ($etiquetas[$u['curso_id']] ?? 'Curso inactivo') : null;
+            }
+        }
+        unset($u);
+
         $stats = [
             'total' => Usuario::countAll(),
             'alumnos' => Usuario::countByRol('alumno'),
@@ -32,7 +52,9 @@ class AdminUsuariosController {
         return [
             'usuarios' => $usuarios,
             'stats' => $stats,
-            'filters' => $filters
+            'filters' => $filters,
+            'cursos' => $cursos,
+            'ciclo' => $ciclo,
         ];
     }
 
@@ -136,8 +158,36 @@ class AdminUsuariosController {
         if (!empty(input('estado'))) $data['estado'] = input('estado');
         if (!empty(input('password'))) $data['password'] = input('password');
 
+        // Curso del alumno (ciclo lectivo actual). Solo aplica si el usuario
+        // es alumno; el curso tiene que existir y estar activo.
+        $cursoNuevo = null;
+        $cursoIdInput = (int) input('curso_id', 0);
+        if ($anterior['rol'] === 'alumno' && ($data['rol'] ?? 'alumno') === 'alumno' && $cursoIdInput > 0) {
+            $cursoNuevo = Matricula::cursoActivo($cursoIdInput);
+            if (!$cursoNuevo) {
+                flash('errors', ['El curso elegido no existe o no está activo']);
+                redirect('index.php?page=admin/usuarios');
+                return;
+            }
+        }
+
         try {
             Usuario::update($id, $data);
+            if ($cursoNuevo) {
+                $db = Database::getConnection();
+                $resultado = Matricula::matricular($db, (int) $id, (int) $cursoNuevo['id']);
+                if ($resultado['accion'] !== 'sin_cambios') {
+                    LogActividad::registrar(
+                        $_SESSION['usuario_id'],
+                        'CAMBIAR_CURSO_ALUMNO',
+                        "Matriculó a \"{$anterior['apellido']}, {$anterior['nombre']}\" (ID $id) en " . Matricula::etiqueta($cursoNuevo),
+                        'alumno_cursos',
+                        (int) $id,
+                        ['curso_id' => $resultado['curso_anterior']],
+                        ['curso_id' => (int) $cursoNuevo['id'], 'ciclo_lectivo' => Matricula::cicloLectivoActual()]
+                    );
+                }
+            }
             $camposSinPassword = array_diff_key($data, ['password' => null]);
             if (!empty($camposSinPassword)) {
                 LogActividad::registrar(

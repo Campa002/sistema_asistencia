@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Usuario.php';
 require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/Asistencia.php';
+require_once __DIR__ . '/../models/Matricula.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/auth.php';
 
@@ -52,6 +53,19 @@ class DirectivoController {
                               JOIN usuarios u ON u.id = sa.usuario_id
                               ORDER BY sa.created_at DESC LIMIT 30");
         $solicitudes = $stmtS->fetchAll(PDO::FETCH_ASSOC);
+
+        // Curso pedido por el alumno al registrarse (datos_extra.curso_id),
+        // para mostrarlo y poder corregirlo antes de aprobar (H4).
+        $cursosActivos = Matricula::cursosActivos();
+        $etiquetasCurso = [];
+        foreach ($cursosActivos as $c) $etiquetasCurso[(int) $c['id']] = $c['etiqueta'];
+        foreach ($solicitudes as &$sol) {
+            $extra = json_decode((string) ($sol['datos_extra'] ?? ''), true) ?: [];
+            $sol['extra'] = $extra;
+            $sol['curso_solicitado_id'] = (int) ($extra['curso_id'] ?? 0);
+            $sol['curso_solicitado_label'] = $etiquetasCurso[$sol['curso_solicitado_id']] ?? null;
+        }
+        unset($sol);
 
         // Reemplazos reales
         $stmtR = $db->query("SELECT rp.*, c.anio, c.division, esp.nombre AS especialidad_nombre,
@@ -132,6 +146,7 @@ class DirectivoController {
             'registrosAsistencia' => $registrosAsistencia,
             'notificaciones' => $notificaciones,
             'cursosTodos' => $cursosTodos,
+            'cursosActivos' => $cursosActivos,
             'fechaHoyLarga' => format_date_long_argentina(),
         ];
     }
@@ -251,10 +266,30 @@ class DirectivoController {
             return;
         }
 
+        // Alumno: aprobar = matricularlo en un curso (H4). El Directivo puede
+        // corregir el curso pedido en el registro; si no manda ninguno se usa
+        // el de datos_extra. El curso tiene que existir y estar activo.
+        $cursoAprobado = null;
+        $matricula = null;
+        if ($sol['tipo'] === 'alumno') {
+            $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
+            $cursoId = (int) input('curso_id', 0) ?: (int) ($extra['curso_id'] ?? 0);
+            $cursoAprobado = Matricula::cursoActivo($cursoId, $db);
+            if (!$cursoAprobado) {
+                http_response_code(422);
+                echo json_encode(['ok' => false, 'error' => 'Elegí un curso activo para matricular al alumno antes de aprobar.']);
+                return;
+            }
+        }
+
         $db->beginTransaction();
         try {
             $db->prepare("UPDATE solicitudes_acceso SET estado = 'aprobado', revisado_por = ?, fecha_revision = NOW() WHERE id = ?")
                ->execute([$directivoId, $solicitudId]);
+
+            if ($cursoAprobado) {
+                $matricula = Matricula::matricular($db, (int) $sol['usuario_id'], (int) $cursoAprobado['id']);
+            }
 
             $db->prepare("UPDATE usuarios SET estado = 'activo' WHERE id = ? AND estado = 'pendiente'")
                ->execute([$sol['usuario_id']]);
@@ -287,12 +322,17 @@ class DirectivoController {
 
         require_once __DIR__ . '/../models/LogActividad.php';
         try {
-            LogActividad::registrar($directivoId, 'APROBAR_SOLICITUD', "Aprobó la solicitud de acceso #$solicitudId", 'solicitudes_acceso', $solicitudId, null, null);
+            $detalleCurso = $cursoAprobado ? ' y matriculó al alumno en ' . Matricula::etiqueta($cursoAprobado) : '';
+            LogActividad::registrar($directivoId, 'APROBAR_SOLICITUD', "Aprobó la solicitud de acceso #$solicitudId" . $detalleCurso, 'solicitudes_acceso', $solicitudId, null,
+                $cursoAprobado ? ['curso_id' => (int) $cursoAprobado['id'], 'matricula' => $matricula['accion'] ?? null] : null);
         } catch (Exception $e) {
             // Best-effort.
         }
 
-        echo json_encode(['ok' => true]);
+        echo json_encode([
+            'ok' => true,
+            'curso' => $cursoAprobado ? Matricula::etiqueta($cursoAprobado) : null,
+        ]);
     }
 
     /**

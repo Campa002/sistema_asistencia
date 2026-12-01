@@ -33,3 +33,21 @@ SET @sql := (SELECT IF(COUNT(*) = 0,
   FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'intentos_codigo');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- ---------------------------------------------------------------------
+-- 1.2 DIAGNÓSTICO (solo lectura): alumnos activos sin curso en el ciclo actual
+-- ---------------------------------------------------------------------
+-- Antes de esta versión, aprobar un alumno NO lo matriculaba (hallazgo H4).
+-- Esta consulta lista los alumnos activos que no tienen fila en
+-- alumno_cursos para el ciclo lectivo vigente, junto con el curso que
+-- pidieron al registrarse (si lo hay). NO los matricula: hay que revisarlos
+-- y asignarles el curso desde Admin → Usuarios → Editar.
+SELECT u.id, u.apellido, u.nombre, u.email,
+       JSON_UNQUOTE(JSON_EXTRACT(sa.datos_extra, '$.curso_id')) AS curso_pedido_id
+FROM usuarios u
+LEFT JOIN alumno_cursos ac
+       ON ac.alumno_id = u.id
+      AND ac.ciclo_lectivo = (SELECT CAST(valor AS UNSIGNED) FROM configuracion_sistema WHERE clave = 'ciclo_lectivo_actual' LIMIT 1)
+LEFT JOIN solicitudes_acceso sa ON sa.usuario_id = u.id AND sa.tipo = 'alumno'
+WHERE u.rol = 'alumno' AND u.estado = 'activo' AND ac.id IS NULL
+ORDER BY u.apellido, u.nombre;

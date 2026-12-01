@@ -46,6 +46,28 @@ header('Pragma: no-cache');
   </div>
 </div>
 
+<!-- Modal: aprobar solicitud (alumno: confirmar/corregir curso) -->
+<div class="modal-overlay-directivo" id="modal-aprobar-overlay" style="display:none;">
+  <div class="modal-directivo">
+    <div class="modal-directivo__titulo" id="aprobar-titulo">Aprobar solicitud</div>
+    <div id="aprobar-texto" style="font-size:14px;color:var(--gris-texto);margin-bottom:12px;"></div>
+    <div class="modal-directivo__campo" id="aprobar-campo-curso">
+      <label for="aprobar-curso">Curso en el que se matricula</label>
+      <select id="aprobar-curso">
+        <option value="">Elegí un curso...</option>
+        <?php foreach ($portal['cursosActivos'] as $c): ?>
+          <option value="<?= (int) $c['id'] ?>"><?= e($c['etiqueta']) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <div id="aprobar-curso-pedido" style="font-size:12px;color:var(--gris-texto);margin-top:6px;"></div>
+    </div>
+    <div class="modal-directivo__acciones">
+      <button class="boton-secundario" onclick="cerrarModalAprobar()">Cancelar</button>
+      <button class="boton-primario" id="btn-confirmar-aprobar" onclick="confirmarAprobarSolicitud()">Aprobar</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal: asignar preceptor a un reemplazo -->
 <div class="modal-overlay-directivo" id="modal-asignar-overlay" style="display:none;">
   <div class="modal-directivo">
@@ -405,12 +427,19 @@ header('Pragma: no-cache');
                     <td><strong><?= e(trim($s['nombre'] . ' ' . $s['apellido'])) ?></strong></td>
                     <td><?= e($s['dni'] ?? '—') ?></td>
                     <td><div><?= e($s['email']) ?></div><div style="font-size:12px; color:var(--gris-texto);"><?= e($s['telefono'] ?? '—') ?></div></td>
-                    <td><?php if ($s['tipo'] === 'alumno'): ?><span class="insignia insignia--azul">Estudiante</span><?php else: ?><span class="insignia insignia--gris">Padre/Tutor</span><?php endif; ?></td>
+                    <td>
+                      <?php if ($s['tipo'] === 'alumno'): ?>
+                        <span class="insignia insignia--azul">Estudiante</span>
+                        <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e($s['curso_solicitado_label'] ?? 'Sin curso válido') ?></div>
+                      <?php else: ?>
+                        <span class="insignia insignia--gris">Padre/Tutor</span>
+                      <?php endif; ?>
+                    </td>
                     <td><div><?= e($fechaSol->format('d')) ?></div><div><?= e(format_date_short_argentina($s['created_at'])) ?></div></td>
                     <td id="solicitud-estado-<?= (int) $s['id'] ?>"><span class="indicador-estado indicador-estado--<?= e($estadoClase) ?>"><?= e($estadoLabel) ?></span></td>
                     <td id="solicitud-acciones-<?= (int) $s['id'] ?>">
                       <?php if ($s['estado'] === 'pendiente'): ?>
-                        <button class="btn-accion btn-accion--aprobar" title="Aprobar" onclick="aprobarSolicitud(<?= (int) $s['id'] ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></button>
+                        <button class="btn-accion btn-accion--aprobar" title="Aprobar" onclick="aprobarSolicitud(<?= (int) $s['id'] ?>, '<?= e($s['tipo']) ?>', <?= (int) $s['curso_solicitado_id'] ?>, <?= e(json_encode(trim($s['nombre'] . ' ' . $s['apellido']), JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></button>
                         <button class="btn-accion btn-accion--rechazar" title="Rechazar" onclick="abrirModalRechazo(<?= (int) $s['id'] ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg></button>
                       <?php else: ?>
                         <span style="font-size:12px;color:var(--gris-texto)">
@@ -803,4 +832,4 @@ header('Pragma: no-cache');
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/directivo.js?v=3"></script>
+<script src="../public/assets/js/directivo.js?v=4"></script>
