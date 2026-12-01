@@ -1,6 +1,32 @@
-# Configuración local sensible (nunca commitear API keys reales)
-eest-asistencia/config/email.local.php
+# ─────────────────────────────────────────────────────────────
+# .gitignore único del repositorio (antes había uno acá y otro en
+# eest-asistencia/). Las rutas son relativas a la raíz del repo.
+# ─────────────────────────────────────────────────────────────
 
-# Backups generados de la base de datos (contienen datos reales de alumnos/usuarios)
-eest-asistencia/backups/*.sql
+# Configuración local con credenciales: nunca subir (ver *.example.php)
+eest-asistencia/config/*.local.php
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+
+# Backups generados desde Admin → Gestión Técnica (datos reales)
+eest-asistencia/backups/*
 !eest-asistencia/backups/.gitkeep
+
+# Logs y temporales
+*.log
+*.tmp
+*.swp
+*~
+
+# Configuración personal de Claude Code (no se comparte)
+.claude/settings.local.json
+
+# Editor / sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
