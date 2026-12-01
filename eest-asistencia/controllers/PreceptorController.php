@@ -6,6 +6,7 @@ require_once __DIR__ . '/../models/CalculadoraFaltas.php';
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../models/RetiroAnticipado.php';
 require_once __DIR__ . '/../models/Notificacion.php';
+require_once __DIR__ . '/../models/Matricula.php';
 require_once __DIR__ . '/../models/Mensaje.php';
 require_once __DIR__ . '/../models/Comunicado.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -23,7 +24,7 @@ class PreceptorController {
 
     public static function portalData(int $preceptorId): array {
         $db = Database::getConnection();
-        $cicloActual = (int) date('Y');
+        $cicloActual = Matricula::cicloLectivoActual();
         $hoy = self::hoyArgentina();
 
         $stmt = $db->prepare("SELECT pc.curso_id, pc.es_titular, c.anio, c.division, c.turno, c.aula,
@@ -698,7 +699,7 @@ class PreceptorController {
         require_role('preceptor');
         header('Content-Type: application/json');
         $preceptorId = (int) $_SESSION['usuario_id'];
-        $cicloActual = (int) date('Y');
+        $cicloActual = Matricula::cicloLectivoActual();
 
         if (!verify_csrf_token(input('csrf_token', ''))) {
             http_response_code(403);

@@ -22,7 +22,8 @@ class AlumnoController {
     public static function portalData(int $alumnoId): array {
         $db = Database::getConnection();
         $usuario = Usuario::getById($alumnoId);
-        $cicloActual = (int) date('Y');
+        require_once __DIR__ . '/../models/Matricula.php';
+        $cicloActual = Matricula::cicloLectivoActual();
 
         $stmtC = $db->prepare("SELECT ac.curso_id, ac.estado AS matricula_estado
                                 FROM alumno_cursos ac WHERE ac.alumno_id = ? AND ac.ciclo_lectivo = ?");
@@ -31,7 +32,9 @@ class AlumnoController {
         $curso = $matricula ? Curso::getById($matricula['curso_id']) : null;
 
         $faltasTotales = Reporte::getFaltasTotalAlumno($alumnoId);
-        $resumen = Reporte::getResumenPorAlumno(['alumno_id' => $alumnoId], 1, 1);
+        // Faltas y porcentajes del ciclo lectivo vigente (misma fuente que
+        // las alertas y el panel del tutor).
+        $resumen = Reporte::getResumenPorAlumno(['alumno_id' => $alumnoId, 'fecha_desde' => "$cicloActual-01-01", 'fecha_hasta' => "$cicloActual-12-31"], 1, 1);
         $resumenAlumno = $resumen['alumnos'][0] ?? null;
 
         // Historial diario real: un detalle puede tener varias materias el

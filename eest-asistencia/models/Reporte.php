@@ -757,10 +757,19 @@ class Reporte {
      * (alumno, curso, fecha, turno). Usado para el límite institucional de
      * faltas (Gestión Técnica); no modifica ninguna consulta existente.
      */
-    public static function getFaltasTotalAlumno(int $alumnoId): float {
+    /**
+     * Faltas del alumno en un ciclo lectivo (por defecto el vigente), según
+     * resumen_asistencia_diaria. Es la única fuente de "faltas del alumno"
+     * para los paneles de alumno, tutor y directivo y para las alertas, así
+     * las cifras coinciden en todos lados (3.5).
+     */
+    public static function getFaltasTotalAlumno(int $alumnoId, ?int $ciclo = null): float {
+        require_once __DIR__ . '/Matricula.php';
+        $ciclo = $ciclo ?: Matricula::cicloLectivoActual();
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT COALESCE(SUM(faltas_total), 0) as total FROM resumen_asistencia_diaria WHERE alumno_id = ?");
-        $stmt->execute([$alumnoId]);
+        $stmt = $db->prepare("SELECT COALESCE(SUM(faltas_total), 0) as total FROM resumen_asistencia_diaria
+                              WHERE alumno_id = ? AND fecha BETWEEN ? AND ?");
+        $stmt->execute([$alumnoId, "$ciclo-01-01", "$ciclo-12-31"]);
         return (float) $stmt->fetch(PDO::FETCH_ASSOC)['total'];
     }
 }

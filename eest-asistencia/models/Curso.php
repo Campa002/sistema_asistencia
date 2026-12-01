@@ -115,7 +115,8 @@ class Curso {
     public static function getAlumnosByCursoId($curso_id, $ciclo_lectivo = null) {
         $db = Database::getConnection();
         if ($ciclo_lectivo === null) {
-            $ciclo_lectivo = date('Y');
+            require_once __DIR__ . '/Matricula.php';
+            $ciclo_lectivo = Matricula::cicloLectivoActual();
         }
         $sql = "SELECT u.*, ac.estado AS matricula_estado, ac.fecha_matricula
                 FROM alumno_cursos ac

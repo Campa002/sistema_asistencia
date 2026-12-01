@@ -55,7 +55,9 @@ class PadreTutorController {
                                 FROM usuarios u
                                 LEFT JOIN alumno_cursos ac ON ac.alumno_id = u.id AND ac.ciclo_lectivo = ?
                                 WHERE u.id = ?");
-        $stmtA->execute([(int) date('Y'), $alumnoId]);
+        require_once __DIR__ . '/../models/Matricula.php';
+        $cicloActual = Matricula::cicloLectivoActual();
+        $stmtA->execute([$cicloActual, $alumnoId]);
         $alumno = $stmtA->fetch(PDO::FETCH_ASSOC);
 
         $curso = null;
@@ -68,7 +70,8 @@ class PadreTutorController {
         $faltasTotales = Reporte::getFaltasTotalAlumno($alumnoId);
 
         // Resumen (presentes/ausentes/tarde/porcentaje) vía el mismo camino que Admin → Reportes
-        $resumen = Reporte::getResumenPorAlumno(['alumno_id' => $alumnoId], 1, 1);
+        // Mismo período y fuente que el panel del alumno y las alertas.
+        $resumen = Reporte::getResumenPorAlumno(['alumno_id' => $alumnoId, 'fecha_desde' => "$cicloActual-01-01", 'fecha_hasta' => "$cicloActual-12-31"], 1, 1);
         $resumenAlumno = $resumen['alumnos'][0] ?? null;
         $porcentajeAsistencia = $resumenAlumno['porcentaje_asistencia'] ?? null;
         $inasistencias = $resumenAlumno['ausentes'] ?? 0;

@@ -48,11 +48,8 @@ class NotificacionFaltas {
 
     /** Faltas del alumno en el ciclo lectivo (año calendario del ciclo). */
     public static function faltasDelCiclo(int $alumnoId, ?int $ciclo = null): float {
-        $ciclo = $ciclo ?: Matricula::cicloLectivoActual();
-        $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT COALESCE(SUM(faltas_total), 0) FROM resumen_asistencia_diaria WHERE alumno_id = ? AND YEAR(fecha) = ?");
-        $stmt->execute([$alumnoId, $ciclo]);
-        return (float) $stmt->fetchColumn();
+        require_once __DIR__ . '/Reporte.php';
+        return Reporte::getFaltasTotalAlumno($alumnoId, $ciclo);
     }
 
     /** [umbral => etiqueta] según configuración. */
