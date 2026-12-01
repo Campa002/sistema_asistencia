@@ -45,7 +45,9 @@ class PreceptorController {
         foreach ($cursosCargo as $c) {
             $cursoId = (int) $c['curso_id'];
             $cursoIds[] = $cursoId;
-            $alumnosCurso = Curso::getAlumnosByCursoId($cursoId, $cicloActual);
+            // Solo alumnos activos (matrícula y usuario): los trasladados o dados
+            // de baja no aparecen en la toma, pero siguen en historial y reportes.
+            $alumnosCurso = Curso::getAlumnosByCursoId($cursoId, $cicloActual, true);
             $nombreCurso = $c['anio'] . '° ' . $c['division'] . '°';
 
             // Estado del día POR MATERIA/MÓDULO agendado hoy para este curso
@@ -769,7 +771,7 @@ class PreceptorController {
         // 4) Set de alumnos válido: SIEMPRE el real (BD), nunca el que venga
         // del navegador. Se exige que estados cubra exactamente ese conjunto.
         require_once __DIR__ . '/../models/Curso.php';
-        $alumnosCurso = Curso::getAlumnosByCursoId($cursoId, $cicloActual);
+        $alumnosCurso = Curso::getAlumnosByCursoId($cursoId, $cicloActual, true);
         $idsValidos = array_map(fn($a) => (int) $a['id'], $alumnosCurso);
 
         if (empty($idsValidos)) {
@@ -945,14 +947,17 @@ class PreceptorController {
         // Set de alumnos válido: SIEMPRE el real (BD) del curso de este
         // registro, nunca el que venga del navegador.
         $alumnosCurso = Curso::getAlumnosByCursoId((int) $registro['curso_id'], (int) $registro['ciclo_lectivo']);
+        $actuales = [];
+        foreach (Asistencia::getDetallesByRegistroId($registroId) as $d) $actuales[(int) $d['alumno_id']] = $d;
+        // Los que ya figuran en el registro y los activos (un trasladado
+        // después de la toma sigue apareciendo en ese registro).
+        $alumnosCurso = array_values(array_filter($alumnosCurso, fn($a) => isset($actuales[(int) $a['id']]) || Curso::esAlumnoActivo($a)));
         $idsValidos = array_map(fn($a) => (int) $a['id'], $alumnosCurso);
 
         $mapaEstados = self::MAPA_ESTADOS;
         $horasLlegada = is_array($_POST['hora_llegada'] ?? null) ? $_POST['hora_llegada'] : [];
         $reglaActiva = ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1';
         $horaInicioClase = $registro['hora_inicio'] ? substr($registro['hora_inicio'], 0, 5) : null;
-        $actuales = [];
-        foreach (Asistencia::getDetallesByRegistroId($registroId) as $d) $actuales[(int) $d['alumno_id']] = $d;
 
         $estadosValidados = [];
         foreach ($idsValidos as $alumnoId) {

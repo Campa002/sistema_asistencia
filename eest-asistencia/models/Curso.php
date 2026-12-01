@@ -112,19 +112,31 @@ class Curso {
         return $stmt->fetch(PDO::FETCH_ASSOC)['total'];
     }
 
-    public static function getAlumnosByCursoId($curso_id, $ciclo_lectivo = null) {
+    /**
+     * Alumnos matriculados en el curso en el ciclo. Con $soloActivos, solo
+     * los que pueden figurar en una toma nueva: matrícula activa
+     * (alumno_cursos.estado) y usuario activo. Sin él, incluye también a
+     * los trasladados/inactivos (historial y reportes).
+     */
+    public static function getAlumnosByCursoId($curso_id, $ciclo_lectivo = null, bool $soloActivos = false) {
         $db = Database::getConnection();
         if ($ciclo_lectivo === null) {
             require_once __DIR__ . '/Matricula.php';
             $ciclo_lectivo = Matricula::cicloLectivoActual();
         }
+        $filtroActivos = $soloActivos ? " AND ac.estado = 'activo' AND u.estado = 'activo'" : '';
         $sql = "SELECT u.*, ac.estado AS matricula_estado, ac.fecha_matricula
                 FROM alumno_cursos ac
                 JOIN usuarios u ON ac.alumno_id = u.id
-                WHERE ac.curso_id = ? AND ac.ciclo_lectivo = ?
+                WHERE ac.curso_id = ? AND ac.ciclo_lectivo = ?$filtroActivos
                 ORDER BY u.apellido, u.nombre";
         $stmt = $db->prepare($sql);
         $stmt->execute([$curso_id, $ciclo_lectivo]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** true si el alumno (fila de getAlumnosByCursoId) puede figurar en una toma nueva. */
+    public static function esAlumnoActivo(array $alumno): bool {
+        return ($alumno['matricula_estado'] ?? '') === 'activo' && ($alumno['estado'] ?? '') === 'activo';
     }
 }

@@ -308,6 +308,11 @@ class Asistencia {
 
         foreach ($alumnosCurso as $alumno) {
             $detalle = $detallesMap[(int) $alumno['id']] ?? null;
+            // Un alumno trasladado o dado de baja solo aparece si ya figura
+            // en este registro (historial); no se lo agrega a uno nuevo.
+            if ($detalle === null && !Curso::esAlumnoActivo($alumno)) {
+                continue;
+            }
             $alumnos[] = [
                 'id' => (int) $alumno['id'],
                 'dni' => $alumno['dni'] ?? null,

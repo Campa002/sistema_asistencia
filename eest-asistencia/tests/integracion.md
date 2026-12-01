@@ -42,6 +42,9 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] El tutor ve el aviso de llegada tarde en su campana.
 - [ ] Admin → Asistencias → ver el registro: muestra hora de llegada,
   minutos y datos del retiro.
+- [ ] Un alumno trasladado (matrícula "trasladado") o con usuario inactivo
+  no aparece en la toma, pero sigue en los registros que ya tenía y en los
+  reportes.
 
 ## 5. Edición y cierre mensual
 - [ ] Preceptor → Historial → Editar un registro del mes: sigue "Abierta".
