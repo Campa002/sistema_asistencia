@@ -1015,7 +1015,7 @@ foreach ($presentismo_por_division as $item) {
         .then(response => response.json())
         .then(data => {
             if (data.error) {
-                contenido.innerHTML = '<p style="text-align:center; color:#DC3545; padding:24px;">' + data.error + '</p>';
+                contenido.innerHTML = '<p style="text-align:center; color:#DC3545; padding:24px;">' + esc(data.error) + '</p>';
                 return;
             }
             // Bloques con clases pero sin toma: se listan como "Sin toma"
@@ -1024,7 +1024,7 @@ foreach ($presentismo_por_division as $item) {
             if (data.sin_toma && data.sin_toma.length) {
                 sinTomaHtml = '<div style="margin:0 0 14px; padding:10px 14px; background:#F8F9FA; border-radius:8px; font-size:13px; color:#071D3A;">'
                     + '<strong>Sin toma (' + data.sin_toma.length + '):</strong> '
-                    + data.sin_toma.map(b => b.fecha + ' — turno ' + b.turno).join(' · ')
+                    + esc(data.sin_toma.map(b => b.fecha + ' — turno ' + b.turno).join(' · '))
                     + '<div style="font-size:12px; color:#6C757D; margin-top:4px;">Había clases según el horario pero no se tomó asistencia.</div></div>';
             }
             if (!data.registros || data.registros.length === 0) {
@@ -1040,20 +1040,20 @@ foreach ($presentismo_por_division as $item) {
 
             data.registros.forEach(r => {
                 html += '<tr>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.fecha + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.curso + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.especialidad + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.turno + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.materia + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.bloque + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#6C757D; white-space:nowrap;">' + r.horario + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.preceptor + '</td>'
-                    + '<td style="padding:10px 14px; white-space:nowrap;"><span class="status-badge" style="background:#E8F4FC;color:#006397; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:800;">' + r.estado + '</span></td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.hora_llegada + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.hora_retiro + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + r.justificacion + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; text-align:center; white-space:nowrap;">' + r.falta_diaria + '</td>'
-                    + '<td style="padding:10px 14px; font-size:13px; color:#6C757D;">' + r.observaciones + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.fecha) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.curso) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.especialidad) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.turno) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.materia) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.bloque) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#6C757D; white-space:nowrap;">' + esc(r.horario) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.preceptor) + '</td>'
+                    + '<td style="padding:10px 14px; white-space:nowrap;"><span class="status-badge" style="background:#E8F4FC;color:#006397; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:800;">' + esc(r.estado) + '</span></td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.hora_llegada) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.hora_retiro) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; white-space:nowrap;">' + esc(r.justificacion) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#071D3A; text-align:center; white-space:nowrap;">' + esc(r.falta_diaria) + '</td>'
+                    + '<td style="padding:10px 14px; font-size:13px; color:#6C757D;">' + esc(r.observaciones) + '</td>'
                     + '</tr>';
             });
 
@@ -1132,12 +1132,12 @@ foreach ($presentismo_por_division as $item) {
                             item.dataset.alumno = JSON.stringify(alumno);
                             item.innerHTML = `
                                 <div>
-                                    <div class="alumno-name">${alumno.apellido}, ${alumno.nombre}</div>
+                                    <div class="alumno-name">${esc(alumno.apellido + ', ' + alumno.nombre)}</div>
                                     <div class="alumno-curso">
-                                        ${alumno.anio}° ${alumno.division}${alumno.especialidad ? ' - ' + alumno.especialidad : ''}
+                                        ${esc(alumno.anio + '° ' + alumno.division + (alumno.especialidad ? ' - ' + alumno.especialidad : ''))}
                                     </div>
                                 </div>
-                                ${alumno.dni ? `<div style="font-size: 12px; color: #6C757D;">${alumno.dni}</div>` : ''}
+                                ${alumno.dni ? `<div style="font-size: 12px; color: #6C757D;">${esc(alumno.dni)}</div>` : ''}
                             `;
                             item.addEventListener('click', function() {
                                 selectAlumno(alumno);

@@ -433,19 +433,19 @@ function openViewModal(usuario) {
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                 <div>
                     <strong style="color: #071D3A;">Nombre:</strong>
-                    <div>${eHTML(usuario.nombre)} ${eHTML(usuario.apellido)}</div>
+                    <div>${esc(usuario.nombre)} ${esc(usuario.apellido)}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">DNI:</strong>
-                    <div>${eHTML(usuario.dni || 'N/A')}</div>
+                    <div>${esc(usuario.dni || 'N/A')}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">Email:</strong>
-                    <div>${eHTML(usuario.email)}</div>
+                    <div>${esc(usuario.email)}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">Teléfono:</strong>
-                    <div>${eHTML(usuario.telefono || 'N/A')}</div>
+                    <div>${esc(usuario.telefono || 'N/A')}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">Rol:</strong>
@@ -457,15 +457,15 @@ function openViewModal(usuario) {
                 </div>
                 ${usuario.rol === 'alumno' ? `<div>
                     <strong style="color: #071D3A;">Curso:</strong>
-                    <div>${eHTML(usuario.curso_label || 'Sin curso asignado')}</div>
+                    <div>${esc(usuario.curso_label || 'Sin curso asignado')}</div>
                 </div>` : ''}
                 <div>
                     <strong style="color: #071D3A;">Último Acceso:</strong>
-                    <div>${eHTML(usuario.ultimo_acceso || 'Nunca')}</div>
+                    <div>${esc(usuario.ultimo_acceso || 'Nunca')}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">Fecha de Creación:</strong>
-                    <div>${eHTML(usuario.created_at)}</div>
+                    <div>${esc(usuario.created_at)}</div>
                 </div>
             </div>
         </div>
@@ -488,11 +488,6 @@ function openEditModal(usuario) {
     openModal('editModal');
 }
 
-function eHTML(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-}
 
 function getRoleNameHTML(role) {
     const roles = {

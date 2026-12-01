@@ -593,7 +593,7 @@ $usuario = $portal['usuario'];
   ?>;
 </script>
 <script src="../public/assets/js/toast.js"></script>
-<script src="../public/assets/js/polling.js?v=1"></script>
-<script src="../public/assets/js/padretutor.js?v=8"></script>
+<script src="../public/assets/js/polling.js?v=2"></script>
+<script src="../public/assets/js/padretutor.js?v=9"></script>
 
 </div>

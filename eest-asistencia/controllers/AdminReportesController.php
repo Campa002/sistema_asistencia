@@ -163,29 +163,31 @@ class AdminReportesController {
             }
 
             return [
-                'fecha' => e(date('d/m/Y', strtotime($r['fecha']))),
-                'curso' => e($r['anio'] . '° ' . $r['division']),
-                'especialidad' => e($r['especialidad_nombre'] ?? '-'),
-                'turno' => e(ucfirst($r['turno'] ?? '-')),
-                'materia' => e($r['materia_nombre']),
-                'bloque' => e($bloqueNombres[$r['bloque_horario']] ?? $r['bloque_horario']),
-                'horario' => e(Asistencia::getHorarioMostrable($r['turno'], $r['bloque_horario'], $r['hora_inicio'], $r['hora_fin'])),
-                'preceptor' => e($r['preceptor_apellido'] . ', ' . $r['preceptor_nombre']),
-                'estado' => e($estadoNombres[$r['estado']] ?? $r['estado']),
-                'hora_llegada' => e($r['hora_llegada'] ? substr($r['hora_llegada'], 0, 5) . ($r['minutos_tarde'] !== null ? ' (' . (int) $r['minutos_tarde'] . ' min)' : '') : '-'),
-                'hora_retiro' => e(self::textoRetiro($r)),
-                'justificacion' => e($justificacion),
+                'fecha' => date('d/m/Y', strtotime($r['fecha'])),
+                'curso' => $r['anio'] . '° ' . $r['division'],
+                'especialidad' => $r['especialidad_nombre'] ?? '-',
+                'turno' => ucfirst($r['turno'] ?? '-'),
+                'materia' => $r['materia_nombre'],
+                'bloque' => $bloqueNombres[$r['bloque_horario']] ?? $r['bloque_horario'],
+                'horario' => Asistencia::getHorarioMostrable($r['turno'], $r['bloque_horario'], $r['hora_inicio'], $r['hora_fin']),
+                'preceptor' => $r['preceptor_apellido'] . ', ' . $r['preceptor_nombre'],
+                'estado' => $estadoNombres[$r['estado']] ?? $r['estado'],
+                'hora_llegada' => $r['hora_llegada'] ? substr($r['hora_llegada'], 0, 5) . ($r['minutos_tarde'] !== null ? ' (' . (int) $r['minutos_tarde'] . ' min)' : '') : '-',
+                'hora_retiro' => self::textoRetiro($r),
+                'justificacion' => $justificacion,
                 'falta_diaria' => $r['faltas_total'] !== null ? (float) $r['faltas_total'] : 0,
-                'observaciones' => e($r['detalle_observaciones'] ?? '-')
+                'observaciones' => $r['detalle_observaciones'] ?? '-'
             ];
         }, $datos['registros']);
+
+        // Los valores van sin escapar: el modal los escapa con esc() (app.js).
 
         // Bloques sin toma del alumno en el período filtrado.
         $desde = !empty($filters['fecha_desde']) ? $filters['fecha_desde'] : '2000-01-01';
         $hasta = !empty($filters['fecha_hasta']) ? $filters['fecha_hasta'] : '2100-12-31';
         $sinToma = array_map(fn($b) => [
-            'fecha' => e(date('d/m/Y', strtotime($b['fecha']))),
-            'turno' => e(ucfirst($b['turno'])),
+            'fecha' => date('d/m/Y', strtotime($b['fecha'])),
+            'turno' => ucfirst($b['turno']),
         ], Reporte::bloquesSinTomaAlumno((int) $alumnoId, $desde, $hasta));
 
         header('Content-Type: application/json');

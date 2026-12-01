@@ -670,14 +670,14 @@ $estados_alumnos = ['presente', 'ausente', 'llegada_tarde', 'ausente_con_present
             
             payload.alumnos.forEach(alumno => {
                 html += `<tr>
-                    <td style="padding: 8px 12px;">${alumno.apellido}, ${alumno.nombre}</td>
+                    <td style="padding: 8px 12px;">${esc(alumno.apellido + ', ' + alumno.nombre)}</td>
                     <td style="padding: 8px 12px;">
-                        <select name="alumnos[${alumno.id}]" class="filter-input" style="width: 100%;">`;
+                        <select name="alumnos[${esc(alumno.id)}]" class="filter-input" style="width: 100%;">`;
                 
                 window.estadosAlumnos.forEach(estado => {
                     const selected = alumno.estado === estado ? 'selected' : '';
                     const estadoLabel = estado.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
-                    html += `<option value="${estado}" ${selected}>${estadoLabel}</option>`;
+                    html += `<option value="${esc(estado)}" ${selected}>${esc(estadoLabel)}</option>`;
                 });
                 
                 html += `</select>

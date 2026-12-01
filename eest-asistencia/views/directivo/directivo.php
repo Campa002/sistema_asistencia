@@ -1104,5 +1104,5 @@ header('Pragma: no-cache');
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/polling.js?v=1"></script>
-<script src="../public/assets/js/directivo.js?v=10"></script>
+<script src="../public/assets/js/polling.js?v=2"></script>
+<script src="../public/assets/js/directivo.js?v=11"></script>

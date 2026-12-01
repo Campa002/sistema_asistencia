@@ -506,11 +506,11 @@ function regenerarCodigoTutor(solicitudId) {
 function aplicarResolucionSolicitudEnDOM(solicitudId, etiqueta, claseIndicador) {
   var celdaEstado = document.getElementById('solicitud-estado-' + solicitudId);
   if (celdaEstado) {
-    celdaEstado.innerHTML = '<span class="indicador-estado indicador-estado--' + claseIndicador + '">' + etiqueta + '</span>';
+    celdaEstado.innerHTML = '<span class="indicador-estado indicador-estado--' + claseIndicador + '">' + esc(etiqueta) + '</span>';
   }
   var celdaAcciones = document.getElementById('solicitud-acciones-' + solicitudId);
   if (celdaAcciones) {
-    celdaAcciones.innerHTML = '<span style="font-size:12px;color:var(--gris-texto)">' + etiqueta + ' — recién ahora</span>';
+    celdaAcciones.innerHTML = '<span style="font-size:12px;color:var(--gris-texto)">' + esc(etiqueta) + ' — recién ahora</span>';
   }
 }
 
@@ -596,7 +596,7 @@ function abrirModalAsignar(reemplazoId) {
         return;
       }
       select.innerHTML = data.preceptores
-        .map(function (p) { return '<option value="' + p.id + '">' + escHTMLDirectivo(p.apellido + ', ' + p.nombre) + '</option>'; })
+        .map(function (p) { return '<option value="' + p.id + '">' + esc(p.apellido + ', ' + p.nombre) + '</option>'; })
         .join('');
     })
     .catch(function () {
@@ -638,7 +638,7 @@ function confirmarAsignarReemplazo() {
         return;
       }
       cerrarModalAsignar();
-      var acciones = '<div style="font-size:12px;color:var(--gris-texto); margin-bottom:6px;">Cubre: ' + nombrePreceptor + '</div>'
+      var acciones = '<div style="font-size:12px;color:var(--gris-texto); margin-bottom:6px;">Cubre: ' + esc(nombrePreceptor) + '</div>'
         + '<button class="btn-accion btn-accion--rechazar" title="Cancelar reemplazo" onclick="cancelarReemplazo(' + idReemplazo + ')">'
         + '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg></button>';
       actualizarFilaReemplazoEnDOM(idReemplazo, 'asignado', acciones);
@@ -753,8 +753,8 @@ function fechaDeHoyDirectivo() {
 function resetearSelectsNuevoReemplazo(mensaje) {
   var materia = document.getElementById('nr-materia');
   var preceptor = document.getElementById('nr-preceptor');
-  if (materia) materia.innerHTML = '<option value="">' + mensaje + '</option>';
-  if (preceptor) preceptor.innerHTML = '<option value="">' + mensaje + '</option>';
+  if (materia) materia.innerHTML = '<option value="">' + esc(mensaje) + '</option>';
+  if (preceptor) preceptor.innerHTML = '<option value="">' + esc(mensaje) + '</option>';
 }
 
 // Se llama cuando cambian fecha o curso: recarga materias/preceptores REALES
@@ -775,17 +775,17 @@ function onCambioFechaOCursoNuevoReemplazo() {
       var materia = document.getElementById('nr-materia');
       var preceptor = document.getElementById('nr-preceptor');
       if (!data.ok) {
-        if (materia) materia.innerHTML = '<option value="">' + (data.error || 'Error') + '</option>';
+        if (materia) materia.innerHTML = '<option value="">' + esc(data.error || 'Error') + '</option>';
         return;
       }
       if (materia) {
         materia.innerHTML = data.materias.length
-          ? data.materias.map(function (m) { return '<option value="' + m.materiaId + '">' + escHTMLDirectivo(m.materiaNombre + ' (' + m.horaInicio + ' – ' + m.horaFin + ')') + '</option>'; }).join('')
+          ? data.materias.map(function (m) { return '<option value="' + m.materiaId + '">' + esc(m.materiaNombre + ' (' + m.horaInicio + ' – ' + m.horaFin + ')') + '</option>'; }).join('')
           : '<option value="">Ese curso no tiene clases agendadas ese día</option>';
       }
       if (preceptor) {
         preceptor.innerHTML = data.preceptores.length
-          ? data.preceptores.map(function (p) { return '<option value="' + p.id + '">' + escHTMLDirectivo(p.apellido + ', ' + p.nombre) + (p.esTitular ? ' (titular)' : ' (taller)') + '</option>'; }).join('')
+          ? data.preceptores.map(function (p) { return '<option value="' + p.id + '">' + esc(p.apellido + ', ' + p.nombre) + (p.esTitular ? ' (titular)' : ' (taller)') + '</option>'; }).join('')
           : '<option value="">Ese curso no tiene preceptor asignado</option>';
       }
     })
@@ -845,13 +845,7 @@ function confirmarNuevoReemplazo() {
 
 // ─── NOTIFICACIONES (marcar como leída, real) ───
 function marcarNotificacionLeida(notificacionId, elemento) {
-  var body = new URLSearchParams({ notificacion_id: notificacionId, csrf_token: SD.csrfToken });
-  fetch('index.php?page=directivo/marcar_notificacion_leida_ajax', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body
-  })
-    .then(function (r) { return r.json(); })
+  postJSON('index.php?page=directivo/marcar_notificacion_leida_ajax', { notificacion_id: notificacionId })
     .then(function (data) {
       if (!data.ok) {
         showToast(data.error || 'No se pudo marcar como leída.', 'error');
@@ -1009,12 +1003,6 @@ function confirmarActa() {
 var conversacionesDirectivo = SD.conversaciones || [];
 var conversacionActivaDirectivo = null;
 
-function escHTMLDirectivo(valor) {
-  var div = document.createElement('div');
-  div.textContent = valor == null ? '' : String(valor);
-  return div.innerHTML;
-}
-
 function actualizarContadorMensajesDirectivo() {
   var total = conversacionesDirectivo.reduce(function (acc, c) { return acc + (c.noLeidos || 0); }, 0);
   var el = document.getElementById('nav-contador-mensajes');
@@ -1031,9 +1019,9 @@ function renderBandejaDirectivo() {
   lista.innerHTML = conversacionesDirectivo.map(function (c) {
     var ultimo = c.mensajes.length ? c.mensajes[c.mensajes.length - 1].texto : '(sin mensajes)';
     return '<div class="bandeja-directivo__item' + (c.id === conversacionActivaDirectivo ? ' bandeja-directivo__item--activo' : '') + '" onclick="abrirConversacionDirectivo(' + c.id + ')">'
-      + '<div class="bandeja-directivo__nombre">' + escHTMLDirectivo(c.nombre)
+      + '<div class="bandeja-directivo__nombre">' + esc(c.nombre)
       + (c.noLeidos > 0 ? ' <span class="nav__contador">' + c.noLeidos + '</span>' : '') + '</div>'
-      + '<div class="bandeja-directivo__preview">' + escHTMLDirectivo(ultimo) + '</div></div>';
+      + '<div class="bandeja-directivo__preview">' + esc(ultimo) + '</div></div>';
   }).join('');
 }
 
@@ -1046,7 +1034,7 @@ function renderMensajesConversacionDirectivo() {
   var cont = document.getElementById('bandeja-mensajes');
   cont.innerHTML = c.mensajes.map(function (m) {
     return '<div class="bandeja-directivo__msg' + (m.propio ? ' bandeja-directivo__msg--propio' : '') + '">'
-      + '<div>' + escHTMLDirectivo(m.texto) + '</div><div class="bandeja-directivo__hora">' + escHTMLDirectivo(m.hora) + '</div></div>';
+      + '<div>' + esc(m.texto) + '</div><div class="bandeja-directivo__hora">' + esc(m.hora) + '</div></div>';
   }).join('');
   cont.scrollTop = cont.scrollHeight;
 }

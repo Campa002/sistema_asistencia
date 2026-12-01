@@ -129,12 +129,6 @@
     /** Fuerza una consulta inmediata (p. ej. al abrir una conversación). */
     ahora: function (canal) {
       if (this.canales[canal]) this.canales[canal].ahora();
-    },
-    /** Escapa texto para insertarlo en innerHTML. */
-    esc: function (valor) {
-      return String(valor == null ? '' : valor)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
   };
 

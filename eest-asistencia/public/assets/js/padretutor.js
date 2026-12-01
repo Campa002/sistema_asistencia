@@ -67,13 +67,7 @@ document.addEventListener('click', function (e) {
 //  NOTIFICACIONES (marcar leída, real)
 // ═══════════════════════════════════════
 function marcarNotificacionLeidaPT(notificacionId){
-  var body = new URLSearchParams({ notificacion_id: notificacionId, csrf_token: SD.csrfToken });
-  fetch('index.php?page=padre_tutor/marcar_notificacion_leida_ajax', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body
-  })
-    .then(function (r) { return r.json(); })
+  postJSON('index.php?page=padre_tutor/marcar_notificacion_leida_ajax', { notificacion_id: notificacionId })
     .then(function (data) {
       if (!data.ok) {
         showToast(data.error || 'No se pudo marcar como leída.', 'error');
@@ -108,9 +102,9 @@ function renderJustificaciones(){
   contAus.innerHTML = ausenciasJustificablesData.length
     ? ausenciasJustificablesData.map(function (a) {
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F1F3F5;">'
-          + '<div><div style="font-weight:600;font-size:13.5px;">' + a.fecha + '</div>'
-          + '<div style="font-size:12px;color:#6C757D;">' + Polling.esc(a.materia) + '</div></div>'
-          + '<button class="btn-soporte" style="padding:7px 14px;font-size:12.5px;" onclick="abrirModalJustificar(' + a.detalleId + ', \'' + Polling.esc(a.fecha) + '\', ' + Polling.esc(JSON.stringify(a.materia)) + ')">Justificar</button>'
+          + '<div><div style="font-weight:600;font-size:13.5px;">' + esc(a.fecha) + '</div>'
+          + '<div style="font-size:12px;color:#6C757D;">' + esc(a.materia) + '</div></div>'
+          + '<button class="btn-soporte" style="padding:7px 14px;font-size:12.5px;" onclick="abrirModalJustificar(' + a.detalleId + ', \'' + esc(a.fecha) + '\', ' + esc(JSON.stringify(a.materia)) + ')">Justificar</button>'
           + '</div>';
       }).join('')
     : '<div style="padding:12px 0;color:#6C757D;font-size:13px;">No hay ausencias pendientes de justificar.</div>';
@@ -120,11 +114,11 @@ function renderJustificaciones(){
         var color = j.estado === 'aprobada' ? '#28A745' : (j.estado === 'rechazada' ? '#DC3545' : '#F39C12');
         return '<div style="padding:10px 0;border-bottom:1px solid #F1F3F5;">'
           + '<div style="display:flex;justify-content:space-between;align-items:center;">'
-          + '<div style="font-weight:600;font-size:13.5px;">' + Polling.esc(j.fecha + ' — ' + j.materia) + '</div>'
-          + '<span style="color:' + color + ';font-weight:700;font-size:12px;">' + ETIQUETAS_ESTADO_JUST[j.estado] + '</span>'
+          + '<div style="font-weight:600;font-size:13.5px;">' + esc(j.fecha + ' — ' + j.materia) + '</div>'
+          + '<span style="color:' + color + ';font-weight:700;font-size:12px;">' + esc(ETIQUETAS_ESTADO_JUST[j.estado] || j.estado) + '</span>'
           + '</div>'
-          + '<div style="font-size:12px;color:#6C757D;">' + Polling.esc(ETIQUETAS_TIPO_JUST[j.tipo] || j.tipo) + ': ' + Polling.esc(j.motivo) + '</div>'
-          + (j.comentarioRevisor ? '<div style="font-size:12px;color:#6C757D;margin-top:2px;"><i>' + Polling.esc(j.comentarioRevisor) + '</i></div>' : '')
+          + '<div style="font-size:12px;color:#6C757D;">' + esc(ETIQUETAS_TIPO_JUST[j.tipo] || j.tipo) + ': ' + esc(j.motivo) + '</div>'
+          + (j.comentarioRevisor ? '<div style="font-size:12px;color:#6C757D;margin-top:2px;"><i>' + esc(j.comentarioRevisor) + '</i></div>' : '')
           + '</div>';
       }).join('')
     : '<div style="padding:12px 0;color:#6C757D;font-size:13px;">Todavía no enviaste ninguna justificación.</div>';
@@ -241,11 +235,11 @@ function renderDayRows(){
     if(d.estado==='presente'){
       borderClass='border-green';
       badgeHtml='<span class="badge badge-green">PRESENTE</span>';
-      horaText='Ingreso: '+d.ingreso;
+      horaText='Ingreso: '+esc(d.ingreso);
     } else if(d.estado==='tarde'){
       borderClass='border-yellow';
       badgeHtml='<span class="badge badge-yellow">TARDE</span>';
-      horaText='Ingreso: '+d.ingreso;
+      horaText='Ingreso: '+esc(d.ingreso);
     } else {
       borderClass='border-red';
       badgeHtml='<span class="badge badge-red">AUSENTE</span>';
@@ -254,14 +248,14 @@ function renderDayRows(){
     return `
     <div class="day-row">
       <div class="day-col">
-        <div class="day-name">${d.dia}</div>
-        <div class="day-num">${d.num}</div>
+        <div class="day-name">${esc(d.dia)}</div>
+        <div class="day-num">${esc(d.num)}</div>
       </div>
       <div class="day-content day-left-border ${borderClass}">
         <div>
-          <div class="day-type">${d.tipo}</div>
+          <div class="day-type">${esc(d.tipo)}</div>
           <div class="day-hour">${horaText}</div>
-          ${d.sinToma && d.sinToma.length ? '<div class="day-hour" style="color:#6C757D;font-style:italic;">Sin toma: ' + Polling.esc(d.sinToma.join(', ')) + '</div>' : ''}
+          ${d.sinToma && d.sinToma.length ? '<div class="day-hour" style="color:#6C757D;font-style:italic;">Sin toma: ' + esc(d.sinToma.join(', ')) + '</div>' : ''}
         </div>
         ${badgeHtml}
       </div>
@@ -304,11 +298,11 @@ function renderMsgList(){
         ${m.unread?'<div class="msg-dot"></div>':''}
       </div>
       <div class="msg-info">
-        <div class="msg-from">${Polling.esc(m.from)}</div>
-        <div class="${m.unread?'msg-preview-bold':'msg-preview'}">${Polling.esc(m.preview)}</div>
+        <div class="msg-from">${esc(m.from)}</div>
+        <div class="${m.unread?'msg-preview-bold':'msg-preview'}">${esc(m.preview)}</div>
       </div>
       <div class="msg-meta">
-        <span class="${m.unread?'msg-time':'msg-time-gray'}">${Polling.esc(m.time)}</span>
+        <span class="${m.unread?'msg-time':'msg-time-gray'}">${esc(m.time)}</span>
       </div>
     </div>
   `).join('');
@@ -362,8 +356,8 @@ function renderChat(conv){
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             </div>
             <div class="file-info">
-              <div class="file-name">${Polling.esc(msg.fileName)}</div>
-              <div class="file-size">${Polling.esc(msg.fileSize)}</div>
+              <div class="file-name">${esc(msg.fileName)}</div>
+              <div class="file-size">${esc(msg.fileSize)}</div>
             </div>
           </div>
           <div class="file-preview-placeholder">
@@ -374,20 +368,20 @@ function renderChat(conv){
             Descargar
           </a>
         </div>
-        <div class="bubble-time">${Polling.esc(msg.time)}</div>
+        <div class="bubble-time">${esc(msg.time)}</div>
       </div>`;
     }
     if(msg.dir==='out'){
       return `
       <div class="bubble-wrap out">
-        <div class="bubble bubble-out">${Polling.esc(msg.text)}</div>
-        <div class="bubble-check">${Polling.esc(msg.time)} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/><polyline points="20 6 9 17 4 12" transform="translate(4,0)"/></svg></div>
+        <div class="bubble bubble-out">${esc(msg.text)}</div>
+        <div class="bubble-check">${esc(msg.time)} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/><polyline points="20 6 9 17 4 12" transform="translate(4,0)"/></svg></div>
       </div>`;
     }
     return `
     <div class="bubble-wrap in">
-      <div class="bubble bubble-in">${Polling.esc(msg.text)}</div>
-      <div class="bubble-time">${Polling.esc(msg.time)}</div>
+      <div class="bubble bubble-in">${esc(msg.text)}</div>
+      <div class="bubble-time">${esc(msg.time)}</div>
     </div>`;
   }).join('');
   body.scrollTop = body.scrollHeight;
@@ -524,9 +518,9 @@ Polling.iniciar({
         item.style.cursor = 'pointer';
         item.style.background = '#F1F5FB';
         item.onclick = function () { marcarNotificacionLeidaPT(n.id); };
-        item.innerHTML = '<div class="notif-p-title">' + Polling.esc(n.titulo) + ' <span style="color:var(--blue-btn,#3498DB);font-size:11px;">● nueva</span></div>'
-          + '<div class="notif-p-body">' + Polling.esc(n.contenido) + '</div>'
-          + '<div class="notif-p-time">' + Polling.esc(n.fecha) + '</div>';
+        item.innerHTML = '<div class="notif-p-title">' + esc(n.titulo) + ' <span style="color:var(--blue-btn,#3498DB);font-size:11px;">● nueva</span></div>'
+          + '<div class="notif-p-body">' + esc(n.contenido) + '</div>'
+          + '<div class="notif-p-time">' + esc(n.fecha) + '</div>';
         if (cont) cont.insertBefore(item, cont.firstChild);
       });
       if (nuevas.length) showToast(nuevas.length === 1 ? 'Nueva notificación: ' + nuevas[0].titulo : nuevas.length + ' notificaciones nuevas.', 'info');
@@ -544,7 +538,7 @@ const CONTACTOS_PT = SD.contactosPreceptores || [];
 
 function abrirModalNuevoMensajePT() {
   const selHijo = document.getElementById('nuevo-msg-pt-hijo');
-  selHijo.innerHTML = CONTACTOS_PT.map(c => '<option value="' + c.alumnoId + '">' + Polling.esc(c.alumno) + '</option>').join('');
+  selHijo.innerHTML = CONTACTOS_PT.map(c => '<option value="' + c.alumnoId + '">' + esc(c.alumno) + '</option>').join('');
   // Con un solo hijo vinculado no hace falta elegir.
   document.getElementById('nuevo-msg-pt-hijo-wrap').style.display = CONTACTOS_PT.length > 1 ? '' : 'none';
   document.getElementById('nuevo-msg-pt-texto').value = '';
@@ -558,7 +552,7 @@ function cargarPreceptoresPT() {
   const sel = document.getElementById('nuevo-msg-pt-preceptor');
   const lista = contacto ? contacto.preceptores : [];
   sel.innerHTML = lista.length
-    ? lista.map(p => '<option value="' + p.id + '">' + Polling.esc(p.nombre) + '</option>').join('')
+    ? lista.map(p => '<option value="' + p.id + '">' + esc(p.nombre) + '</option>').join('')
     : '<option value="">El curso no tiene preceptor asignado</option>';
 }
 

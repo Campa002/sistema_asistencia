@@ -836,7 +836,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-<script src="<?= url('assets/js/polling.js?v=1') ?>"></script>
+<script src="<?= url('assets/js/polling.js?v=2') ?>"></script>
 <script>
 // Polling: mensajes nuevos de la conversación abierta y no leídos de la
 // bandeja cada 12 s, sin recargar la página.
@@ -873,9 +873,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         a.className = 'chat-item';
                         a.dataset.convId = c.id;
                         a.innerHTML = '<div class="chat-item-info"><div class="chat-item-header"><span class="chat-item-name">'
-                            + Polling.esc(c.otro.apellidoNombre) + ' <small style="color:#6C757D;font-weight:600;">(' + Polling.esc(c.otro.rolNombre) + ')</small></span>'
-                            + '<span class="chat-item-time">' + Polling.esc(c.hora || '') + '</span></div>'
-                            + '<div class="chat-item-preview">' + Polling.esc(c.preview || '') + '</div></div>'
+                            + esc(c.otro.apellidoNombre) + ' <small style="color:#6C757D;font-weight:600;">(' + esc(c.otro.rolNombre) + ')</small></span>'
+                            + '<span class="chat-item-time">' + esc(c.hora || '') + '</span></div>'
+                            + '<div class="chat-item-preview">' + esc(c.preview || '') + '</div></div>'
                             + '<span class="chat-item-unread" id="unread-conv-' + c.id + '"' + (c.noLeidos > 0 ? '' : ' style="display:none"') + '>' + c.noLeidos + '</span>';
                         lista.insertBefore(a, lista.firstChild);
                         return;
@@ -895,8 +895,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     const div = document.createElement('div');
                     div.className = 'chat-message ' + (m.propio ? 'sent' : 'received');
                     div.dataset.msgId = m.id;
-                    div.innerHTML = '<div class="chat-message-bubble"><div class="chat-message-text">' + Polling.esc(m.texto) +
-                        '</div><div class="chat-message-time">' + Polling.esc(m.hora) + '</div></div>';
+                    div.innerHTML = '<div class="chat-message-bubble"><div class="chat-message-text">' + esc(m.texto) +
+                        '</div><div class="chat-message-time">' + esc(m.hora) + '</div></div>';
                     cont.appendChild(div);
                 });
                 cont.scrollTop = cont.scrollHeight;

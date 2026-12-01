@@ -153,9 +153,9 @@
       return '<div class="notif-alumno' + (n.leida ? ' leida' : '') + '">' +
         '<div class="notificacion-dot ' + (colores[n.tipo] || 'verde') + '"></div>' +
         '<div class="notif-alumno-cuerpo">' +
-        '<div class="notificacion-texto">' + escaparHTML(n.titulo) + '</div>' +
-        '<div class="notif-alumno-contenido">' + escaparHTML(n.contenido) + '</div>' +
-        '<div class="notificacion-tiempo">' + escaparHTML(n.fecha) + '</div>' +
+        '<div class="notificacion-texto">' + esc(n.titulo) + '</div>' +
+        '<div class="notif-alumno-contenido">' + esc(n.contenido) + '</div>' +
+        '<div class="notificacion-tiempo">' + esc(n.fecha) + '</div>' +
         (n.leida ? '' : '<button type="button" class="notif-alumno-btn" onclick="marcarNotificacionLeidaAlumno(' + n.id + ')">Marcar como leída</button>') +
         '</div></div>';
     }).join('');
@@ -163,12 +163,7 @@
   window.renderNotificacionesAlumno = renderNotificacionesAlumno;
 
   window.marcarNotificacionLeidaAlumno = function (id) {
-    fetch('index.php?page=alumno/marcar_notificacion_leida_ajax', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ notificacion_id: id, csrf_token: SD.csrfToken })
-    })
-      .then(function (r) { return r.json(); })
+    postJSON('index.php?page=alumno/marcar_notificacion_leida_ajax', { notificacion_id: id })
       .then(function (data) {
         if (!data.ok) { showToast(data.error || 'No se pudo marcar como leída.', 'error'); return; }
         const n = notificacionesAlumno.find(function (x) { return x.id === id; });
@@ -182,12 +177,6 @@
   // ─── Asignar Padre/Tutor ───
   const ETIQUETAS_ESTADO_TUTOR = { pendiente: 'Pendiente', aprobado: 'Aprobada', rechazado: 'Rechazada' };
 
-  function escaparHTML(texto) {
-    const div = document.createElement('div');
-    div.textContent = texto == null ? '' : String(texto);
-    return div.innerHTML;
-  }
-
   function agregarSolicitudTutorEnLista(sol) {
     const lista = byId('lista-solicitudes-tutor');
     if (!lista) return;
@@ -197,10 +186,10 @@
     const item = document.createElement('div');
     item.className = 'solicitud-tutor';
     item.innerHTML =
-      '<div class="solicitud-tutor-cabecera"><strong>' + escaparHTML(sol.nombre) + '</strong>' +
-      '<span class="solicitud-tutor-estado solicitud-tutor-estado--' + escaparHTML(sol.estado) + '">' +
-      escaparHTML(ETIQUETAS_ESTADO_TUTOR[sol.estado] || sol.estado) + '</span></div>' +
-      '<div class="solicitud-tutor-detalle">' + escaparHTML(relacion) + ' · ' + escaparHTML(sol.email) + ' · recién enviada</div>';
+      '<div class="solicitud-tutor-cabecera"><strong>' + esc(sol.nombre) + '</strong>' +
+      '<span class="solicitud-tutor-estado solicitud-tutor-estado--' + esc(sol.estado) + '">' +
+      esc(ETIQUETAS_ESTADO_TUTOR[sol.estado] || sol.estado) + '</span></div>' +
+      '<div class="solicitud-tutor-detalle">' + esc(relacion) + ' · ' + esc(sol.email) + ' · recién enviada</div>';
     lista.insertBefore(item, lista.firstChild);
   }
 

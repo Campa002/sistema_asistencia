@@ -480,23 +480,23 @@ function openViewModal(curso) {
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                 <div>
                     <strong style="color: #071D3A;">Curso:</strong>
-                    <div>${eHTML(curso.anio)}° ${eHTML(curso.division)}</div>
+                    <div>${esc(curso.anio)}° ${esc(curso.division)}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">Especialidad:</strong>
-                    <div>${eHTML(curso.especialidad_nombre)}</div>
+                    <div>${esc(curso.especialidad_nombre)}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">Turno:</strong>
-                    <div>${eHTML(curso.turno.charAt(0).toUpperCase() + curso.turno.slice(1))}</div>
+                    <div>${esc(curso.turno.charAt(0).toUpperCase() + curso.turno.slice(1))}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">Aula:</strong>
-                    <div>${eHTML(curso.aula || '—')}</div>
+                    <div>${esc(curso.aula || '—')}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">Ciclo Lectivo:</strong>
-                    <div>${eHTML(curso.ciclo_lectivo)}</div>
+                    <div>${esc(curso.ciclo_lectivo)}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A;">Estado:</strong>
@@ -520,11 +520,6 @@ function openEditModal(curso) {
     openModal('editModal');
 }
 
-function eHTML(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-}
 
 function getStatusBadgeHTML(estado) {
     const span = document.createElement('span');

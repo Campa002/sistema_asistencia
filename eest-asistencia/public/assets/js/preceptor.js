@@ -131,13 +131,7 @@ let tomarOpcionElegida = null;
 
 const PER_PAGE = 10;
 
-// Escapa texto antes de meterlo en innerHTML (los nombres los cargan los
-// propios usuarios al registrarse).
-function escHTML(valor) {
-  return String(valor == null ? '' : valor)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
+// esc(), csrfToken() y postJSON() vienen de app.js.
 
 // ─── REGLA DE 15 MINUTOS ───
 // Misma regla que CalculadoraFaltas::estadoPorLlegada() en el servidor
@@ -183,8 +177,8 @@ function botonesEstado(estadoActual, onclickFn, index) {
 function campoHoraLlegada(estado, hora, onchangeFn, index, horaInicio) {
   if (estado !== 't' && estado !== 'ap') return '';
   return '<div class="attend-llegada">' +
-    '<label>Llegó a las <input type="time" value="' + escHTML(hora || '') + '" onchange="' + onchangeFn + '(' + index + ', this.value)"></label>' +
-    '<span class="attend-llegada-info">' + escHTML(textoRegla15(horaInicio, hora)) + '</span>' +
+    '<label>Llegó a las <input type="time" value="' + esc(hora || '') + '" onchange="' + onchangeFn + '(' + index + ', this.value)"></label>' +
+    '<span class="attend-llegada-info">' + esc(textoRegla15(horaInicio, hora)) + '</span>' +
     '</div>';
 }
 
@@ -335,15 +329,15 @@ function renderCourses(filter = '') {
             const accionModulo = m.status === 'completa'
               ? `<span class="action-link" onclick="editarAsistenciaRegistro(${m.registroId})">Editar / Ver</span>`
               : m.status === 'no_habilitado'
-                ? `<span style="color:var(--gray-400);font-size:12px">Se habilita a las ${m.horario.split(' - ')[0]}</span>`
+                ? `<span style="color:var(--gray-400);font-size:12px">Se habilita a las ${esc(m.horario.split(' - ')[0])}</span>`
                 : `<span class="action-link" onclick="openTomarAsistencia(${course.id}, ${m.materiaId})">Tomar →</span>`;
 
             return `
               <div class="course-modulo-row">
                 <div>
                   ${badgeModulo}
-                  <span class="course-modulo-nombre">${escHTML(m.materiaNombre)}</span>
-                  <span class="course-modulo-horario">${m.horario}</span>
+                  <span class="course-modulo-nombre">${esc(m.materiaNombre)}</span>
+                  <span class="course-modulo-horario">${esc(m.horario)}</span>
                 </div>
                 ${accionModulo}
               </div>
@@ -353,7 +347,7 @@ function renderCourses(filter = '') {
       const footerLeft = course.updated
         ? `
           <span class="course-updated">
-            Actualizado: ${course.updated}
+            Actualizado: ${esc(course.updated)}
           </span>
         `
         : `
@@ -395,12 +389,12 @@ function renderCourses(filter = '') {
           </div>
 
           <div class="course-name">
-            ${escHTML(course.name)}
+            ${esc(course.name)}
           </div>
 
           <div class="course-meta">
-            ${course.turno} •
-            ${course.alumnos} ALUMNOS
+            ${esc(course.turno)} •
+            ${esc(course.alumnos)} ALUMNOS
           </div>
 
           <div class="course-modulos">
@@ -555,7 +549,7 @@ function renderModuloSelect() {
 
   select.innerHTML = tomarOpciones
     .map(function (h, i) {
-      return `<option value="${i}">${escHTML(h.materiaNombre)} (${escHTML(h.horaInicio)} – ${escHTML(h.horaFin)})</option>`;
+      return `<option value="${i}">${esc(h.materiaNombre)} (${esc(h.horaInicio)} – ${esc(h.horaFin)})</option>`;
     })
     .join('');
 
@@ -590,8 +584,8 @@ function renderAttendTable() {
       return `
         <tr>
           <td>
-            <div class="student-name">${escHTML(student.last)}, ${escHTML(student.first)}</div>
-            <div class="student-dni">DNI: ${escHTML(student.dni || '—')}</div>
+            <div class="student-name">${esc(student.last)}, ${esc(student.first)}</div>
+            <div class="student-dni">DNI: ${esc(student.dni || '—')}</div>
           </td>
           <td>
             <div class="attend-btns">${botonesEstado(student.estado, 'setEstado', index)}</div>
@@ -780,13 +774,13 @@ function renderHistorial() {
           <div class="hist-card-header">
             <div>
               <div class="hist-course">
-                ${escHTML(history.course)}
+                ${esc(history.course)}
               </div>
 
               <div class="hist-date">
-                📅 ${history.date}
+                📅 ${esc(history.date)}
                 | Turno:
-                ${escHTML(history.turno)}
+                ${esc(history.turno)}
               </div>
             </div>
 
@@ -824,7 +818,7 @@ function renderHistorial() {
               </div>
 
               <div class="val green">
-                ${history.presentes}
+                ${esc(history.presentes)}
               </div>
             </div>
 
@@ -834,7 +828,7 @@ function renderHistorial() {
               </div>
 
               <div class="val red">
-                ${history.ausentes}
+                ${esc(history.ausentes)}
               </div>
             </div>
           </div>
@@ -934,8 +928,8 @@ function renderModalDetalle() {
         return `
           <tr>
             <td>
-              <div class="student-name">${escHTML(alumno.nombre)}</div>
-              <div class="student-dni">DNI: ${escHTML(alumno.dni || '—')}</div>
+              <div class="student-name">${esc(alumno.nombre)}</div>
+              <div class="student-dni">DNI: ${esc(alumno.dni || '—')}</div>
             </td>
             <td>
               <div class="attend-btns">${botonesEstado(alumno.estado, 'setEstadoDetalle', index)}</div>
@@ -948,10 +942,10 @@ function renderModalDetalle() {
       return `
         <tr>
           <td>
-            <div class="student-name">${escHTML(alumno.nombre)}</div>
-            <div class="student-dni">DNI: ${escHTML(alumno.dni || '—')}</div>
+            <div class="student-name">${esc(alumno.nombre)}</div>
+            <div class="student-dni">DNI: ${esc(alumno.dni || '—')}</div>
           </td>
-          <td>${escHTML(alumno.estadoLabel + llegada)}</td>
+          <td>${esc(alumno.estadoLabel + llegada)}</td>
         </tr>
       `;
     })
@@ -1072,8 +1066,8 @@ function renderAlumnos() {
                     color: var(--gray-800);
                   "
                 >
-                  ${escHTML(student.last)},
-                  ${escHTML(student.first)}
+                  ${esc(student.last)},
+                  ${esc(student.first)}
                 </div>
 
                 <div
@@ -1082,14 +1076,14 @@ function renderAlumnos() {
                     color: var(--gray-400);
                   "
                 >
-                  ${email}
+                  ${esc(email)}
                 </div>
               </div>
             </div>
           </td>
 
-          <td>${escHTML(student.dni || '—')}</td>
-          <td>${escHTML(student.course)}</td>
+          <td>${esc(student.dni || '—')}</td>
+          <td>${esc(student.course)}</td>
 
           <td>
             <span class="badge badge-blue">
@@ -1219,29 +1213,29 @@ function renderMsgs() {
 
           <div class="msg-info">
             <div class="msg-from">
-              ${escHTML(message.from)}
+              ${esc(message.from)}
             </div>
 
             <div class="msg-alumno">
               Alumno:
-              ${escHTML(message.alumno)}
+              ${esc(message.alumno)}
             </div>
 
             <div class="msg-preview">
-              ${escHTML(message.preview)}
+              ${esc(message.preview)}
             </div>
           </div>
 
           <div class="msg-meta">
             <span class="msg-time">
-              ${escHTML(message.time)}
+              ${esc(message.time)}
             </span>
 
             ${
               message.unread
                 ? `
                   <span class="msg-unread">
-                    ${message.unread}
+                    ${esc(message.unread)}
                   </span>
                 `
                 : ''
@@ -1321,10 +1315,10 @@ function openMsg(id) {
             <div
               class="
                 bubble
-                bubble-${conversation.dir}
+                bubble-${conversation.dir === 'out' ? 'out' : 'in'}
               "
             >
-              ${escHTML(conversation.text)}
+              ${esc(conversation.text)}
             </div>
 
             <div
@@ -1338,7 +1332,7 @@ function openMsg(id) {
                 };
               "
             >
-              ${escHTML(conversation.time)}
+              ${esc(conversation.time)}
             </div>
           </div>
         `;
@@ -1450,7 +1444,7 @@ function newMsg() {
     select.innerHTML = contactosData.length === 0
       ? '<option value="">No tenés destinatarios disponibles todavía</option>'
       : contactosData.map(function (c) {
-          return `<option value="${c.id}">${escHTML(c.nombre)}</option>`;
+          return `<option value="${c.id}">${esc(c.nombre)}</option>`;
         }).join('');
   }
 
@@ -1596,16 +1590,16 @@ function renderJustificaciones() {
     var acciones = j.estado === 'pendiente'
       ? '<button class="btn btn-dark btn-sm" onclick="aprobarJustificacion(' + j.id + ')" style="margin-right:8px">Aprobar</button>'
         + '<button class="btn btn-ghost btn-sm" onclick="abrirModalRechazoJustificacion(' + j.id + ')">Rechazar</button>'
-      : (j.comentarioRevisor ? '<div style="font-size:12px;color:var(--gray-500)">' + escHTML(j.comentarioRevisor) + '</div>' : '');
+      : (j.comentarioRevisor ? '<div style="font-size:12px;color:var(--gray-500)">' + esc(j.comentarioRevisor) + '</div>' : '');
 
     return '<div class="card" id="just-card-' + j.id + '" style="margin-bottom:12px;padding:16px 18px">'
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px">'
-      + '<div><div class="student-name">' + escHTML(j.alumno) + '</div>'
-      + '<div style="font-size:12px;color:var(--gray-500)">' + escHTML(j.curso + ' — ' + j.materia + ' — ' + j.fecha) + '</div></div>'
+      + '<div><div class="student-name">' + esc(j.alumno) + '</div>'
+      + '<div style="font-size:12px;color:var(--gray-500)">' + esc(j.curso + ' — ' + j.materia + ' — ' + j.fecha) + '</div></div>'
       + '<span class="badge ' + estadoInfo[1] + '" id="just-badge-' + j.id + '">' + estadoInfo[0] + '</span>'
       + '</div>'
-      + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + escHTML(etiquetasTipo[j.tipo] || j.tipo) + ':</b> ' + escHTML(j.motivo) + '</div>'
-      + '<div style="font-size:11px;color:var(--gray-400);margin-bottom:10px">Enviado por ' + j.enviadoPor + '</div>'
+      + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + esc(etiquetasTipo[j.tipo] || j.tipo) + ':</b> ' + esc(j.motivo) + '</div>'
+      + '<div style="font-size:11px;color:var(--gray-400);margin-bottom:10px">Enviado por ' + esc(j.enviadoPor) + '</div>'
       + '<div id="just-acciones-' + j.id + '">' + acciones + '</div>'
       + '</div>';
   }).join('');
@@ -1671,7 +1665,7 @@ function confirmarRechazoJustificacion() {
       var badge = document.getElementById('just-badge-' + id);
       if (badge) { badge.textContent = 'Rechazada'; badge.className = 'badge badge-red'; }
       var acc = document.getElementById('just-acciones-' + id);
-      if (acc) acc.innerHTML = '<div style="font-size:12px;color:var(--gray-500)">' + comentario.trim() + '</div>';
+      if (acc) acc.innerHTML = '<div style="font-size:12px;color:var(--gray-500)">' + esc(comentario.trim()) + '</div>';
       showToast('Justificación rechazada.', 'success');
     })
     .catch(function () {
@@ -1692,9 +1686,9 @@ function renderRetiros() {
 
   cont.innerHTML = retirosData.map(function (r) {
     return '<div class="card" id="retiro-card-' + r.detalleId + '" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;padding:14px 18px">'
-      + '<div><div class="student-name">' + escHTML(r.alumno) + '</div>'
-      + '<div style="font-size:12px;color:var(--gray-500)">' + escHTML(r.curso + ' — ' + r.materia + ' (' + r.horario + ')') + '</div>'
-      + (r.retiroResumen ? '<div style="font-size:12px;color:var(--gray-600);margin-top:4px">' + escHTML(r.retiroResumen) + '</div>' : '')
+      + '<div><div class="student-name">' + esc(r.alumno) + '</div>'
+      + '<div style="font-size:12px;color:var(--gray-500)">' + esc(r.curso + ' — ' + r.materia + ' (' + r.horario + ')') + '</div>'
+      + (r.retiroResumen ? '<div style="font-size:12px;color:var(--gray-600);margin-top:4px">' + esc(r.retiroResumen) + '</div>' : '')
       + '</div>'
       + '<div id="retiro-accion-' + r.detalleId + '">' + accionRetiro(r) + '</div>'
       + '</div>';
@@ -1703,7 +1697,7 @@ function renderRetiros() {
 
 function accionRetiro(r) {
   if (r.estado === 'retirado_anticipado') {
-    return '<span class="badge badge-blue">Retirado' + (r.horaRetiro ? ' a las ' + escHTML(r.horaRetiro) : '') + '</span>';
+    return '<span class="badge badge-blue">Retirado' + (r.horaRetiro ? ' a las ' + esc(r.horaRetiro) : '') + '</span>';
   }
   if (!r.editable) {
     return '<span style="font-size:12px;color:var(--gray-400)">Mes cerrado</span>';
@@ -1825,22 +1819,17 @@ function renderNotificaciones() {
   const claseTipo = { alerta: 'badge-red', recordatorio: 'badge-yellow', aviso: 'badge-blue', comunicado: 'badge-gray' };
   cont.innerHTML = notificacionesData.map(function (n) {
     return '<div class="card notif-card' + (n.leida ? ' notif-leida' : '') + '" id="notif-card-' + n.id + '">'
-      + '<div class="notif-card-cabecera"><span class="badge ' + (claseTipo[n.tipo] || 'badge-gray') + '">' + escHTML(n.tipo) + '</span>'
-      + '<span class="notif-card-fecha">' + escHTML(n.fecha) + '</span></div>'
-      + '<div class="notif-card-titulo">' + escHTML(n.titulo) + '</div>'
-      + '<div class="notif-card-texto">' + escHTML(n.contenido) + '</div>'
+      + '<div class="notif-card-cabecera"><span class="badge ' + (claseTipo[n.tipo] || 'badge-gray') + '">' + esc(n.tipo) + '</span>'
+      + '<span class="notif-card-fecha">' + esc(n.fecha) + '</span></div>'
+      + '<div class="notif-card-titulo">' + esc(n.titulo) + '</div>'
+      + '<div class="notif-card-texto">' + esc(n.contenido) + '</div>'
       + (n.leida ? '' : '<button class="btn btn-ghost btn-sm" onclick="marcarNotificacionLeida(' + n.id + ')">Marcar como leída</button>')
       + '</div>';
   }).join('');
 }
 
 function marcarNotificacionLeida(id) {
-  fetch('index.php?page=preceptor/marcar_notificacion_leida_ajax', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ notificacion_id: id, csrf_token: SD.csrfToken })
-  })
-    .then(function (r) { return r.json(); })
+  postJSON('index.php?page=preceptor/marcar_notificacion_leida_ajax', { notificacion_id: id })
     .then(function (data) {
       if (!data.ok) { showToast(data.error || 'No se pudo marcar como leída.', 'error'); return; }
       const n = notificacionesData.find(function (x) { return x.id === id; });

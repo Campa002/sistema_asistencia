@@ -370,11 +370,6 @@ function closeModal(modalId) {
     document.getElementById(modalId).style.display = 'none';
 }
 
-function eHTML(str) {
-    const div = document.createElement('div');
-    div.textContent = str ?? '';
-    return div.innerHTML;
-}
 
 const rolesNombres = <?= json_encode($roles_nombres, JSON_UNESCAPED_UNICODE) ?>;
 
@@ -399,16 +394,16 @@ function openViewModal(c) {
         <div style="display: flex; flex-direction: column; gap: 16px;">
             <div>
                 <strong style="color: #071D3A; font-size: 12px; text-transform: uppercase;">Título</strong>
-                <div style="font-size: 18px; font-weight: 700; color: #071D3A; margin-top: 4px;">${eHTML(c.titulo)}</div>
+                <div style="font-size: 18px; font-weight: 700; color: #071D3A; margin-top: 4px;">${esc(c.titulo)}</div>
             </div>
             <div>
                 <strong style="color: #071D3A; font-size: 12px; text-transform: uppercase;">Mensaje</strong>
-                <div style="font-size: 14px; color: #071D3A; margin-top: 4px; white-space: pre-wrap;">${eHTML(c.contenido)}</div>
+                <div style="font-size: 14px; color: #071D3A; margin-top: 4px; white-space: pre-wrap;">${esc(c.contenido)}</div>
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                 <div>
                     <strong style="color: #071D3A; font-size: 12px; text-transform: uppercase;">Destinatarios</strong>
-                    <div style="margin-top: 4px;">${eHTML(formatearDestinatariosJS(c.rol_destino))}</div>
+                    <div style="margin-top: 4px;">${esc(formatearDestinatariosJS(c.rol_destino))}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A; font-size: 12px; text-transform: uppercase;">Prioridad</strong>
@@ -416,11 +411,11 @@ function openViewModal(c) {
                 </div>
                 <div>
                     <strong style="color: #071D3A; font-size: 12px; text-transform: uppercase;">Publicado</strong>
-                    <div style="margin-top: 4px;">${eHTML(c.created_at)}</div>
+                    <div style="margin-top: 4px;">${esc(c.created_at)}</div>
                 </div>
                 <div>
                     <strong style="color: #071D3A; font-size: 12px; text-transform: uppercase;">Vencimiento</strong>
-                    <div style="margin-top: 4px;">${eHTML(c.fecha_expiracion || 'Sin vencimiento')}</div>
+                    <div style="margin-top: 4px;">${esc(c.fecha_expiracion || 'Sin vencimiento')}</div>
                 </div>
             </div>
         </div>
