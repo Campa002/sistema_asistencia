@@ -25,10 +25,12 @@ Guía para instalar o actualizar el sistema en el servidor institucional
 - **URL base:** se calcula sola (`config/constants.php`), sirve en la raíz
   o en una subcarpeta.
 - **Base de datos** (`config/database.php`), en este orden:
-  1. Variables de entorno `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
-     `DB_PASS`, `DB_CHARSET`, `DB_TIMEZONE` (recomendado).
-  2. `config/database.local.php` (copiar de `database.example.php`; está
-     en `.gitignore`).
+  1. `config/database.local.php` (copiar de `database.example.php`; está
+     en `.gitignore`). Si existe, sus valores mandan sobre las variables
+     de entorno.
+  2. Variables de entorno `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
+     `DB_PASS`, `DB_CHARSET`, `DB_TIMEZONE` (recomendado en el servidor:
+     en ese caso no crear `database.local.php`).
   3. Valores de XAMPP (`root` sin contraseña).
 - **Zona horaria:** PHP trabaja en `America/Argentina/Buenos_Aires` y la
   conexión hace `SET time_zone = '-03:00'` (`DB_TIMEZONE`). Así `NOW()` da

@@ -3,19 +3,19 @@
 /**
  * Configuración de conexión a la base de datos.
  *
- * Igual que config/email.php, cada valor se resuelve en este orden de
- * prioridad, para poder cambiar de entorno (dev/prod) sin tocar código:
- *   1) Variable de entorno del sistema operativo (DB_HOST, DB_PORT, DB_NAME,
- *      DB_USER, DB_PASS, DB_CHARSET). En XAMPP se pueden definir con SetEnv
- *      en httpd.conf/httpd-vhosts.conf, o como variables de entorno de
- *      Windows antes de iniciar Apache. En un hosting Linux se definen en
- *      el panel de control o en la configuración del vhost de Apache.
- *   2) config/database.local.php — archivo NO versionado (ver .gitignore),
- *      opcional, únicamente para desarrollo local, que puede definir
- *      cualquiera de esas constantes directamente.
- *   3) Si ninguna de las dos existe, se usan los valores por defecto de
- *      XAMPP local (root sin contraseña) — así el entorno local actual
- *      sigue funcionando exactamente igual que antes, sin cambios.
+ * Cada valor se resuelve en este orden de prioridad, para poder cambiar de
+ * entorno (dev/prod) sin tocar código:
+ *   1) config/database.local.php — archivo NO versionado (ver .gitignore),
+ *      opcional, que puede definir cualquiera de esas constantes
+ *      directamente. Si existe, lo que define manda sobre las variables de
+ *      entorno (se carga primero y las constantes no se redefinen).
+ *   2) Variable de entorno del sistema operativo (DB_HOST, DB_PORT, DB_NAME,
+ *      DB_USER, DB_PASS, DB_CHARSET, DB_TIMEZONE). En XAMPP se pueden
+ *      definir con SetEnv en httpd.conf/httpd-vhosts.conf, o como variables
+ *      de entorno de Windows antes de iniciar Apache. En un hosting Linux se
+ *      definen en el panel de control o en la configuración del vhost.
+ *   3) Si no hay ninguna de las dos, los valores por defecto de XAMPP local
+ *      (root sin contraseña).
  */
 
 function eest_env_or_default(string $envKey, string $default): string {

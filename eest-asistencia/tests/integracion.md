@@ -93,3 +93,15 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 
 ## 11. Despliegue en GEdeCon
 - [ ] Seguir `docs/DEPLOY.md` y repetir los puntos 1, 4 y 8 en el servidor.
+- [ ] Sobre una copia de la base real: importar `sql/updates.sql` dos veces
+  (la segunda no tiene que dar errores ni cambiar nada) y correr
+  `php scripts/recalcular_resumenes.php`.
+- [ ] Producción: los usuarios de prueba del `seed.sql` (contraseña
+  `password`) quedan dados de baja en Admin → Usuarios, o no se importó
+  `seed.sql`. Probar que `admin@eest1.edu.ar` / `password` ya no entra.
+
+## 12. XAMPP en Windows con PHP 8.0
+- [ ] Instalar según `guia_instalacion.md` con un XAMPP que traiga PHP 8.0.
+- [ ] `C:\xampp\php\php.exe tests\run.php` → "Todo OK".
+- [ ] Repetir los puntos 1 a 8 de esta lista.
+- [ ] Gestión Técnica → generar un backup (usa `mysqldump.exe` de XAMPP).

@@ -52,6 +52,8 @@ php eest-asistencia/scripts/recalcular_resumenes.php
 ## Usuarios de prueba
 
 Vienen en `sql/seed.sql` (datos ficticios). Contraseña de todos: `password`.
+**En producción hay que darlos de baja** (Admin → Usuarios) o no importar
+`seed.sql`; ver `docs/DEPLOY.md`.
 
 | Rol | Email |
 |---|---|

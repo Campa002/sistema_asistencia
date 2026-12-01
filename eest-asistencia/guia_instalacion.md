@@ -76,7 +76,9 @@ Nunca abrir los `.php` con doble clic: tienen que pasar por Apache.
 
 ## Usuarios de prueba (del `seed.sql`)
 
-Todos con la contraseña `password`:
+Todos con la contraseña `password`. Son solo para probar: en el servidor
+real no se importa `seed.sql`, o se dan de baja estos usuarios desde
+Admin → Usuarios apenas estén cargados los reales (ver `docs/DEPLOY.md`).
 
 | Rol | Email | Entra a |
 |---|---|---|
