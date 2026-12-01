@@ -714,8 +714,9 @@ class Asistencia {
      * @return array{0: float, 1: bool, 2: string} [falta, tieneJustificacion, detalleCalculo]
      */
     private static function calcularFaltaTurno(array $registrosTurno, $alumnoId, float $tope): array {
-        $sumaBruta = 0;
-        $tieneJustificacion = false;
+        // Junta los estados del alumno por bloque y delega el cálculo en
+        // CalculadoraFaltas::calcularTurno() (lógica pura, con tests en
+        // tests/run.php). $tope 0.5 = curso de doble turno.
         $detalleCalculo = [];
         $estadosPorBloque = [];
 
@@ -724,67 +725,17 @@ class Asistencia {
             if (!$detalle) {
                 continue;
             }
-
             $estado = self::normalizeDetalleEstado($detalle['estado'] ?? null);
             $detalleCalculo[] = "Bloque {$reg['bloque_horario']}: $estado";
             $estadosPorBloque[$reg['bloque_horario']][] = $estado;
-
-            switch ($estado) {
-                case 'ausente':
-                case 'justificado':
-                    $sumaBruta += 1;
-                    if ($estado === 'justificado') {
-                        $tieneJustificacion = true;
-                    }
-                    break;
-                case 'ausente_con_presente':
-                    $sumaBruta += 1;
-                    break;
-                case 'llegada_tarde':
-                    $sumaBruta += 0.25;
-                    break;
-                case 'retirado_anticipado':
-                    $sumaBruta += 0.5;
-                    break;
-            }
         }
 
         if (empty($detalleCalculo)) {
             return [0.0, false, ''];
         }
 
-        // Caso especial (reglas_del_sistema.md §8, "casos especiales dentro
-        // de un mismo turno"): si el primer bloque fue puramente "presente"
-        // y el segundo puramente "ausente", el turno vale 0.5 — no la suma
-        // genérica (que daría 1.0) — porque se interpreta como pérdida de la
-        // segunda mitad del turno, mismo peso que un retiro anticipado. El
-        // caso inverso (1ra ausente, 2da presente) ya coincide con la suma
-        // genérica (1.0) y no necesita excepción.
-        $primeraPura = self::estadoPuroDeBloque($estadosPorBloque['primera_hora'] ?? null);
-        $segundaPura = self::estadoPuroDeBloque($estadosPorBloque['segunda_hora'] ?? null);
-
-        if ($primeraPura === 'presente' && $segundaPura === 'ausente') {
-            $faltas = min(0.5, $tope);
-        } else {
-            $faltas = min($sumaBruta, $tope);
-        }
-
-        return [$faltas, $tieneJustificacion, implode(' | ', $detalleCalculo)];
-    }
-
-    /**
-     * Devuelve el estado si TODOS los registros de ese bloque (normalmente
-     * uno, salvo alguna anomalía de datos con más de una materia en el mismo
-     * bloque) comparten el mismo estado; null si no hay datos o están
-     * mezclados (en cuyo caso no se aplica el caso especial, se usa la suma
-     * genérica como respaldo seguro).
-     */
-    private static function estadoPuroDeBloque(?array $estados): ?string {
-        if (empty($estados)) {
-            return null;
-        }
-        $unicos = array_unique($estados);
-        return count($unicos) === 1 ? $unicos[0] : null;
+        $r = CalculadoraFaltas::calcularTurno($estadosPorBloque, $tope < 1.0);
+        return [$r['faltas'], $r['justificado'], implode(' | ', $detalleCalculo)];
     }
 
     private static function getDetalleAlumno($registroId, $alumnoId) {

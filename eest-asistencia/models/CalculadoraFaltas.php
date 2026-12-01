@@ -5,6 +5,104 @@
  */
 class CalculadoraFaltas {
 
+    /** Peso de cada estado dentro de un turno (reglas_del_sistema.md §8). */
+    public const PESOS = [
+        'presente' => 0.0,
+        'llegada_tarde' => 0.25,
+        'retirado_anticipado' => 0.5,
+        'ausente_con_presente' => 1.0,
+        'ausente' => 1.0,
+        'justificado' => 1.0,
+    ];
+
+    /**
+     * Falta de UN turno de un alumno en un día.
+     *
+     * $estadosPorBloque: ['primera_hora' => ['presente', ...], 'segunda_hora' => [...]]
+     *   (normalmente un estado por bloque; puede haber más si se tomó más de
+     *   una materia en el mismo bloque).
+     * $dobleTurno: true si el curso cursa dos turnos (tope 0,5 por turno);
+     *   false si es de turno único (tope 1).
+     *
+     * Reglas:
+     *  - Se suman los pesos de PESOS, con el tope del turno.
+     *  - Varias llegadas tarde en el mismo turno cuentan una sola vez
+     *    (0,25 por turno, decisión 3.4).
+     *  - Caso especial: 1ra hora presente y 2da ausente = 0,5 (pérdida de la
+     *    segunda mitad, como un retiro anticipado). 1ra ausente y 2da
+     *    presente ya da 1 con la suma normal.
+     *  - 'justificado' suma igual que ausente pero marca tiene_justificacion.
+     *
+     * @return array{faltas: float, justificado: bool}
+     */
+    public static function calcularTurno(array $estadosPorBloque, bool $dobleTurno): array {
+        $tope = $dobleTurno ? 0.5 : 1.0;
+        $todos = [];
+        foreach ($estadosPorBloque as $estados) {
+            foreach ((array) $estados as $e) $todos[] = $e;
+        }
+        if (!$todos) {
+            return ['faltas' => 0.0, 'justificado' => false];
+        }
+
+        $suma = 0.0;
+        $tardeContada = false;
+        foreach ($todos as $estado) {
+            if ($estado === 'llegada_tarde') {
+                if ($tardeContada) continue;
+                $tardeContada = true;
+            }
+            $suma += self::PESOS[$estado] ?? 1.0; // estado desconocido: se trata como ausente
+        }
+
+        $primera = self::estadoPuro($estadosPorBloque['primera_hora'] ?? null);
+        $segunda = self::estadoPuro($estadosPorBloque['segunda_hora'] ?? null);
+        if ($primera === 'presente' && $segunda === 'ausente') {
+            $suma = 0.5;
+        }
+
+        return [
+            'faltas' => round(min($suma, $tope), 2),
+            'justificado' => in_array('justificado', $todos, true),
+        ];
+    }
+
+    /**
+     * Falta del día: suma de los turnos oficiales del curso, nunca más de 1.
+     * $turnos: ['mañana' => estadosPorBloque, 'tarde' => estadosPorBloque]
+     * (los turnos sin datos se pasan vacíos o se omiten).
+     *
+     * @return array{total: float, porTurno: array<string, array{faltas: float, justificado: bool}>}
+     */
+    public static function calcularDia(array $turnos, bool $dobleTurno): array {
+        $porTurno = [];
+        $total = 0.0;
+        foreach ($turnos as $turno => $estadosPorBloque) {
+            $r = self::calcularTurno((array) $estadosPorBloque, $dobleTurno);
+            $porTurno[$turno] = $r;
+            $total += $r['faltas'];
+        }
+        return ['total' => round(min($total, 1.0), 2), 'porTurno' => $porTurno];
+    }
+
+    /** El estado si todos los del bloque coinciden; null si no hay o están mezclados. */
+    private static function estadoPuro($estados): ?string {
+        if (empty($estados)) return null;
+        $unicos = array_values(array_unique((array) $estados));
+        return count($unicos) === 1 ? $unicos[0] : null;
+    }
+
+    /**
+     * ¿Este rol puede editar un registro de (anioReg, mesReg)? El Admin
+     * siempre (correcciones excepcionales); el Preceptor según
+     * mesEditablePorPreceptor(); el resto nunca.
+     */
+    public static function puedeEditarRegistro(string $rol, int $anioReg, int $mesReg, int $anioHoy, int $mesHoy, bool $mesCerrado): bool {
+        if ($rol === 'admin') return true;
+        if ($rol === 'preceptor') return self::mesEditablePorPreceptor($anioReg, $mesReg, $anioHoy, $mesHoy, $mesCerrado);
+        return false;
+    }
+
     /** Margen de la regla de 15 minutos (reglas_del_sistema.md §7). */
     public const MARGEN_MINUTOS = 15;
 
