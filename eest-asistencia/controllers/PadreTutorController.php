@@ -129,14 +129,10 @@ class PadreTutorController {
         // Notificaciones (panel de campana) — con estado real de lectura
         // por-usuario (notificaciones_leidas), mismo criterio que ya usa
         // Directivo.
-        $stmtN = $db->prepare("SELECT n.*, (nl.id IS NOT NULL) AS leida
-                                FROM notificaciones n
-                                LEFT JOIN notificaciones_leidas nl ON nl.notificacion_id = n.id AND nl.usuario_id = ?
-                                WHERE n.activo = 1 AND n.tipo != 'comunicado'
-                                  AND (FIND_IN_SET('padre_tutor', n.rol_destino) > 0 OR FIND_IN_SET('todos', n.rol_destino) > 0)
-                                ORDER BY n.created_at DESC LIMIT 15");
-        $stmtN->execute([$padreTutorId]);
-        $notificaciones = $stmtN->fetchAll(PDO::FETCH_ASSOC);
+        // Por rol o dirigidas a este tutor; solo de sus alumnos vinculados y,
+        // si tiene varios hijos, las del alumno seleccionado (o generales).
+        require_once __DIR__ . '/../models/Notificacion.php';
+        $notificaciones = Notificacion::visiblesPara($padreTutorId, 'padre_tutor', null, 30, $alumnoId);
 
         // Ausencias reales del alumno que todavía se pueden justificar: estado
         // 'ausente' y sin ninguna justificación pendiente/aprobada ya cargada
@@ -268,30 +264,8 @@ class PadreTutorController {
      * un segundo click no duplica nada.
      */
     public static function marcarNotificacionLeidaAjax(): void {
-        require_role('padre_tutor');
-        header('Content-Type: application/json');
-        $userId = (int) $_SESSION['usuario_id'];
-
-        if (!verify_csrf_token(input('csrf_token', ''))) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido.']);
-            return;
-        }
-
-        $notifId = (int) input('notificacion_id', 0);
-        $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT id FROM notificaciones WHERE id = ?");
-        $stmt->execute([$notifId]);
-        if (!$stmt->fetchColumn()) {
-            http_response_code(404);
-            echo json_encode(['ok' => false, 'error' => 'Notificación no encontrada.']);
-            return;
-        }
-
-        $db->prepare("INSERT IGNORE INTO notificaciones_leidas (notificacion_id, usuario_id) VALUES (?, ?)")
-           ->execute([$notifId, $userId]);
-
-        echo json_encode(['ok' => true]);
+        require_once __DIR__ . '/../models/Notificacion.php';
+        Notificacion::marcarLeidaAjax('padre_tutor');
     }
 
     /**

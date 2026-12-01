@@ -50,6 +50,12 @@ if ($page === 'admin/reportes/detalle_alumno') {
     exit;
 }
 
+if ($page === 'admin/marcar_notificacion_leida_ajax' && is_post()) {
+    require_once __DIR__ . '/../models/Notificacion.php';
+    Notificacion::marcarLeidaAjax('admin');
+    exit;
+}
+
 if ($page === 'admin/configuracion/descargar_backup') {
     require_once __DIR__ . '/../controllers/AdminGestionTecnicaController.php';
     AdminGestionTecnicaController::descargarBackup();

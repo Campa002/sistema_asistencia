@@ -117,3 +117,55 @@ CREATE TABLE IF NOT EXISTS retiros_anticipados (
   CONSTRAINT fk_retiro_registro FOREIGN KEY (registro_id) REFERENCES registros_asistencia (id) ON DELETE CASCADE,
   CONSTRAINT fk_retiro_usuario FOREIGN KEY (registrado_por) REFERENCES usuarios (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 2.5 Alertas por faltas (10 / 20 / 28) y por llegada tarde
+-- ---------------------------------------------------------------------
+-- Se agregan columnas a `notificaciones` en lugar de crear otra tabla:
+-- así siguen funcionando notificaciones_leidas (marcar como leída) y todas
+-- las pantallas que ya listan notificaciones.
+--   usuario_destino_id  NULL = notificación por rol (como hasta ahora);
+--                       con valor = dirigida a ese usuario puntual.
+--   alumno_id           alumno al que se refiere la alerta (NULL si no aplica).
+--   clave_dedup         clave para no repetir la misma alerta al mismo
+--                       destinatario, p. ej. 'faltas:ALUMNO:CICLO:UMBRAL' o
+--                       'tarde:DETALLE'. Índice único con usuario_destino_id.
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE notificaciones ADD COLUMN usuario_destino_id INT UNSIGNED NULL DEFAULT NULL COMMENT ''NULL = por rol; con valor = destinatario puntual'' AFTER curso_id',
+    'SELECT 1') FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notificaciones' AND COLUMN_NAME = 'usuario_destino_id');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE notificaciones ADD COLUMN alumno_id INT UNSIGNED NULL DEFAULT NULL COMMENT ''Alumno al que se refiere la alerta'' AFTER usuario_destino_id',
+    'SELECT 1') FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notificaciones' AND COLUMN_NAME = 'alumno_id');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE notificaciones ADD COLUMN clave_dedup VARCHAR(150) NULL DEFAULT NULL COMMENT ''Evita repetir la misma alerta al mismo destinatario'' AFTER alumno_id',
+    'SELECT 1') FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notificaciones' AND COLUMN_NAME = 'clave_dedup');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE notificaciones ADD UNIQUE KEY uq_notif_destino_dedup (usuario_destino_id, clave_dedup)',
+    'SELECT 1') FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notificaciones' AND INDEX_NAME = 'uq_notif_destino_dedup');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE notificaciones ADD KEY idx_notif_destino (usuario_destino_id, activo)',
+    'SELECT 1') FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notificaciones' AND INDEX_NAME = 'idx_notif_destino');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- Umbrales de alerta editables desde Gestión Técnica (28 sigue siendo
+-- maximo_faltas). Solo se insertan si no existen.
+INSERT INTO configuracion_sistema (clave, valor, descripcion, tipo)
+SELECT 'alerta_faltas_aviso', '10', 'Faltas para aviso de inasistencias (tutor, alumno y preceptores)', 'numero'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM configuracion_sistema WHERE clave = 'alerta_faltas_aviso');
+
+INSERT INTO configuracion_sistema (clave, valor, descripcion, tipo)
+SELECT 'alerta_faltas_acta', '20', 'Faltas para alerta de acta formal (suma al Directivo)', 'numero'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM configuracion_sistema WHERE clave = 'alerta_faltas_acta');

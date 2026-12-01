@@ -226,16 +226,10 @@ class DirectivoController {
         return (int) $stmt->fetchColumn();
     }
 
+    /** Notificaciones visibles para el Directivo (por rol o dirigidas a él). */
     private static function notificacionesPara(PDO $db, int $usuarioId, array $tipos, int $limite): array {
-        $in = implode(',', array_fill(0, count($tipos), '?'));
-        $stmt = $db->prepare("SELECT n.*, (nl.id IS NOT NULL) AS leida
-                               FROM notificaciones n
-                               LEFT JOIN notificaciones_leidas nl ON nl.notificacion_id = n.id AND nl.usuario_id = ?
-                               WHERE n.tipo IN ($in) AND n.activo = 1
-                                 AND (FIND_IN_SET('directivo', n.rol_destino) > 0 OR FIND_IN_SET('todos', n.rol_destino) > 0)
-                               ORDER BY n.created_at DESC LIMIT " . (int) $limite);
-        $stmt->execute([$usuarioId, ...$tipos]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        require_once __DIR__ . '/../models/Notificacion.php';
+        return Notificacion::visiblesPara($usuarioId, 'directivo', $tipos, $limite);
     }
 
     /**
@@ -688,30 +682,8 @@ class DirectivoController {
      * (notificaciones_leidas ya es por-usuario, ver notificacionesPara()).
      */
     public static function marcarNotificacionLeidaAjax(): void {
-        require_role('directivo');
-        header('Content-Type: application/json');
-        $directivoId = (int) $_SESSION['usuario_id'];
-
-        if (!verify_csrf_token(input('csrf_token', ''))) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido.']);
-            return;
-        }
-
-        $notifId = (int) input('notificacion_id', 0);
-        $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT id FROM notificaciones WHERE id = ?");
-        $stmt->execute([$notifId]);
-        if (!$stmt->fetchColumn()) {
-            http_response_code(404);
-            echo json_encode(['ok' => false, 'error' => 'Notificación no encontrada.']);
-            return;
-        }
-
-        $db->prepare("INSERT IGNORE INTO notificaciones_leidas (notificacion_id, usuario_id) VALUES (?, ?)")
-           ->execute([$notifId, $directivoId]);
-
-        echo json_encode(['ok' => true]);
+        require_once __DIR__ . '/../models/Notificacion.php';
+        Notificacion::marcarLeidaAjax('directivo');
     }
 
     /**

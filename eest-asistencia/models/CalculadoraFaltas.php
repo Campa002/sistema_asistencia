@@ -49,6 +49,25 @@ class CalculadoraFaltas {
         return $indiceReg === $indiceHoy || $indiceReg === $indiceHoy - 1;
     }
 
+    /**
+     * Umbrales de alerta alcanzados con $faltas que todavía no se avisaron.
+     * $umbrales: [10, 20, 28]; $yaAvisados: umbrales ya notificados en el
+     * ciclo. Si de un salto se cruzan varios, devuelve todos (de menor a
+     * mayor); cada uno se avisa una sola vez.
+     */
+    public static function umbralesPendientes(float $faltas, array $umbrales, array $yaAvisados): array {
+        $umbrales = array_values(array_unique(array_filter(array_map('floatval', $umbrales), fn($u) => $u > 0)));
+        sort($umbrales);
+        $avisados = array_map('floatval', $yaAvisados);
+        $pendientes = [];
+        foreach ($umbrales as $u) {
+            if ($faltas + 1e-9 >= $u && !in_array($u, $avisados, true)) {
+                $pendientes[] = $u;
+            }
+        }
+        return $pendientes;
+    }
+
     /** "07:35" / "07:35:00" → 455. null si el formato no es válido. */
     public static function aMinutos(string $hora): ?int {
         if (!preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', trim($hora), $m)) {

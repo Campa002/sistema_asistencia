@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../models/Curso.php';
 require_once __DIR__ . '/../../models/Comunicado.php';
 require_once __DIR__ . '/../../models/Mensaje.php';
 require_once __DIR__ . '/../../models/Reporte.php';
+require_once __DIR__ . '/../../models/Notificacion.php';
 
 $db = Database::getConnection();
 $usuario_id = $_SESSION['usuario_id'];
@@ -219,6 +220,51 @@ if (!empty($fechasConDatos)) {
                 </div>
 
                 <div class="dash-col-side">
+                    <?php
+                    // Alertas de inasistencias dirigidas al Admin (umbral de
+                    // máximo de faltas, ver NotificacionFaltas).
+                    $alertasAdmin = Notificacion::visiblesPara((int) $usuario_id, 'admin', ['alerta'], 5);
+                    $alertasNoLeidas = Notificacion::contarNoLeidas((int) $usuario_id, 'admin');
+                    ?>
+                    <div class="dashboard-card" id="card-alertas-admin">
+                        <div class="dashboard-card-header">
+                            <h3>Alertas de inasistencias</h3>
+                            <?php if ($alertasNoLeidas > 0): ?>
+                                <span class="badge" id="badge-alertas-admin" style="background: #DC3545;"><?= e((string) $alertasNoLeidas) ?> sin leer</span>
+                            <?php endif; ?>
+                        </div>
+                        <?php if (empty($alertasAdmin)): ?>
+                            <p style="color: #6C757D; padding: 8px 0;">No hay alertas.</p>
+                        <?php else: foreach ($alertasAdmin as $al): ?>
+                            <div class="message-item" id="alerta-admin-<?= (int) $al['id'] ?>" style="<?= $al['leida'] ? 'opacity:.6;' : '' ?>">
+                                <div class="message-content" style="width:100%;">
+                                    <div class="message-header"><span class="message-title"><?= e($al['titulo']) ?></span></div>
+                                    <p class="message-text"><?= e($al['contenido']) ?></p>
+                                    <span class="message-meta"><?= e(format_date($al['created_at'], 'd/m/Y H:i')) ?></span>
+                                    <?php if (!$al['leida']): ?>
+                                        <button type="button" class="card-action-btn" style="margin-left:8px;" onclick="marcarAlertaAdmin(<?= (int) $al['id'] ?>, this)">Marcar como leída</button>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; endif; ?>
+                    </div>
+                    <script>
+                    function marcarAlertaAdmin(id, boton) {
+                        boton.disabled = true;
+                        fetch('index.php?page=admin/marcar_notificacion_leida_ajax', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: new URLSearchParams({ notificacion_id: id, csrf_token: <?= json_encode(csrf_token()) ?> })
+                        }).then(function (r) { return r.json(); }).then(function (data) {
+                            if (!data.ok) { boton.disabled = false; return; }
+                            document.getElementById('alerta-admin-' + id).style.opacity = '.6';
+                            boton.remove();
+                            var badge = document.getElementById('badge-alertas-admin');
+                            if (badge) { if (data.noLeidas > 0) badge.textContent = data.noLeidas + ' sin leer'; else badge.remove(); }
+                        }).catch(function () { boton.disabled = false; });
+                    }
+                    </script>
+
                     <!-- Messages Card -->
                     <div class="dashboard-card">
                         <div class="dashboard-card-header">

@@ -1,69 +1,213 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/Reporte.php';
 require_once __DIR__ . '/ConfiguracionSistema.php';
 require_once __DIR__ . '/EmailService.php';
+require_once __DIR__ . '/CalculadoraFaltas.php';
+require_once __DIR__ . '/Matricula.php';
 
 /**
- * Alerta institucional cuando un alumno alcanza el máximo de faltas
- * (configuracion_sistema.maximo_faltas). No usa ninguna tabla nueva: la
- * notificación "interna" se guarda en `notificaciones` (la misma tabla que
- * ya usa Comunicados Globales, con tipo='alerta'), y el título se usa como
- * clave de deduplicación para no repetir el aviso ni el email.
+ * Servicio de alertas de asistencia (reglas_del_sistema.md §16, hallazgo H11).
+ *
+ * Matriz (decisión 3.3):
+ *  - Cada llegada tarde (o ausente con presente) → tutor(es) vinculado(s).
+ *  - 10 faltas (alerta_faltas_aviso) → tutor(es), alumno y preceptores del curso.
+ *  - 20 faltas (alerta_faltas_acta)  → los anteriores + Directivo ("acta formal").
+ *  - 28 faltas (maximo_faltas)       → los anteriores + Admin.
+ *
+ * Cada alerta se guarda en `notificaciones` dirigida a cada destinatario
+ * (usuario_destino_id) con una clave de deduplicación (clave_dedup), así un
+ * umbral se avisa una sola vez por alumno y ciclo lectivo, y una llegada
+ * tarde una sola vez por detalle. Los emails son "best effort": si fallan,
+ * la alerta interna ya quedó guardada.
+ *
+ * Se mantiene el nombre de clase y el método verificarYNotificar() porque
+ * los llaman la toma de asistencia, la edición del preceptor y la del Admin.
  */
 class NotificacionFaltas {
+
+    /** Solo se avisan llegadas tarde de los últimos días (evita avisar el historial viejo). */
+    private const DIAS_AVISO_TARDE = 7;
+
     public static function verificarYNotificar(int $alumnoId, ?int $creadoPor = null): void {
-        $umbral = (float) ConfiguracionSistema::getValor('maximo_faltas', 28);
-        if ($umbral <= 0) {
-            return;
-        }
-
-        $totalFaltas = Reporte::getFaltasTotalAlumno($alumnoId);
-        if ($totalFaltas < $umbral) {
-            return;
-        }
-
         $db = Database::getConnection();
-        $stmtAlumno = $db->prepare("SELECT id, nombre, apellido FROM usuarios WHERE id = ? AND rol = 'alumno' LIMIT 1");
-        $stmtAlumno->execute([$alumnoId]);
-        $alumno = $stmtAlumno->fetch(PDO::FETCH_ASSOC);
+        $stmt = $db->prepare("SELECT id, nombre, apellido, email, estado FROM usuarios WHERE id = ? AND rol = 'alumno' LIMIT 1");
+        $stmt->execute([$alumnoId]);
+        $alumno = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$alumno) {
             return;
         }
 
-        $titulo = 'Límite de faltas alcanzado — alumno #' . $alumnoId;
-
-        // Deduplicación: si ya se generó esta alerta antes para este alumno,
-        // no se repite ni el aviso interno ni el email.
-        $stmtExiste = $db->prepare("SELECT id FROM notificaciones WHERE tipo = 'alerta' AND titulo = ? LIMIT 1");
-        $stmtExiste->execute([$titulo]);
-        if ($stmtExiste->fetch()) {
-            return;
-        }
-
-        $mensaje = sprintf(
-            'El alumno %s, %s (ID %d) alcanzó el límite institucional de %s faltas. Total acumulado: %s.',
-            $alumno['apellido'],
-            $alumno['nombre'],
-            $alumnoId,
-            self::formatearNumero($umbral),
-            self::formatearNumero($totalFaltas)
-        );
-
-        // Necesita un usuario válido en creado_por (columna NOT NULL). Si no
-        // se pasó uno (ej. contexto sin admin identificado), se usa el
-        // primer administrador activo como responsable del sistema.
         $creadoPorFinal = $creadoPor ?: self::obtenerAdminPorDefecto($db);
         if (!$creadoPorFinal) {
-            return; // no hay ningún admin en el sistema, no se puede insertar (NOT NULL)
+            return; // notificaciones.creado_por es NOT NULL
         }
 
-        $stmtInsert = $db->prepare("INSERT INTO notificaciones
-                (institucion_id, creado_por, titulo, contenido, tipo, prioridad, rol_destino, activo)
-                VALUES (1, ?, ?, ?, 'alerta', 'urgente', 'admin,directivo', 1)");
-        $stmtInsert->execute([$creadoPorFinal, $titulo, $mensaje]);
+        self::avisarLlegadasTarde($db, $alumno, $creadoPorFinal);
+        self::avisarUmbrales($db, $alumno, $creadoPorFinal);
+    }
 
-        self::enviarEmailAAdministracion($titulo, $mensaje);
+    /** Faltas del alumno en el ciclo lectivo (año calendario del ciclo). */
+    public static function faltasDelCiclo(int $alumnoId, ?int $ciclo = null): float {
+        $ciclo = $ciclo ?: Matricula::cicloLectivoActual();
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT COALESCE(SUM(faltas_total), 0) FROM resumen_asistencia_diaria WHERE alumno_id = ? AND YEAR(fecha) = ?");
+        $stmt->execute([$alumnoId, $ciclo]);
+        return (float) $stmt->fetchColumn();
+    }
+
+    /** [umbral => etiqueta] según configuración. */
+    public static function umbrales(): array {
+        $u = [];
+        $aviso = (float) ConfiguracionSistema::getValor('alerta_faltas_aviso', 10);
+        $acta = (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20);
+        $maximo = (float) ConfiguracionSistema::getValor('maximo_faltas', 28);
+        if ($aviso > 0) $u['aviso'] = $aviso;
+        if ($acta > 0) $u['acta'] = $acta;
+        if ($maximo > 0) $u['maximo'] = $maximo;
+        return $u;
+    }
+
+    private static function avisarUmbrales(PDO $db, array $alumno, int $creadoPor): void {
+        $umbrales = self::umbrales();
+        if (!$umbrales) return;
+
+        $ciclo = Matricula::cicloLectivoActual();
+        $alumnoId = (int) $alumno['id'];
+        $faltas = self::faltasDelCiclo($alumnoId, $ciclo);
+
+        // Umbrales ya avisados en este ciclo (por cualquier destinatario).
+        $stmt = $db->prepare("SELECT DISTINCT clave_dedup FROM notificaciones WHERE alumno_id = ? AND clave_dedup LIKE ?");
+        $stmt->execute([$alumnoId, "faltas:$alumnoId:$ciclo:%"]);
+        $yaAvisados = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $clave) {
+            $yaAvisados[] = (float) substr($clave, strrpos($clave, ':') + 1);
+        }
+
+        $pendientes = CalculadoraFaltas::umbralesPendientes($faltas, array_values($umbrales), $yaAvisados);
+        foreach ($pendientes as $umbral) {
+            $nivel = array_search($umbral, $umbrales, false) ?: 'aviso';
+            $destinatarios = self::destinatariosUmbral($db, $alumnoId, $nivel, $ciclo);
+            $nombre = trim($alumno['apellido'] . ', ' . $alumno['nombre'], ', ');
+            [$titulo, $texto, $prioridad] = match ($nivel) {
+                'acta' => ["Alerta de inasistencias para acta formal: $nombre",
+                           "$nombre alcanzó " . self::num($umbral) . " faltas en el ciclo $ciclo (total: " . self::num($faltas) . "). Corresponde labrar el acta formal de inasistencias.",
+                           'alta'],
+                'maximo' => ["Máximo de faltas alcanzado: $nombre",
+                             "$nombre alcanzó el máximo permitido de " . self::num($umbral) . " faltas en el ciclo $ciclo (total: " . self::num($faltas) . ").",
+                             'urgente'],
+                default => ["Aviso de inasistencias: $nombre",
+                            "$nombre lleva " . self::num($faltas) . " faltas en el ciclo $ciclo (se alcanzó el aviso de " . self::num($umbral) . ").",
+                            'normal'],
+            };
+            $clave = "faltas:$alumnoId:$ciclo:" . self::num($umbral);
+            foreach ($destinatarios as $dest) {
+                if (self::insertar($db, $creadoPor, (int) $dest['id'], $dest['rol'], $alumnoId, $clave, $titulo, $texto, $prioridad)) {
+                    self::email($dest, $titulo, $texto);
+                }
+            }
+        }
+    }
+
+    /**
+     * Destinatarios de un umbral. aviso: tutores + alumno + preceptores del
+     * curso; acta: + directivos; maximo: + admins. Solo usuarios activos.
+     */
+    private static function destinatariosUmbral(PDO $db, int $alumnoId, string $nivel, int $ciclo): array {
+        $lista = [];
+        $agregar = function (array $filas) use (&$lista) {
+            foreach ($filas as $f) $lista[(int) $f['id']] = $f;
+        };
+
+        $stmt = $db->prepare("SELECT u.id, u.rol, u.nombre, u.apellido, u.email FROM vinculaciones v
+                              JOIN usuarios u ON u.id = v.padre_tutor_id
+                              WHERE v.alumno_id = ? AND v.estado = 'aprobado' AND u.estado = 'activo'");
+        $stmt->execute([$alumnoId]);
+        $agregar($stmt->fetchAll(PDO::FETCH_ASSOC));
+
+        $stmt = $db->prepare("SELECT id, rol, nombre, apellido, email FROM usuarios WHERE id = ? AND estado = 'activo'");
+        $stmt->execute([$alumnoId]);
+        $agregar($stmt->fetchAll(PDO::FETCH_ASSOC));
+
+        $stmt = $db->prepare("SELECT DISTINCT u.id, u.rol, u.nombre, u.apellido, u.email
+                              FROM alumno_cursos ac
+                              JOIN preceptor_cursos pc ON pc.curso_id = ac.curso_id AND pc.activo = 1
+                              JOIN usuarios u ON u.id = pc.preceptor_id AND u.estado = 'activo'
+                              WHERE ac.alumno_id = ? AND ac.ciclo_lectivo = ?");
+        $stmt->execute([$alumnoId, $ciclo]);
+        $agregar($stmt->fetchAll(PDO::FETCH_ASSOC));
+
+        if ($nivel === 'acta' || $nivel === 'maximo') {
+            $agregar($db->query("SELECT id, rol, nombre, apellido, email FROM usuarios WHERE rol = 'directivo' AND estado = 'activo'")->fetchAll(PDO::FETCH_ASSOC));
+        }
+        if ($nivel === 'maximo') {
+            $agregar($db->query("SELECT id, rol, nombre, apellido, email FROM usuarios WHERE rol = 'admin' AND estado = 'activo'")->fetchAll(PDO::FETCH_ASSOC));
+        }
+        return array_values($lista);
+    }
+
+    /**
+     * Aviso al tutor por cada llegada tarde (o ausente con presente) de los
+     * últimos días, una vez por detalle.
+     */
+    private static function avisarLlegadasTarde(PDO $db, array $alumno, int $creadoPor): void {
+        $alumnoId = (int) $alumno['id'];
+        $stmt = $db->prepare("SELECT da.id, da.estado, da.hora_llegada, da.minutos_tarde, reg.fecha, m.nombre AS materia
+                              FROM detalles_asistencia da
+                              JOIN registros_asistencia reg ON reg.id = da.registro_id
+                              JOIN materias m ON m.id = reg.materia_id
+                              WHERE da.alumno_id = ? AND da.estado IN ('llegada_tarde', 'ausente_con_presente')
+                                AND reg.estado != 'anulada'
+                                AND reg.fecha >= DATE_SUB(CURDATE(), INTERVAL " . self::DIAS_AVISO_TARDE . " DAY)");
+        $stmt->execute([$alumnoId]);
+        $tardes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!$tardes) return;
+
+        $stmtT = $db->prepare("SELECT u.id, u.rol, u.nombre, u.apellido, u.email FROM vinculaciones v
+                               JOIN usuarios u ON u.id = v.padre_tutor_id
+                               WHERE v.alumno_id = ? AND v.estado = 'aprobado' AND u.estado = 'activo'");
+        $stmtT->execute([$alumnoId]);
+        $tutores = $stmtT->fetchAll(PDO::FETCH_ASSOC);
+        if (!$tutores) return;
+
+        $nombre = trim($alumno['nombre'] . ' ' . $alumno['apellido']);
+        foreach ($tardes as $t) {
+            $fecha = date('d/m/Y', strtotime($t['fecha']));
+            $hora = $t['hora_llegada'] ? ' a las ' . substr($t['hora_llegada'], 0, 5) : '';
+            $min = $t['minutos_tarde'] !== null ? ' (' . (int) $t['minutos_tarde'] . ' min tarde)' : '';
+            if ($t['estado'] === 'ausente_con_presente') {
+                $titulo = "Llegada tarde (más de 15 min): $nombre";
+                $texto = "$nombre llegó$hora$min a {$t['materia']} el $fecha. Superó el margen de 15 minutos: queda como ausente con presente.";
+            } else {
+                $titulo = "Llegada tarde: $nombre";
+                $texto = "$nombre llegó tarde$hora$min a {$t['materia']} el $fecha.";
+            }
+            foreach ($tutores as $tutor) {
+                self::insertar($db, $creadoPor, (int) $tutor['id'], 'padre_tutor', $alumnoId, 'tarde:' . (int) $t['id'], $titulo, $texto, 'normal');
+            }
+        }
+    }
+
+    /**
+     * Inserta la notificación si no existe la misma clave para ese
+     * destinatario. Devuelve true si la insertó.
+     */
+    private static function insertar(PDO $db, int $creadoPor, int $destinoId, string $rolDestino, int $alumnoId, string $clave, string $titulo, string $texto, string $prioridad): bool {
+        $rolDestino = in_array($rolDestino, ['admin', 'directivo', 'preceptor', 'alumno', 'padre_tutor'], true) ? $rolDestino : 'todos';
+        $stmt = $db->prepare("INSERT IGNORE INTO notificaciones
+            (institucion_id, creado_por, titulo, contenido, tipo, prioridad, rol_destino, usuario_destino_id, alumno_id, clave_dedup, activo)
+            VALUES (1, ?, ?, ?, 'alerta', ?, ?, ?, ?, ?, 1)");
+        $stmt->execute([$creadoPor, mb_substr($titulo, 0, 255), $texto, $prioridad, $rolDestino, $destinoId, $alumnoId, $clave]);
+        return $stmt->rowCount() > 0;
+    }
+
+    private static function email(array $dest, string $asunto, string $texto): void {
+        if (empty($dest['email'])) return;
+        try {
+            EmailService::enviar($dest['email'], trim($dest['nombre'] . ' ' . $dest['apellido']), $asunto,
+                '<p>' . htmlspecialchars($texto, ENT_QUOTES, 'UTF-8') . '</p><p>Sistema de Asistencia — EEST N°1</p>');
+        } catch (Throwable $e) {
+            // Best effort.
+        }
     }
 
     private static function obtenerAdminPorDefecto(PDO $db): ?int {
@@ -72,29 +216,7 @@ class NotificacionFaltas {
         return $row ? (int) $row['id'] : null;
     }
 
-    /**
-     * Envía el email a todos los administradores y directivos activos con
-     * email cargado. Es "best effort": si EmailService falla (sin API key
-     * configurada, sin conexión, etc.) no interrumpe nada — la alerta
-     * interna ya quedó guardada de todos modos.
-     */
-    private static function enviarEmailAAdministracion(string $asunto, string $mensaje): void {
-        $db = Database::getConnection();
-        $stmt = $db->query("SELECT nombre, apellido, email FROM usuarios WHERE rol IN ('admin','directivo') AND estado = 'activo'");
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $u) {
-            if (empty($u['email'])) {
-                continue;
-            }
-            EmailService::enviar(
-                $u['email'],
-                $u['apellido'] . ', ' . $u['nombre'],
-                $asunto,
-                '<p>' . htmlspecialchars($mensaje, ENT_QUOTES, 'UTF-8') . '</p>'
-            );
-        }
-    }
-
-    private static function formatearNumero(float $n): string {
-        return $n == floor($n) ? (string) (int) $n : number_format($n, 2);
+    private static function num(float $n): string {
+        return $n == floor($n) ? (string) (int) $n : rtrim(rtrim(number_format($n, 2, '.', ''), '0'), '.');
     }
 }

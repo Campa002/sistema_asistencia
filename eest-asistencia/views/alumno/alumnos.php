@@ -210,7 +210,7 @@ $curso_sidebar = $cursoLabel;
             </div>
             <?php if (empty($portal['notificaciones'])): ?>
               <div style="padding:14px 0;color:#6C757D;font-size:13px;">Sin notificaciones.</div>
-            <?php else: foreach ($portal['notificaciones'] as $n):
+            <?php else: foreach (array_slice($portal['notificaciones'], 0, 5) as $n):
                 $color = ['alerta' => 'rojo', 'aviso' => 'verde', 'recordatorio' => 'amarillo'][$n['tipo']] ?? 'verde';
             ?>
               <div class="notificacion-item">

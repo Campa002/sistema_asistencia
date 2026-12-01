@@ -84,12 +84,8 @@ class AlumnoController {
         $comunicados = Comunicado::getAll(['estado' => 'activo']);
         $avisos = array_values(array_filter($comunicados, fn($c) => in_array($c['rol_destino'], ['todos', 'alumno'], true)));
 
-        $stmtN = $db->prepare("SELECT * FROM notificaciones
-                                WHERE activo = 1 AND tipo != 'comunicado'
-                                  AND (FIND_IN_SET('alumno', rol_destino) > 0 OR FIND_IN_SET('todos', rol_destino) > 0)
-                                ORDER BY created_at DESC LIMIT 5");
-        $stmtN->execute();
-        $notificaciones = $stmtN->fetchAll(PDO::FETCH_ASSOC);
+        require_once __DIR__ . '/../models/Notificacion.php';
+        $notificaciones = Notificacion::visiblesPara($alumnoId, 'alumno', null, 30);
 
         // Compañeros: otros alumnos activos de la institución (nombre + curso, sin datos sensibles)
         $stmtComp = $db->prepare("SELECT u.id, u.nombre, u.apellido, c.anio, c.division, esp.nombre AS especialidad_nombre
