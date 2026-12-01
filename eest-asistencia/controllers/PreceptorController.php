@@ -426,6 +426,24 @@ class PreceptorController {
     }
 
     /**
+     * Turno real de una clase agendada. asignaciones_materias.modulo_horario
+     * guarda el turno ("Mañana", "Tarde", "Vespertino"); si tuviera otro
+     * valor, se deduce de la hora de inicio con los bloques institucionales.
+     * En un curso de doble turno las clases de la tarde tienen que quedar
+     * con turno 'tarde' para que el cálculo por turno sea correcto (N6).
+     */
+    private static function turnoDeAsignacion(array $asignacion): string {
+        $modulo = mb_strtolower(trim((string) ($asignacion['modulo_horario'] ?? '')));
+        if (in_array($modulo, ['mañana', 'tarde', 'vespertino'], true)) {
+            return $modulo;
+        }
+        $hora = substr((string) ($asignacion['hora_inicio'] ?? ''), 0, 5);
+        if ($hora !== '' && $hora < '12:55') return 'mañana';
+        if ($hora !== '' && $hora < '17:35') return 'tarde';
+        return 'vespertino';
+    }
+
+    /**
      * Crea la toma de asistencia del preceptor, o la actualiza si ya hay una
      * abierta para el mismo curso + materia + fecha + módulo. La
      * actualización usa Asistencia::actualizarDetallesPreceptor(), que no
@@ -445,7 +463,11 @@ class PreceptorController {
     ): array {
         $mapaEstados = ['p' => 'presente', 'a' => 'ausente', 't' => 'llegada_tarde', 'ra' => 'retirado_anticipado'];
         $turno = in_array($turno, ['mañana', 'tarde', 'vespertino'], true) ? $turno : 'mañana';
-        $bloqueHorario = ($moduloHorario === '2da Hora') ? 'segunda_hora' : 'primera_hora';
+        // El bloque (1ra/2da hora) sale del horario real de la clase dentro
+        // de su turno. Antes se comparaba modulo_horario con '2da Hora', pero
+        // en asignaciones_materias ese campo guarda el turno ("Mañana",
+        // "Tarde"...), así que todo quedaba como primera_hora (hallazgo N6).
+        $bloqueHorario = Asistencia::inferirBloqueHorario($turno, $horaInicio);
 
         $db = Database::getConnection();
 
@@ -705,7 +727,7 @@ class PreceptorController {
             $materiaId,
             $preceptorId,
             $fecha,
-            $curso['turno'],
+            self::turnoDeAsignacion($asignacion),
             $asignacion['modulo_horario'],
             substr($asignacion['hora_inicio'], 0, 5),
             substr($asignacion['hora_fin'], 0, 5),
