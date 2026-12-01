@@ -57,16 +57,29 @@ class AuthController {
         redirect('index.php?page=login');
     }
 
+    /**
+     * Registro público del alumno (reglas_del_sistema.md §4): nombre,
+     * apellido, email, contraseña y curso (que define año, división, turno y
+     * especialidad). No se pide DNI ni datos del Padre/Tutor (eso se carga
+     * después desde "Asignar Padre/Tutor"). La cuenta queda pendiente hasta
+     * que el Directivo la aprueba.
+     */
     public static function registerAlumno(): void {
-        $nombre          = trim(input('nombre', ''));
-        $email           = strtolower(trim(input('email', '')));
-        $password        = input('password', '');
-        $password_confirm= input('password_confirm', '');
-        $curso_id        = (int)input('curso_id', 0);
-        $nombre_padre    = trim(input('nombre_padre', ''));
+        require_once __DIR__ . '/../models/Matricula.php';
+        $nombre          = trim((string) input('nombre', ''));
+        $apellido        = trim((string) input('apellido', ''));
+        $email           = strtolower(trim((string) input('email', '')));
+        $password        = (string) input('password', '');
+        $password_confirm= (string) input('password_confirm', '');
+        $curso_id        = (int) input('curso_id', 0);
 
-        if (!$nombre || !$email || !$password || !$curso_id) {
+        if ($nombre === '' || $apellido === '' || $email === '' || $password === '' || !$curso_id) {
             $_SESSION['error'] = 'Completá todos los campos obligatorios.';
+            redirect('index.php?page=register_alumno');
+        }
+
+        if (mb_strlen($nombre) > 100 || mb_strlen($apellido) > 100) {
+            $_SESSION['error'] = 'El nombre y el apellido pueden tener hasta 100 caracteres.';
             redirect('index.php?page=register_alumno');
         }
 
@@ -75,8 +88,8 @@ class AuthController {
             redirect('index.php?page=register_alumno');
         }
 
-        if (strlen($password) < 6) {
-            $_SESSION['error'] = 'La contraseña debe tener al menos 6 caracteres.';
+        if (strlen($password) < 8) {
+            $_SESSION['error'] = 'La contraseña debe tener al menos 8 caracteres.';
             redirect('index.php?page=register_alumno');
         }
 
@@ -86,6 +99,11 @@ class AuthController {
         }
 
         $db = Database::getConnection();
+
+        if (!Matricula::cursoActivo($curso_id, $db)) {
+            $_SESSION['error'] = 'Elegí un curso válido de la lista.';
+            redirect('index.php?page=register_alumno');
+        }
 
         // Verificar email único
         $check = $db->prepare("SELECT id FROM usuarios WHERE email = ? LIMIT 1");
@@ -99,13 +117,14 @@ class AuthController {
             $db->beginTransaction();
 
             $hash = password_hash($password, PASSWORD_DEFAULT);
-            $db->prepare("INSERT INTO usuarios (nombre, apellido, email, password_hash, rol, estado, primer_acceso) VALUES (?, '', ?, ?, 'alumno', 'pendiente', 0)")
-               ->execute([$nombre, $email, $hash]);
+            $db->prepare("INSERT INTO usuarios (nombre, apellido, email, password_hash, rol, estado, primer_acceso) VALUES (?, ?, ?, ?, 'alumno', 'pendiente', 0)")
+               ->execute([$nombre, $apellido, $email, $hash]);
             $uid = (int)$db->lastInsertId();
 
-            // Solicitud de acceso
+            // Solicitud de acceso: el curso elegido queda en datos_extra y se
+            // usa para matricular al aprobar (el Directivo puede corregirlo).
             $db->prepare("INSERT INTO solicitudes_acceso (usuario_id, tipo, estado, datos_extra) VALUES (?, 'alumno', 'pendiente', ?)")
-               ->execute([$uid, json_encode(['curso_id' => $curso_id, 'nombre_padre' => $nombre_padre])]);
+               ->execute([$uid, json_encode(['curso_id' => $curso_id])]);
 
             $db->commit();
 

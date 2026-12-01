@@ -1,15 +1,9 @@
 <?php
-require_once __DIR__ . '/../../config/database.php';
-$db = Database::getConnection();
-
-$stmt = $db->query("
-    SELECT c.id, c.anio, c.division, c.turno, e.nombre as especialidad
-    FROM cursos c
-    JOIN especialidades e ON c.especialidad_id = e.id
-    WHERE c.estado = 'activo'
-    ORDER BY c.anio, c.division
-");
-$cursos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+require_once __DIR__ . '/../../models/Matricula.php';
+// Cursos activos con año, división, especialidad y turno(s) reales: el
+// alumno elige uno solo y con eso quedan definidos curso, división, turno y
+// especialidad (reglas_del_sistema.md §4).
+$cursos = Matricula::cursosActivos();
 $css_path = url('assets/css/styles.css');
 ?>
 <!DOCTYPE html>
@@ -41,7 +35,7 @@ $css_path = url('assets/css/styles.css');
         <div class="auth-card auth-card-full">
             <div style="text-align:center; margin-bottom:28px;">
                 <div class="auth-logo-register">
-                    <img id="nav-dashboard" class="d" src="../public/assets/img/logo.webp" alt="">
+                    <img class="d" src="<?= url('assets/img/logo.webp') ?>" alt="">
                 </div>
                 <div class="auth-title">Registro de Usuario</div>
                 <div class="auth-subtitle">Complete sus datos para acceder al sistema institucional.</div>
@@ -62,13 +56,24 @@ $css_path = url('assets/css/styles.css');
                 <input type="hidden" name="action" value="register_alumno">
 
                 <div class="form-group">
-                    <label for="nombre">Nombre Completo</label>
+                    <label for="nombre">Nombre</label>
                     <div class="input-wrapper">
                         <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                             <circle cx="12" cy="7" r="4"/>
                         </svg>
-                        <input type="text" id="nombre" name="nombre" placeholder="Ej. Juan Pérez" required>
+                        <input type="text" id="nombre" name="nombre" placeholder="Ej. Juan" maxlength="100" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="apellido">Apellido</label>
+                    <div class="input-wrapper">
+                        <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        <input type="text" id="apellido" name="apellido" placeholder="Ej. Pérez" maxlength="100" required>
                     </div>
                 </div>
 
@@ -84,28 +89,15 @@ $css_path = url('assets/css/styles.css');
                 </div>
 
                 <div class="form-group">
-                    <label for="nombre_padre">Nombre Completo Padre/Tutor</label>
-                    <div class="input-wrapper">
-                        <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                        </svg>
-                        <input type="text" id="nombre_padre" name="nombre_padre" placeholder="Ej. Juan Pérez">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="curso_id">Curso y División</label>
+                    <label for="curso_id">Curso (año, división, especialidad y turno)</label>
                     <div class="input-wrapper">
                         <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
                             <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
                         </svg>
                         <select id="curso_id" name="curso_id" required>
-                            <option value="">Curso</option>
+                            <option value="">Elegí tu curso</option>
                             <?php foreach ($cursos as $curso): ?>
-                                <option value="<?= $curso['id'] ?>">
-                                    <?= "{$curso['anio']}° {$curso['division']}ª - {$curso['especialidad']} ({$curso['turno']})" ?>
-                                </option>
+                                <option value="<?= (int) $curso['id'] ?>"><?= e($curso['etiqueta']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -118,7 +110,7 @@ $css_path = url('assets/css/styles.css');
                             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                             <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                         </svg>
-                        <input type="password" id="password" name="password" placeholder="••••••••" required minlength="6">
+                        <input type="password" id="password" name="password" placeholder="Mínimo 8 caracteres" required minlength="8" autocomplete="new-password">
                     </div>
                 </div>
 
@@ -129,7 +121,7 @@ $css_path = url('assets/css/styles.css');
                             <path d="M9 11l3 3L22 4"/>
                             <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
                         </svg>
-                        <input type="password" id="password_confirm" name="password_confirm" placeholder="••••••••" required minlength="6">
+                        <input type="password" id="password_confirm" name="password_confirm" placeholder="••••••••" required minlength="8" autocomplete="new-password">
                     </div>
                 </div>
 
