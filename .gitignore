@@ -21,8 +21,8 @@ eest-asistencia/backups/*
 *.swp
 *~
 
-# Configuración personal de Claude Code (no se comparte)
-.claude/settings.local.json
+# Configuración local del editor
+.claude/
 
 # Editor / sistema operativo
 .vscode/
