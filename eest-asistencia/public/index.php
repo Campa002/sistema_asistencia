@@ -302,6 +302,8 @@ if (is_post()) {
             break;
         case 'editar_asistencia':
         case 'anular_asistencia':
+        case 'aprobar_justificacion':
+        case 'rechazar_justificacion':
             AdminAsistenciasController::handlePost();
             break;
         case 'enviar_mensaje':

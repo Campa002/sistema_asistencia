@@ -386,6 +386,7 @@ $usuario = $portal['usuario'];
       <div class="card" style="margin-bottom:18px;">
         <div class="section-title">Ausencias sin justificar</div>
         <div id="ausencias-justificables-list"></div>
+        <div style="margin-top:10px;font-size:12px;color:#6C757D;">Se pueden justificar las ausencias del mes actual y del anterior mientras el mes no esté cerrado. Para meses cerrados, comunicate con la escuela.</div>
       </div>
 
       <div class="card">

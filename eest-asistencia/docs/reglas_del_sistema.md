@@ -338,6 +338,8 @@ El sistema debe permitir registrar retiros anticipados. Datos obligatorios:
 ## 14. Justificaciones
 El Padre/Tutor puede enviar justificaciones. El Preceptor aprueba/rechaza. El justificado suma falta pero queda marcado.
 
+Solo se pueden justificar ausencias de un mes que el Preceptor todavía puede editar (mes actual o anterior, sin cierre mensual). Las de meses cerrados no se le ofrecen al Padre/Tutor y el sistema las rechaza. Las justificaciones que quedaron pendientes cuando el mes se cerró las ve y resuelve el Admin (Asistencias → "Justificaciones pendientes de meses cerrados"); al aprobarlas, la corrección queda en la auditoría.
+
 ## 15. Reemplazos de preceptores
 Los reemplazos los asigna el Directivo. Registra quién cubrió a quién.
 

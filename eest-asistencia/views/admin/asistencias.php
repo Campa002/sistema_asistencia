@@ -20,6 +20,7 @@ $detallesSeleccionados = $data['detallesSeleccionados'];
 $auditoriaSeleccionada = $data['auditoriaSeleccionada'];
 $pagination = $data['pagination'] ?? [];
 $editDataMap = $data['editDataMap'];
+$justificacionesMesCerrado = $data['justificacionesMesCerrado'] ?? [];
 // Get all registros for stats (not just paginated)
 $allRegistrosResult = Asistencia::getAll($filters, 1, 'all');
 $allRegistros = $allRegistrosResult['registros'];
@@ -125,6 +126,54 @@ $estados_alumnos = ['presente', 'ausente', 'llegada_tarde', 'ausente_con_present
                 </div>
             </div>
             
+            <?php if (has_flash('success')): ?>
+                <div class="alert alert-success" style="padding: 16px; border-radius: 8px; background: #d4edda; color: #155724; margin-top: 24px;"><?= e(flash('success')) ?></div>
+            <?php endif; ?>
+            <?php if (has_flash('error')): ?>
+                <div class="alert alert-danger" style="padding: 16px; border-radius: 8px; background: #f8d7da; color: #721c24; margin-top: 24px;"><?= e(flash('error')) ?></div>
+            <?php endif; ?>
+            <?php if (has_flash('errors')): ?>
+                <div class="alert alert-danger" style="padding: 16px; border-radius: 8px; background: #f8d7da; color: #721c24; margin-top: 24px;">
+                    <?php foreach ((array) flash('errors') as $error): ?><div><?= e($error) ?></div><?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!empty($justificacionesMesCerrado)): ?>
+            <div class="data-table-container" id="justificaciones-mes-cerrado" style="margin-top: 32px;">
+                <div class="table-header">
+                    <div>
+                        <h3 style="margin: 0; color: #071D3A;">Justificaciones pendientes de meses cerrados (<?= count($justificacionesMesCerrado) ?>)</h3>
+                        <p style="margin: 6px 0 0; color: #6C757D; font-size: 13px;">El Preceptor ya no puede resolverlas porque el mes de la ausencia está cerrado. Al aprobar, la ausencia pasa a "justificado" y el registro queda como modificado en la auditoría.</p>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Fecha</th><th>Alumno</th><th>Curso / Materia</th><th>Motivo</th><th>Enviada por</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($justificacionesMesCerrado as $j): ?>
+                        <tr>
+                            <td><?= e(date('d/m/Y', strtotime($j['fecha']))) ?></td>
+                            <td><?= e($j['alumno_apellido'] . ', ' . $j['alumno_nombre']) ?></td>
+                            <td><?= e($j['anio'] . '° ' . $j['division'] . '° – ' . $j['materia_nombre']) ?></td>
+                            <td><?= e(['medica' => 'Médica', 'personal' => 'Personal', 'academica' => 'Académica', 'otro' => 'Otro'][$j['tipo']] ?? (string) $j['tipo']) ?>: <?= e($j['motivo']) ?></td>
+                            <td><?= e($j['enviado_apellido'] . ', ' . $j['enviado_nombre']) ?> (<?= e(get_role_name($j['enviado_rol'])) ?>)<br><small><?= e(date('d/m/Y H:i', strtotime($j['created_at']))) ?></small></td>
+                            <td style="white-space: nowrap;">
+                                <a href="index.php?page=admin/asistencias&registro_id=<?= (int) $j['registro_id'] ?>" class="btn-outline" style="padding: 6px 12px; margin-right: 6px;">Ver registro</a>
+                                <form method="POST" action="index.php?page=admin/asistencias" style="display: inline;">
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                    <input type="hidden" name="justificacion_id" value="<?= (int) $j['id'] ?>">
+                                    <button type="submit" name="action" value="aprobar_justificacion" class="btn btn-primary" style="padding: 6px 12px;" onclick="return confirm('¿Aprobar la justificación y marcar la ausencia como justificada?');">Aprobar</button>
+                                    <button type="submit" name="action" value="rechazar_justificacion" class="btn-outline" style="padding: 6px 12px; color: #DC3545;" onclick="return confirm('¿Rechazar la justificación?');">Rechazar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php endif; ?>
+
             <div class="data-table-container" style="margin-top: 32px;">
                 <form method="GET" action="index.php" style="display: contents;">
                     <input type="hidden" name="page" value="admin/asistencias">

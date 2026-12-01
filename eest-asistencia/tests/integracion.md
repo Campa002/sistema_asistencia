@@ -53,6 +53,11 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 ## 6. Justificaciones
 - [ ] Tutor justifica una ausencia → preceptor la aprueba → el registro
   queda "justificado" y la falta sigue sumando.
+- [ ] Ausencia de un mes cerrado: no aparece en "Ausencias sin justificar" del
+  tutor y, si se fuerza el envío, el sistema responde que el mes está cerrado.
+- [ ] Justificación pendiente de un mes que se cerró: aparece en Admin →
+  Asistencias; al aprobarla, la ausencia queda "justificado" y el registro
+  "modificada" con su auditoría.
 
 ## 7. Alertas 10 / 20 / 28
 - [ ] Cargar ausencias hasta superar 10, 20 y 28 faltas (o bajar los

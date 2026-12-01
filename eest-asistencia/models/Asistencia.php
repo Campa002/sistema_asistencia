@@ -822,6 +822,30 @@ class Asistencia {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Justificaciones pendientes de ausencias cuyo mes ya no puede editar el
+     * Preceptor (mes cerrado o anterior al mes pasado). El Preceptor y el
+     * Padre/Tutor ya no pueden resolverlas; quedan a la vista del Admin.
+     */
+    public static function justificacionesPendientesMesCerrado(int $limite = 100): array {
+        $db = Database::getConnection();
+        $stmt = $db->query("SELECT j.id, j.tipo, j.motivo, j.created_at, da.alumno_id, reg.id AS registro_id, reg.fecha,
+                                   c.anio, c.division, m.nombre AS materia_nombre,
+                                   u.nombre AS alumno_nombre, u.apellido AS alumno_apellido,
+                                   ev.nombre AS enviado_nombre, ev.apellido AS enviado_apellido, ev.rol AS enviado_rol
+                            FROM justificaciones j
+                            JOIN detalles_asistencia da ON da.id = j.detalle_id
+                            JOIN registros_asistencia reg ON reg.id = da.registro_id
+                            JOIN cursos c ON c.id = reg.curso_id
+                            JOIN materias m ON m.id = reg.materia_id
+                            JOIN usuarios u ON u.id = da.alumno_id
+                            JOIN usuarios ev ON ev.id = j.enviado_por
+                            WHERE j.estado = 'pendiente' AND reg.estado != 'anulada'
+                            ORDER BY reg.fecha DESC, j.id DESC");
+        $lista = array_values(array_filter($stmt->fetchAll(PDO::FETCH_ASSOC), fn($j) => !self::editablePorPreceptor($j['fecha'])));
+        return array_slice($lista, 0, $limite);
+    }
+
     public static function getAuditoriaByRegistroId($registroId) {
         $db = Database::getConnection();
         $sql = "SELECT aa.*, u.nombre as admin_nombre, u.apellido as admin_apellido,
