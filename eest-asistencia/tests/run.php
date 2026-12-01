@@ -1,0 +1,164 @@
+<?php
+/**
+ * Tests de las reglas de asistencia (sin base de datos).
+ *
+ * Uso:   php tests/run.php
+ * En XAMPP (Windows):   C:\xampp\php\php.exe tests\run.php
+ *
+ * Prueba la lógica pura de models/CalculadoraFaltas.php, que es la que usa
+ * Asistencia::calcularResumenDiario() para calcular las faltas, la regla de
+ * 15 minutos, el cierre mensual y los umbrales de alertas.
+ * Sale con código 0 si todo pasa y 1 si algo falla.
+ */
+
+require_once __DIR__ . '/../models/CalculadoraFaltas.php';
+
+$pasados = 0;
+$fallados = [];
+
+function check(string $nombre, $esperado, $obtenido): void {
+    global $pasados, $fallados;
+    $ok = is_float($esperado) || is_float($obtenido)
+        ? abs((float) $esperado - (float) $obtenido) < 1e-9
+        : $esperado === $obtenido;
+    if ($ok) {
+        $pasados++;
+        echo "  ✔ $nombre\n";
+    } else {
+        $fallados[] = $nombre;
+        echo "  ✘ $nombre — esperado " . var_export($esperado, true) . ", obtenido " . var_export($obtenido, true) . "\n";
+    }
+}
+
+/** Atajo: falta de un turno con un estado por bloque. */
+function turno(?string $primera, ?string $segunda = null, bool $doble = false): array {
+    $b = [];
+    if ($primera !== null) $b['primera_hora'] = [$primera];
+    if ($segunda !== null) $b['segunda_hora'] = [$segunda];
+    return CalculadoraFaltas::calcularTurno($b, $doble);
+}
+
+function f(?string $primera, ?string $segunda = null, bool $doble = false): float {
+    return turno($primera, $segunda, $doble)['faltas'];
+}
+
+/** Falta del día en un curso de doble turno: [mañana], [tarde]. */
+function dia(array $manana, array $tarde): float {
+    return CalculadoraFaltas::calcularDia(['mañana' => $manana, 'tarde' => $tarde], true)['total'];
+}
+
+echo "\nTurno único\n";
+check('presente = 0', 0.0, f('presente'));
+check('llegada tarde = 0,25', 0.25, f('llegada_tarde'));
+check('retirado anticipado = 0,5', 0.5, f('retirado_anticipado'));
+check('ausente con presente = 1', 1.0, f('ausente_con_presente'));
+check('ausente = 1', 1.0, f('ausente'));
+check('justificado = 1', 1.0, f('justificado'));
+check('justificado marca tiene_justificacion', true, turno('justificado')['justificado']);
+check('ausente no marca tiene_justificacion', false, turno('ausente')['justificado']);
+check('sin datos = 0', 0.0, CalculadoraFaltas::calcularTurno([], false)['faltas']);
+check('presente en ambas horas = 0', 0.0, f('presente', 'presente'));
+
+echo "\nDoble turno\n";
+$P = ['primera_hora' => ['presente'], 'segunda_hora' => ['presente']];
+$A = ['primera_hora' => ['ausente'], 'segunda_hora' => ['ausente']];
+check('presente en ambos turnos = 0', 0.0, dia($P, $P));
+check('llegada tarde en un turno = 0,25', 0.25, dia(['primera_hora' => ['llegada_tarde'], 'segunda_hora' => ['presente']], $P));
+check('retiro anticipado en un turno = 0,5', 0.5, dia($P, ['primera_hora' => ['presente'], 'segunda_hora' => ['retirado_anticipado']]));
+check('ausente en un turno = 0,5', 0.5, dia($A, $P));
+check('ausente en ambos turnos = 1', 1.0, dia($A, $A));
+check('retiro en el primero + ausente en el segundo = 1', 1.0, dia(['primera_hora' => ['retirado_anticipado']], $A));
+check('justificado en un turno suma como ausencia (0,5)', 0.5, dia(['primera_hora' => ['justificado'], 'segunda_hora' => ['justificado']], $P));
+check('turno sin datos ese día no suma', 0.5, dia($A, []));
+
+echo "\nCasos especiales dentro de un turno\n";
+check('1ra ausente + 2da presente = 1 (turno único)', 1.0, f('ausente', 'presente'));
+check('1ra presente + 2da ausente = 0,5 (turno único)', 0.5, f('presente', 'ausente'));
+check('1ra presente + 2da ausente = 0,5 (doble turno, tope 0,5)', 0.5, f('presente', 'ausente', true));
+check('dos llegadas tarde en el mismo turno = 0,25 (decisión 4)', 0.25, f('llegada_tarde', 'llegada_tarde'));
+check('dos materias tarde en el mismo bloque = 0,25', 0.25, CalculadoraFaltas::calcularTurno(['primera_hora' => ['llegada_tarde', 'llegada_tarde']], false)['faltas']);
+check('tarde + retiro en el mismo turno = 0,75', 0.75, f('llegada_tarde', 'retirado_anticipado'));
+
+echo "\nTope: nunca más de 1 falta por día\n";
+$estados = array_keys(CalculadoraFaltas::PESOS);
+$combinaciones = 0;
+$maxTurnoUnico = 0.0;
+$maxDobleTurno = 0.0;
+$fueraDeRango = 0;
+foreach ($estados as $a) {
+    foreach ($estados as $b) {
+        $u = f($a, $b);
+        $maxTurnoUnico = max($maxTurnoUnico, $u);
+        foreach ($estados as $c) {
+            foreach ($estados as $d) {
+                $combinaciones++;
+                $t = dia(['primera_hora' => [$a], 'segunda_hora' => [$b]], ['primera_hora' => [$c], 'segunda_hora' => [$d]]);
+                $maxDobleTurno = max($maxDobleTurno, $t);
+                if ($t < 0 || $t > 1.0) $fueraDeRango++;
+            }
+        }
+        if ($u < 0 || $u > 1.0) $fueraDeRango++;
+    }
+}
+check("ninguna de las $combinaciones combinaciones supera 1", 0, $fueraDeRango);
+check('máximo turno único = 1', 1.0, $maxTurnoUnico);
+check('máximo doble turno = 1', 1.0, $maxDobleTurno);
+check('calcularDia topea en 1 aunque haya tres turnos con datos', 1.0,
+    CalculadoraFaltas::calcularDia(['mañana' => $A, 'tarde' => $A, 'vespertino' => $A], true)['total']);
+
+echo "\nRegla de 15 minutos\n";
+check('minutosTarde 07:35 → 07:50 = 15', 15, CalculadoraFaltas::minutosTarde('07:35', '07:50'));
+check('minutosTarde nunca negativo', 0, CalculadoraFaltas::minutosTarde('07:35', '07:30'));
+check('acepta HH:MM:SS', 16, CalculadoraFaltas::minutosTarde('07:35:00', '07:51:00'));
+check('hora inválida → null', null, CalculadoraFaltas::aMinutos('25:99'));
+foreach ([0 => 'llegada_tarde', 15 => 'llegada_tarde', 16 => 'ausente_con_presente', 60 => 'ausente_con_presente'] as $min => $esperado) {
+    check("$min min → $esperado", $esperado, CalculadoraFaltas::estadoPorLlegada($min, true));
+}
+foreach ([0 => 0.25, 15 => 0.25, 16 => 1.0, 60 => 1.0] as $min => $esperado) {
+    $estado = CalculadoraFaltas::estadoPorLlegada($min, true);
+    check("turno único, $min min → " . str_replace('.', ',', (string) $esperado), $esperado, f($estado));
+}
+foreach ([0 => 0.25, 15 => 0.25, 16 => 0.5, 60 => 0.5] as $min => $esperado) {
+    $estado = CalculadoraFaltas::estadoPorLlegada($min, true);
+    check("doble turno, $min min → " . str_replace('.', ',', (string) $esperado) . ' en ese turno', $esperado, dia(['primera_hora' => [$estado]], $P));
+}
+check('regla desactivada: 60 min sigue siendo llegada tarde', 'llegada_tarde', CalculadoraFaltas::estadoPorLlegada(60, false));
+
+echo "\nCierre mensual\n";
+// Hoy: diciembre 2026.
+check('preceptor: mes actual abierto → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 12, 2026, 12, false));
+check('preceptor: mes anterior sin cerrar → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 11, 2026, 12, false));
+check('preceptor: mes anterior cerrado → no editable', false, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 11, 2026, 12, true));
+check('preceptor: mes actual cerrado → no editable', false, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 12, 2026, 12, true));
+check('preceptor: dos meses atrás sin cerrar → no editable', false, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 10, 2026, 12, false));
+check('preceptor: diciembre visto desde enero → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 12, 2027, 1, false));
+check('preceptor: mes futuro → no editable', false, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2027, 1, 2026, 12, false));
+check('admin: mes cerrado → editable', true, CalculadoraFaltas::puedeEditarRegistro('admin', 2026, 5, 2026, 12, true));
+check('directivo: nunca edita', false, CalculadoraFaltas::puedeEditarRegistro('directivo', 2026, 12, 2026, 12, false));
+
+echo "\nAlertas 10 / 20 / 28\n";
+$umbrales = [10, 20, 28];
+$avisados = [];
+$disparos = [];
+foreach ([3, 9.75, 10, 10.5, 15, 19.75, 20.25, 27, 28, 29, 35] as $faltas) {
+    foreach (CalculadoraFaltas::umbralesPendientes((float) $faltas, $umbrales, $avisados) as $u) {
+        $disparos[] = $u;
+        $avisados[] = $u;
+    }
+}
+check('cada umbral se dispara una sola vez, en orden', [10.0, 20.0, 28.0], $disparos);
+check('salto de 9 a 21 dispara 10 y 20 juntos', [10.0, 20.0], CalculadoraFaltas::umbralesPendientes(21, $umbrales, []));
+check('con 20 ya avisado, 25 no dispara nada', [], CalculadoraFaltas::umbralesPendientes(25, $umbrales, [10, 20]));
+check('9,75 faltas no dispara', [], CalculadoraFaltas::umbralesPendientes(9.75, $umbrales, []));
+check('umbral 0 (desactivado) se ignora', [10.0], CalculadoraFaltas::umbralesPendientes(12, [0, 10], []));
+
+$total = $pasados + count($fallados);
+echo "\n" . str_repeat('─', 50) . "\n";
+echo "Resultado: $pasados/$total tests pasados";
+if ($fallados) {
+    echo ", " . count($fallados) . " fallados:\n";
+    foreach ($fallados as $n) echo "  - $n\n";
+    exit(1);
+}
+echo ". Todo OK.\n";
+exit(0);
