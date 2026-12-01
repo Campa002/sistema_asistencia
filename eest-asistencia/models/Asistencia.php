@@ -738,6 +738,11 @@ class Asistencia {
 
     private static function guardarResumenDiario($alumnoId, $cursoId, $fecha, $turno, $faltas, $tieneJustificacion, $detalleCalculo) {
         $db = Database::getConnection();
+        // PDO sin emulación manda el bool false como '' y MySQL/MariaDB en
+        // modo estricto (el default en servidores Linux) rechaza '' en una
+        // columna tinyint: se normaliza a 0/1 y la falta a número.
+        $tieneJustificacion = $tieneJustificacion ? 1 : 0;
+        $faltas = round((float) $faltas, 2);
         $stmt = $db->prepare("SELECT id FROM resumen_asistencia_diaria WHERE alumno_id = ? AND curso_id = ? AND fecha = ? AND turno = ? LIMIT 1");
         $stmt->execute([$alumnoId, $cursoId, $fecha, $turno]);
         $existe = $stmt->fetch();
