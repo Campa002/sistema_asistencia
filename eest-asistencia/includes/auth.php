@@ -30,8 +30,29 @@ function has_any_role(array $roles): bool {
     return isset($_SESSION['rol']) && in_array($_SESSION['rol'], $roles, true);
 }
 
+/**
+ * true si la petición es de un endpoint AJAX (page termina en _ajax o el
+ * navegador la marcó con X-Requested-With). Para esas peticiones los
+ * errores de sesión/permisos se responden en JSON con 401/403 en lugar de
+ * redirigir a una página HTML.
+ */
+function es_peticion_ajax(): bool {
+    $page = (string) ($GLOBALS['page'] ?? ($_GET['page'] ?? ''));
+    return str_ends_with($page, '_ajax') || !empty($_SERVER['HTTP_X_REQUESTED_WITH']);
+}
+
+function responder_json_y_salir(int $codigo, string $error): void {
+    http_response_code($codigo);
+    header('Content-Type: application/json');
+    echo json_encode(['ok' => false, 'error' => $error]);
+    exit;
+}
+
 function require_auth(): void {
     if (!is_logged_in()) {
+        if (es_peticion_ajax()) {
+            responder_json_y_salir(401, 'Tu sesión venció. Volvé a iniciar sesión.');
+        }
         redirect('index.php?page=login');
     }
 }
@@ -39,6 +60,9 @@ function require_auth(): void {
 function require_role(string $role): void {
     require_auth();
     if (!has_role($role)) {
+        if (es_peticion_ajax()) {
+            responder_json_y_salir(403, 'No tenés permiso para esta acción.');
+        }
         redirect('index.php?page=unauthorized');
     }
 }
@@ -46,6 +70,9 @@ function require_role(string $role): void {
 function require_any_role(array $roles): void {
     require_auth();
     if (!has_any_role($roles)) {
+        if (es_peticion_ajax()) {
+            responder_json_y_salir(403, 'No tenés permiso para esta acción.');
+        }
         redirect('index.php?page=unauthorized');
     }
 }

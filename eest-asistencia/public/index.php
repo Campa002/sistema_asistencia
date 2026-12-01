@@ -475,14 +475,32 @@ if (in_array($page, $public_routes)) {
             break;
     }
 } else {
-    $parts = explode('/', $page);
+    // Denegación por defecto (H18): solo se cargan vistas de las carpetas
+    // de rol, con sesión iniciada y el rol que coincide con la carpeta,
+    // aunque la ruta no figure en $protected_routes. Los nombres se validan
+    // (sin "..", barras invertidas ni rutas de más de dos partes) y las
+    // vistas parciales (las que empiezan con "_") no se pueden pedir por URL.
+    $roles_con_vistas = ['admin', 'directivo', 'preceptor', 'alumno', 'padre_tutor'];
+    $parts = explode('/', (string) $page);
     $role  = $parts[0] ?? '';
     $view  = $parts[1] ?? 'dashboard';
 
-    $view_path = __DIR__ . "/../views/{$role}/{$view}.php";
-    if (file_exists($view_path)) {
-        require $view_path;
-        $view_found = true;
+    $ruta_valida = count($parts) <= 2
+        && in_array($role, $roles_con_vistas, true)
+        && preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $view) === 1;
+
+    if ($ruta_valida) {
+        if (!is_logged_in()) {
+            redirect('index.php?page=login');
+        }
+        if (!has_role($role)) {
+            redirect('index.php?page=unauthorized');
+        }
+        $view_path = __DIR__ . "/../views/{$role}/{$view}.php";
+        if (is_file($view_path)) {
+            require $view_path;
+            $view_found = true;
+        }
     }
 }
 
