@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=2">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -676,9 +676,10 @@ $turno = $portal['turnoResumen'];
       'justificaciones' => $justificacionesJs,
       'retiros' => $retirosJs,
       'csrfToken' => csrf_token(),
+      'regla15' => ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1',
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/preceptor.js?v=4"></script>
+<script src="../public/assets/js/preceptor.js?v=5"></script>
 
 </div>

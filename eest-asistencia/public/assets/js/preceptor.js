@@ -131,6 +131,63 @@ let tomarOpcionElegida = null;
 
 const PER_PAGE = 10;
 
+// Escapa texto antes de meterlo en innerHTML (los nombres los cargan los
+// propios usuarios al registrarse).
+function escHTML(valor) {
+  return String(valor == null ? '' : valor)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// ─── REGLA DE 15 MINUTOS ───
+// Misma regla que CalculadoraFaltas::estadoPorLlegada() en el servidor
+// (que es la que decide): hasta 15 min → llegada tarde; más → ausente con
+// presente. Acá solo se usa para avisar en pantalla antes de guardar.
+const REGLA_15_ACTIVA = SD.regla15 !== false;
+
+function horaActualArgentina() {
+  return new Date().toLocaleTimeString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+function minutosEntre(horaInicio, horaLlegada) {
+  if (!horaInicio || !horaLlegada) return null;
+  const a = horaInicio.split(':').map(Number);
+  const b = horaLlegada.split(':').map(Number);
+  if (a.length < 2 || b.length < 2 || a.some(isNaN) || b.some(isNaN)) return null;
+  return Math.max(0, (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]));
+}
+
+function textoRegla15(horaInicio, horaLlegada) {
+  const min = minutosEntre(horaInicio, horaLlegada);
+  if (min === null) return '';
+  if (REGLA_15_ACTIVA && min > 15) return min + ' min → ausente con presente';
+  return min + ' min → llegada tarde';
+}
+
+// Botones de estado de un alumno (toma y edición). 'j' (justificado) no
+// se puede elegir a mano: solo se muestra.
+function botonesEstado(estadoActual, onclickFn, index) {
+  const opciones = [
+    ['p', 'P', 'Presente'], ['a', 'A', 'Ausente'], ['t', 'T', 'Llegada tarde (≤ 15 min)'],
+    ['ap', 'AP', 'Ausente con presente (> 15 min)'], ['ra', 'RA', 'Retirado anticipado']
+  ];
+  let html = opciones.map(function (o) {
+    return '<button type="button" class="attend-btn ' + (estadoActual === o[0] ? 'active-' + o[0] : '') + '" title="' + o[2] + '" onclick="' + onclickFn + '(' + index + ', \'' + o[0] + '\')">' + o[1] + '</button>';
+  }).join('');
+  if (estadoActual === 'j') {
+    html += '<span class="attend-tag-j" title="Justificado: se cambia solo desde Justificaciones">J</span>';
+  }
+  return html;
+}
+
+function campoHoraLlegada(estado, hora, onchangeFn, index, horaInicio) {
+  if (estado !== 't' && estado !== 'ap') return '';
+  return '<div class="attend-llegada">' +
+    '<label>Llegó a las <input type="time" value="' + escHTML(hora || '') + '" onchange="' + onchangeFn + '(' + index + ', this.value)"></label>' +
+    '<span class="attend-llegada-info">' + escHTML(textoRegla15(horaInicio, hora)) + '</span>' +
+    '</div>';
+}
+
 let attendData = [];
 let filteredAlumnos = [...studentsData];
 let filteredHistorial = [...histData];
@@ -523,67 +580,18 @@ function renderAttendTable() {
     return;
   }
 
+  const horaInicioClase = tomarOpcionElegida ? tomarOpcionElegida.horaInicio : '';
   tbody.innerHTML = attendData
     .map(function (student, index) {
       return `
         <tr>
           <td>
-            <div class="student-name">
-              ${student.last},
-              ${student.first}
-            </div>
-
-            <div class="student-dni">
-              DNI: ${student.dni || '—'}
-            </div>
+            <div class="student-name">${escHTML(student.last)}, ${escHTML(student.first)}</div>
+            <div class="student-dni">DNI: ${escHTML(student.dni || '—')}</div>
           </td>
-
           <td>
-            <div class="attend-btns">
-              <button
-                class="attend-btn ${
-                  student.estado === 'p'
-                    ? 'active-p'
-                    : ''
-                }"
-                onclick="setEstado(${index}, 'p')"
-              >
-                P
-              </button>
-
-              <button
-                class="attend-btn ${
-                  student.estado === 'a'
-                    ? 'active-a'
-                    : ''
-                }"
-                onclick="setEstado(${index}, 'a')"
-              >
-                A
-              </button>
-
-              <button
-                class="attend-btn ${
-                  student.estado === 't'
-                    ? 'active-t'
-                    : ''
-                }"
-                onclick="setEstado(${index}, 't')"
-              >
-                T
-              </button>
-
-              <button
-                class="attend-btn ${
-                  student.estado === 'ra'
-                    ? 'active-ra'
-                    : ''
-                }"
-                onclick="setEstado(${index}, 'ra')"
-              >
-                RA
-              </button>
-            </div>
+            <div class="attend-btns">${botonesEstado(student.estado, 'setEstado', index)}</div>
+            ${campoHoraLlegada(student.estado, student.horaLlegada, 'setHoraLlegada', index, horaInicioClase)}
           </td>
         </tr>
       `;
@@ -599,6 +607,17 @@ function setEstado(index, estado) {
       ? null
       : estado;
 
+  // Al marcar llegada tarde se propone la hora actual (la toma se hace en
+  // el momento); el preceptor la puede corregir.
+  if ((attendData[index].estado === 't' || attendData[index].estado === 'ap') && !attendData[index].horaLlegada) {
+    attendData[index].horaLlegada = horaActualArgentina();
+  }
+
+  renderAttendTable();
+}
+
+function setHoraLlegada(index, hora) {
+  attendData[index].horaLlegada = hora;
   renderAttendTable();
 }
 
@@ -617,7 +636,7 @@ function updateCounts() {
 
   const lateCount = attendData.filter(
     function (student) {
-      return student.estado === 't';
+      return student.estado === 't' || student.estado === 'ap';
     }
   ).length;
 
@@ -677,6 +696,12 @@ function guardarAsistencia() {
     return;
   }
 
+  const tardesSinHora = attendData.filter(function (s) { return s.estado === 't' && !s.horaLlegada; });
+  if (tardesSinHora.length > 0) {
+    showToast('Indicá la hora de llegada de ' + tardesSinHora.length + ' alumno(s) que llegaron tarde.', 'warning');
+    return;
+  }
+
   const fechaInput = document.getElementById('tomar-fecha');
   const fecha = fechaInput ? fechaInput.value : fechaDeHoyArgentina();
 
@@ -695,6 +720,11 @@ function guardarAsistencia() {
   });
   Object.keys(estados).forEach(function (alumnoId) {
     body.append('estados[' + alumnoId + ']', estados[alumnoId]);
+  });
+  attendData.forEach(function (s) {
+    if ((s.estado === 't' || s.estado === 'ap') && s.horaLlegada) {
+      body.append('hora_llegada[' + s.id + ']', s.horaLlegada);
+    }
   });
 
   fetch('index.php?page=preceptor/guardar_asistencia_ajax', {
@@ -715,6 +745,9 @@ function guardarAsistencia() {
         res.data.presentes + ' de ' + res.data.total + ' alumnos presentes.',
         'success'
       );
+      if (res.data.convertidosAusenteConPresente > 0) {
+        showToast(res.data.convertidosAusenteConPresente + ' llegada(s) tarde superaron los 15 minutos y quedaron como "ausente con presente".', 'info');
+      }
       // Recarga (con una breve pausa para que se alcance a ver el toast)
       // para traer el estado real del curso (PENDIENTE → COMPLETA) ya
       // corregido en el backend (PreceptorController::portalData()).
@@ -897,27 +930,24 @@ function renderModalDetalle() {
         return `
           <tr>
             <td>
-              <div class="student-name">${alumno.nombre}</div>
-              <div class="student-dni">DNI: ${alumno.dni || '—'}</div>
+              <div class="student-name">${escHTML(alumno.nombre)}</div>
+              <div class="student-dni">DNI: ${escHTML(alumno.dni || '—')}</div>
             </td>
             <td>
-              <div class="attend-btns">
-                <button class="attend-btn ${alumno.estado === 'p' ? 'active-p' : ''}" onclick="setEstadoDetalle(${index}, 'p')">P</button>
-                <button class="attend-btn ${alumno.estado === 'a' ? 'active-a' : ''}" onclick="setEstadoDetalle(${index}, 'a')">A</button>
-                <button class="attend-btn ${alumno.estado === 't' ? 'active-t' : ''}" onclick="setEstadoDetalle(${index}, 't')">T</button>
-                <button class="attend-btn ${alumno.estado === 'ra' ? 'active-ra' : ''}" onclick="setEstadoDetalle(${index}, 'ra')">RA</button>
-              </div>
+              <div class="attend-btns">${botonesEstado(alumno.estado, 'setEstadoDetalle', index)}</div>
+              ${campoHoraLlegada(alumno.estado, alumno.horaLlegada, 'setHoraLlegadaDetalle', index, data.horaInicio)}
             </td>
           </tr>
         `;
       }
+      const llegada = alumno.horaLlegada ? ' (llegó ' + alumno.horaLlegada + (alumno.minutosTarde !== null ? ', ' + alumno.minutosTarde + ' min' : '') + ')' : '';
       return `
         <tr>
           <td>
-            <div class="student-name">${alumno.nombre}</div>
-            <div class="student-dni">DNI: ${alumno.dni || '—'}</div>
+            <div class="student-name">${escHTML(alumno.nombre)}</div>
+            <div class="student-dni">DNI: ${escHTML(alumno.dni || '—')}</div>
           </td>
-          <td>${alumno.estadoLabel}</td>
+          <td>${escHTML(alumno.estadoLabel + llegada)}</td>
         </tr>
       `;
     })
@@ -926,7 +956,17 @@ function renderModalDetalle() {
 
 function setEstadoDetalle(index, estado) {
   if (!detalleModalEditando || !detalleModalData) return;
-  detalleModalData.alumnos[index].estado = estado;
+  const alumno = detalleModalData.alumnos[index];
+  alumno.estado = estado;
+  if ((estado === 't' || estado === 'ap') && !alumno.horaLlegada) {
+    alumno.horaLlegada = '';
+  }
+  renderModalDetalle();
+}
+
+function setHoraLlegadaDetalle(index, hora) {
+  if (!detalleModalEditando || !detalleModalData) return;
+  detalleModalData.alumnos[index].horaLlegada = hora;
   renderModalDetalle();
 }
 
@@ -949,6 +989,9 @@ function guardarEdicionAsistencia() {
   });
   detalleModalData.alumnos.forEach(function (alumno) {
     body.append('estados[' + alumno.id + ']', alumno.estado);
+    if ((alumno.estado === 't' || alumno.estado === 'ap') && alumno.horaLlegada) {
+      body.append('hora_llegada[' + alumno.id + ']', alumno.horaLlegada);
+    }
   });
 
   fetch('index.php?page=preceptor/editar_asistencia_ajax', {

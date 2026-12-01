@@ -298,6 +298,9 @@ class Asistencia {
                 'estado' => self::normalizeDetalleEstado($detalle['estado'] ?? null),
                 'detalle_id' => $detalle['id'] ?? null,
                 'modificado' => (int) ($detalle['modificado'] ?? 0),
+                'hora_llegada' => $detalle['hora_llegada'] ?? null,
+                'minutos_tarde' => isset($detalle['minutos_tarde']) ? (int) $detalle['minutos_tarde'] : null,
+                'hora_retiro' => $detalle['hora_retiro'] ?? null,
             ];
         }
 
