@@ -15,7 +15,7 @@ $cursoLabelLarga = $curso ? ($curso['anio'] . '° Año - ' . ($curso['especialid
 
 $curso_sidebar = $cursoLabel;
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=4">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=5">
 <link rel="stylesheet" href="../public/assets/css/toast.css">
 <div id="toast-container" class="toast-container"></div>
 
