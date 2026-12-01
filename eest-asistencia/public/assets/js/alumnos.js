@@ -5,7 +5,6 @@
   const SCREEN_TO_NAV = {
     'pantalla-dashboard': 'nav-dashboard',
     'pantalla-asistencia': 'nav-asistencia',
-    'pantalla-alumnos': 'nav-alumnos',
     'pantalla-tutor': 'nav-tutor',
     'pantalla-notificaciones': 'nav-notificaciones',
     'pantalla-perfil': 'nav-perfil'
@@ -131,36 +130,6 @@
     }
   };
 
-  window.filtrarAlumnos = function () {
-    const buscador = byId('buscador-alumnos');
-    const lista = byId('lista-alumnos');
-
-    if (!buscador || !lista) {
-      return;
-    }
-
-    const termino = buscador.value
-      .trim()
-      .toLocaleLowerCase('es');
-
-    lista
-      .querySelectorAll('.alumno-item')
-      .forEach(function (item) {
-        const nombre = item.querySelector('.alumno-nombre');
-        const curso = item.querySelector('.alumno-curso');
-
-        const texto = [
-          nombre ? nombre.textContent : '',
-          curso ? curso.textContent : ''
-        ]
-          .join(' ')
-          .toLocaleLowerCase('es');
-
-        item.style.display = texto.includes(termino)
-          ? ''
-          : 'none';
-      });
-  };
 
   // ─── Notificaciones (marcar como leída, H13) ───
   let notificacionesAlumno = SD.notificaciones || [];

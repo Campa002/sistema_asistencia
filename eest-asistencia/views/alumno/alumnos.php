@@ -90,10 +90,6 @@ $curso_sidebar = $cursoLabel;
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
         <span>Asistencia</span>
       </button>
-      <button class="nav-item" id="nav-alumnos" onclick="mostrarPantalla('pantalla-alumnos')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
-        <span>Alumnos</span>
-      </button>
       <button class="nav-item" id="nav-notificaciones" onclick="mostrarPantalla('pantalla-notificaciones')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span>Notificaciones</span>
@@ -512,51 +508,6 @@ $curso_sidebar = $cursoLabel;
       </div>
  
  
-      <!--  PANTALLA: ALUMNOS -->
-      <div class="pantalla" id="pantalla-alumnos">
-        <h1 class="pagina-titulo">Alumnos</h1>
-        <p class="pagina-subtitulo">Compañeros del establecimiento</p>
- 
-        <div class="busqueda-barra">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6C757D" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" placeholder="Buscar por nombre" id="buscador-alumnos" oninput="filtrarAlumnos()" />
-        </div>
- 
-        <div class="filtros-fila">
-          <select class="select-filtro">
-            <option>Año: Todos</option>
-            <option>4to Año</option>
-            <option>5to Año</option>
-            <option>6to Año</option>
-            <option>7mo Año</option>
-          </select>
-          <select class="select-filtro">
-            <option>Division: Todas</option>
-            <option>1ra</option>
-            <option>2da</option>
-            <option>3ra</option>
-          </select>
-          <button class="boton-filtrar">Filtrar</button>
-        </div>
- 
-        <div class="lista-alumnos" id="lista-alumnos">
-          <?php if (empty($portal['companeros'])): ?>
-            <div style="padding:20px;color:#6C757D;text-align:center;">No hay más alumnos registrados.</div>
-          <?php else: foreach ($portal['companeros'] as $c): ?>
-            <div class="alumno-item">
-              <div class="alumno-avatar">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-              </div>
-              <div>
-                <div class="alumno-nombre"><?= e($c['nombre'] . ' ' . $c['apellido']) ?></div>
-                <div class="alumno-curso"><?= e($c['anio']) ?>° Año - <?= e($c['division']) ?>°<?= $c['especialidad_nombre'] ? ' - ' . e($c['especialidad_nombre']) : '' ?></div>
-              </div>
-            </div>
-          <?php endforeach; endif; ?>
-        </div>
-      </div>
- 
- 
       <!-- PANTALLA: NOTIFICACIONES -->
       <div class="pantalla" id="pantalla-notificaciones">
         <h1 class="pagina-titulo">Notificaciones</h1>
@@ -755,4 +706,4 @@ $curso_sidebar = $cursoLabel;
 </script>
 <script src="../public/assets/js/toast.js"></script>
 <script src="../public/assets/js/polling.js?v=1"></script>
-<script src="../public/assets/js/alumnos.js?v=9"></script>
+<script src="../public/assets/js/alumnos.js?v=10"></script>

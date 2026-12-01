@@ -202,3 +202,11 @@ CREATE TABLE IF NOT EXISTS actas_inasistencia (
 INSERT INTO configuracion_sistema (clave, valor, descripcion, tipo)
 SELECT 'mysqldump_path', '', 'Ruta completa de mysqldump (vacío = buscar automáticamente)', 'texto'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM configuracion_sistema WHERE clave = 'mysqldump_path');
+
+-- ---------------------------------------------------------------------
+-- 3.4 Se elimina maximo_tardanzas (decisión 9)
+-- ---------------------------------------------------------------------
+-- Decía "tardanzas antes de equivaler falta", lo que contradice la regla
+-- de 0,25 falta por cada llegada tarde (reglas_del_sistema.md §8). Ningún
+-- código la usaba.
+DELETE FROM configuracion_sistema WHERE clave = 'maximo_tardanzas';

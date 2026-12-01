@@ -87,16 +87,6 @@ class AlumnoController {
         $notificaciones = Notificacion::visiblesPara($alumnoId, 'alumno', null, 30);
         $notifNoLeidas = Notificacion::contarNoLeidas($alumnoId, 'alumno');
 
-        // Compañeros: otros alumnos activos de la institución (nombre + curso, sin datos sensibles)
-        $stmtComp = $db->prepare("SELECT u.id, u.nombre, u.apellido, c.anio, c.division, esp.nombre AS especialidad_nombre
-                                   FROM alumno_cursos ac
-                                   JOIN usuarios u ON u.id = ac.alumno_id
-                                   JOIN cursos c ON c.id = ac.curso_id
-                                   LEFT JOIN especialidades esp ON esp.id = c.especialidad_id
-                                   WHERE ac.ciclo_lectivo = ? AND u.estado = 'activo' AND u.id != ?
-                                   ORDER BY u.apellido, u.nombre LIMIT 40");
-        $stmtComp->execute([$cicloActual, $alumnoId]);
-        $companeros = $stmtComp->fetchAll(PDO::FETCH_ASSOC);
 
         // Tutor(es) vinculado(s) real(es). $tutor (el primero) se mantiene
         // para la tarjeta del perfil; $tutores tiene todos.
@@ -160,7 +150,6 @@ class AlumnoController {
             'avisos' => $avisos,
             'notificaciones' => $notificaciones,
             'notifNoLeidas' => $notifNoLeidas,
-            'companeros' => $companeros,
             'tutor' => $tutor,
             'tutores' => $tutores,
             'solicitudesTutor' => $solicitudesTutor,
