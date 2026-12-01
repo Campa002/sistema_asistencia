@@ -1,67 +1,169 @@
 # Despliegue en servidor — Sistema de Gestión de Asistencia (EEST N°1)
 
-## 1. Requisitos reales del servidor
+Guía para instalar o actualizar el sistema en el servidor institucional
+(GEdeCon) o cualquier otro. Para una PC con XAMPP ver
+`guia_instalacion.md`.
 
-Confirmados por auditoría directa del código (nada inventado):
+## 1. Requisitos
 
-- **PHP** ≥ 8.0 (desarrollado y probado con 8.0.30). Sin tipado estricto incompatible con 8.1+, pero no probado en 8.1+.
-- **Extensiones PHP requeridas**:
-  - `pdo_mysql` — toda la app (`config/database.php`).
-  - `mbstring` — usado en varios controllers (`mb_strtoupper`, `mb_substr`, iniciales de avatares, etc.).
-  - `curl` — `models/EmailService.php` (envío de emails transaccionales vía API de Resend).
-  - `gd` — usado por Dompdf (`vendor/dompdf/dompdf/src/Adapter/GD.php`) para procesar imágenes dentro de los PDF de Admin → Reportes. **Debe estar habilitada** en el `php.ini` del servidor (`extension=gd`).
-  - `json`, `session`, `openssl` — estándar, normalmente ya vienen habilitadas.
-- **MySQL / MariaDB**: el dump actual fue generado desde MariaDB 10.4.32. Cualquier MySQL 5.7+/8+ o MariaDB 10.4+ es compatible con el esquema (InnoDB, utf8mb4, sin features exóticas).
-- **Composer**: **NO es necesario ejecutar `composer install` en el servidor** — `vendor/` (Dompdf y dependencias, ~13 MB) ya está commiteado en el repositorio. Si en algún momento se decide sacar `vendor/` del control de versiones, ahí sí pasaría a ser un requisito real del deploy.
-- **mod_rewrite**: **NO se usa** — el ruteo es 100% por query string (`index.php?page=...`), no hay ninguna regla de reescritura de URL en el proyecto. No hace falta habilitarlo.
-- **mod_mime**: sí lo usa `public/.htaccess` (agregado en esta tarea) para que `manifest.webmanifest` se sirva con el Content-Type correcto (`application/manifest+json`), requisito real de las PWA. Viene habilitado por defecto en Apache casi siempre.
-- **Permisos de carpetas** (escritura para el usuario del servidor web):
-  - `backups/` (raíz del proyecto) — Admin → Gestión Técnica escribe backups ahí (`AdminGestionTecnicaController.php`).
-  - `vendor/dompdf/dompdf/lib/fonts/` — Dompdf cachea métricas de fuentes ahí la primera vez que genera un PDF.
+- **PHP 8.0 o superior** (desarrollado sobre 8.0; probado también con 8.3).
+- **Extensiones PHP:** `pdo_mysql`, `mbstring`, `curl` (emails con Resend),
+  `gd` (PDF de reportes con Dompdf), `json`, `session`, `openssl`.
+- **MySQL 5.7+/8 o MariaDB 10.4+**, motor InnoDB, `utf8mb4`.
+- **Composer: no hace falta.** `vendor/` (Dompdf) está commiteado a propósito.
+- **mod_rewrite: no hace falta.** Todo el ruteo es por query string
+  (`index.php?page=...`).
+- **Permisos de escritura** para el usuario del servidor web en:
+  - `backups/` (backups de Admin → Gestión Técnica),
+  - `vendor/dompdf/dompdf/lib/fonts/` (caché de fuentes de Dompdf).
+- **Para el backup desde la aplicación:** el cliente de MySQL/MariaDB
+  (`mysqldump` o `mariadb-dump`) instalado y la función `proc_open` de PHP
+  habilitada (ver sección 6).
 
-## 2. Configurar base URL, DB y entorno sin tocar código
+## 2. Configuración sin tocar código
 
-- **Base URL**: ya es 100% dinámica (`config/constants.php` arma `BASE_URL` a partir de `$_SERVER['HTTP_HOST']` y la carpeta real del script). No requiere ningún cambio para mudarse de dominio/carpeta.
-- **Credenciales de base de datos** (cambio hecho en esta tarea, `config/database.php`): se resuelven en este orden —
-  1. Variables de entorno `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `DB_CHARSET` (recomendado en el servidor real; se definen con `SetEnv` en el VirtualHost de Apache, o en el panel del hosting).
-  2. `config/database.local.php` (no versionado — copiar desde `config/database.example.php`), solo si no se pueden usar variables de entorno.
-  3. Si no hay ninguna de las dos, usa los valores actuales de XAMPP local (`root` sin contraseña) — así el entorno local sigue funcionando exactamente igual que antes.
-- **Email transaccional** (ya existía, sin cambios): mismo patrón con `RESEND_API_KEY` vía variable de entorno o `config/email.local.php` (ver `config/email.example.php`).
+- **URL base:** se calcula sola (`config/constants.php`), sirve en la raíz
+  o en una subcarpeta.
+- **Base de datos** (`config/database.php`), en este orden:
+  1. Variables de entorno `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`,
+     `DB_PASS`, `DB_CHARSET`, `DB_TIMEZONE` (recomendado).
+  2. `config/database.local.php` (copiar de `database.example.php`; está
+     en `.gitignore`).
+  3. Valores de XAMPP (`root` sin contraseña).
+- **Zona horaria:** PHP trabaja en `America/Argentina/Buenos_Aires` y la
+  conexión hace `SET time_zone = '-03:00'` (`DB_TIMEZONE`). Así `NOW()` da
+  la hora argentina aunque el servidor MySQL esté en UTC. Vacío = usar la
+  zona del servidor MySQL.
+- **Email (opcional):** `RESEND_API_KEY` por variable de entorno o en
+  `config/email.local.php` (ver `email.example.php`). Sin clave el sistema
+  funciona igual; los códigos de primer acceso se entregan en mano.
 
-## 3. Procedimiento para crear la base en un servidor nuevo
+## 3. Instalación nueva
 
 ```sql
 CREATE DATABASE eest_asistencia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'eest_user'@'localhost' IDENTIFIED BY 'CONTRASEÑA_REAL_AQUI';
+CREATE USER 'eest_user'@'localhost' IDENTIFIED BY 'CONTRASEÑA_REAL';
 GRANT ALL PRIVILEGES ON eest_asistencia.* TO 'eest_user'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-Importar el dump (por línea de comandos o phpMyAdmin → Importar):
-
 ```bash
-mysql -u eest_user -p eest_asistencia < sql/eest_asistencia.sql
+mysql -u eest_user -p eest_asistencia < sql/database.sql
+mysql -u eest_user -p eest_asistencia < sql/seed.sql      # opcional: datos de prueba ficticios
+mysql -u eest_user -p eest_asistencia < sql/updates.sql
 ```
 
-Luego configurar `DB_HOST`/`DB_NAME`/`DB_USER`/`DB_PASS` como se indica en la sección 2, y verificar la conexión abriendo `index.php?page=login` (si hay error de conexión, PDO lo tira como excepción visible — confirma credenciales/host).
+`seed.sql` crea usuarios de prueba con contraseña `password`. En
+producción, después de cargar los usuarios reales, **dar de baja o borrar
+los usuarios del seed** desde Admin → Usuarios (o no importar `seed.sql` y
+crear el primer administrador a mano).
 
-## 4. Estado real del dump SQL (`sql/eest_asistencia.sql`)
+## 4. Actualizar una base existente (versión anterior)
 
-Verificado en esta tarea comparando columna por columna contra la base viva real:
+1. Hacer un backup completo de la base.
+2. Importar **solo** `sql/updates.sql`. Es idempotente: comprueba cada
+   cambio antes de hacerlo y se puede correr varias veces sin perder datos.
+3. Revisar las consultas de diagnóstico que muestra al final (no modifican
+   nada): alumnos activos sin curso en el ciclo actual (asignarlos en
+   Admin → Usuarios → Editar) y registros "modificada" sin auditoría de un
+   administrador.
 
-- **Esquema**: coincide exactamente con la base de datos real (28/28 tablas, mismas columnas, mismos tipos, mismas claves/FKs — las únicas diferencias detectadas eran de formato de dump entre `mysqldump` y phpMyAdmin, no diferencias reales). **No requirió ningún ajuste.**
-- **Datos**: el dump es un volcado completo (estructura + datos reales), generado el 21/08/2026 — desactualizado ~3 días respecto a hoy. No se regeneró automáticamente en esta tarea porque decidir si el dump del repositorio debe llevar el dataset completo actual o pasar a ser solo esquema + datos mínimos de arranque es una decisión de alcance/privacidad que le corresponde al usuario, no algo para asumir. Si se pide, se puede regenerar con:
-  ```bash
-  "C:\xampp\mysql\bin\mysqldump.exe" -u root eest_asistencia > sql/eest_asistencia.sql
-  ```
-- Existe también `sql/eest_asistencia_viejo.sql` (231 KB) que parece un dump obsoleto de una versión anterior del esquema. No se tocó ni se borró (no fue pedido), pero antes de subir el proyecto a un repositorio/servidor conviene revisar si todavía hace falta — puede generar confusión sobre cuál dump usar para un setup nuevo.
+### Qué agrega `updates.sql`
 
-## 5. Cosas que NO deben subirse al servidor / repositorio público
+| Cambio | Para qué |
+|---|---|
+| `usuarios.intentos_codigo` | Intentos fallidos del código de primer acceso del tutor (se bloquea a los 5). |
+| Tabla `retiros_anticipados` | Motivo, mayor/menor de edad, adulto que retira (nombre, apellido, DNI), observaciones y quién registró cada retiro. |
+| `notificaciones.usuario_destino_id`, `alumno_id`, `clave_dedup` (+ índice único) | Alertas dirigidas a un usuario puntual y sin repetir. |
+| Claves `alerta_faltas_aviso` (10) y `alerta_faltas_acta` (20) | Umbrales de alerta editables en Gestión Técnica (28 sigue siendo `maximo_faltas`). |
+| Tabla `actas_inasistencia` | El Directivo registra que labró el acta de la alerta de 20 faltas. |
+| Clave `mysqldump_path` | Ruta de mysqldump si el backup no lo encuentra solo. |
+| Borra la clave `maximo_tardanzas` | Contradecía la regla de 0,25 por llegada tarde; no se usaba. |
 
-- `config/email.local.php` y `config/database.local.php` (si se crean) — ya protegidos por `.gitignore` (creado en esta tarea; antes no existía ningún `.gitignore` en el proyecto).
-- `backups/` (contenido generado, no código).
-- Cualquier script de prueba (`test_*.php`) — se verificó que no queda ninguno en el repositorio; los usados durante esta tarea y tareas previas se escribieron siempre fuera del proyecto, en una carpeta de scratchpad temporal.
+## 5. Servidor web
 
-## 6. Limitación conocida, fuera de alcance de esta tarea
+### Apache
 
-`controllers/AdminGestionTecnicaController.php` (backup de BD desde Admin → Gestión Técnica) tiene hardcodeada la ruta de Windows `C:\xampp\mysql\bin\mysqldump.exe` para invocar `mysqldump` vía `proc_open()`. En un servidor Linux esa ruta no existe y la función de backup fallaría. **No se modificó** porque es un controller de Admin (`Admin*Controller.php`), explícitamente fuera de alcance de esta tarea ("Admin ya cerrado, no tocar"). Se deja documentado para que el usuario decida cuándo abordarlo.
+Apuntar el sitio (o un alias) a la carpeta `public/`, o servir el proyecto
+completo y entrar por `.../public/index.php`. `public/.htaccess` solo
+agrega el tipo MIME del manifest de la PWA (requiere `mod_mime`, que viene
+activo casi siempre).
+
+### Nginx
+
+El `.htaccess` no se lee. Configuración mínima (ajustar rutas y versión
+de PHP-FPM):
+
+```nginx
+server {
+    listen 80;
+    server_name asistencia.ejemplo.edu.ar;
+    root /var/www/eest-asistencia/public;
+    index index.php;
+
+    # Tipo MIME del manifest de la PWA (equivalente al .htaccess)
+    types { application/manifest+json webmanifest; }
+    include /etc/nginx/mime.types;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        # Credenciales por entorno (en lugar de database.local.php):
+        # fastcgi_param DB_USER eest_user;
+        # fastcgi_param DB_PASS CONTRASEÑA_REAL;
+    }
+
+    # Nunca servir carpetas internas aunque se apunte mal el root.
+    location ~ ^/(config|controllers|models|views|includes|sql|backups|vendor|tests|docs)/ { deny all; }
+}
+```
+
+Importante: si el `root` apunta a la carpeta del proyecto y no a
+`public/`, las carpetas `config/`, `sql/`, `backups/`, etc. quedan
+expuestas por URL. Con Apache pasa lo mismo: apuntar siempre a `public/`
+o bloquear esas carpetas.
+
+### HTTPS
+
+La PWA (instalación y service worker) necesita HTTPS en el servidor real
+(en `localhost` funciona sin HTTPS).
+
+## 6. Backups desde Admin → Gestión Técnica
+
+La aplicación ejecuta `mysqldump` con `proc_open`. Lo busca en este orden:
+
+1. El parámetro `mysqldump_path` de Gestión Técnica (ruta completa).
+2. Rutas típicas: XAMPP Windows (`C:\xampp\mysql\bin\mysqldump.exe`),
+   Linux (`/usr/bin/mysqldump`, `/usr/bin/mariadb-dump`,
+   `/usr/local/bin/...`, `/opt/lampp/bin/mysqldump`).
+3. Las carpetas del `PATH`.
+
+En Linux: instalar `mariadb-client` o `mysql-client`. El usuario de la
+base tiene que poder conectarse con contraseña (no sirve `root` con
+autenticación por socket del sistema). Si el hosting deshabilita
+`proc_open`, la aplicación lo avisa: hacer el backup por consola.
+
+Los archivos van a `backups/` (fuera de git). Nota: las versiones nuevas
+de `mariadb-dump` agregan una primera línea
+`/*M!999999\- enable the sandbox mode */` que **MySQL** no entiende; si se
+restaura un backup de MariaDB en MySQL, borrar esa línea antes.
+
+## 7. Qué no subir nunca
+
+- `config/*.local.php`, `.env` (credenciales).
+- Contenido de `backups/` (datos reales de alumnos).
+- Dumps con datos reales: el repositorio solo tiene `database.sql`
+  (estructura) y `seed.sql` (ficticio). Ojo: los dumps viejos con datos
+  reales siguen en el **historial** de git; si el repositorio se hace
+  público, hay que limpiar el historial o crear uno nuevo.
+
+## 8. Verificación después del despliegue
+
+1. Abrir `.../public/index.php?page=login` y entrar con un usuario.
+2. `php tests/run.php` en el servidor (si hay consola).
+3. Recorrer `tests/integracion.md`, al menos los puntos 1, 4 y 8.
