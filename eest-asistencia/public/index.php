@@ -318,6 +318,9 @@ if (is_post()) {
         case 'admin_actualizar_configuracion':
             AdminGestionTecnicaController::actualizarConfiguracion();
             break;
+        case 'admin_recalcular_resumenes':
+            AdminGestionTecnicaController::recalcularResumenes();
+            break;
         case 'admin_cerrar_mes':
             AdminGestionTecnicaController::cerrarMes();
             break;

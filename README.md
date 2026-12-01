@@ -41,6 +41,13 @@ Si ya tenés la base de la versión anterior (con datos reales), **no**
 importes `database.sql` ni `seed.sql`. Hacé un backup y después importá
 solo `sql/updates.sql`: es idempotente (se puede correr más de una vez) y
 no borra datos. Al final muestra consultas de diagnóstico para revisar a mano.
+Después, recalculá los resúmenes del ciclo lectivo:
+
+```bash
+php eest-asistencia/scripts/recalcular_resumenes.php
+```
+
+(o Admin → Gestión Técnica → "Recalcular resúmenes de asistencia").
 
 ## Usuarios de prueba
 
@@ -80,6 +87,7 @@ eest-asistencia/
 ├── includes/          sesión, permisos y helpers (e(), csrf_token(), ...)
 ├── config/            base de datos y email (credenciales por variables de entorno o *.local.php)
 ├── sql/               database.sql, seed.sql, updates.sql
+├── scripts/           recalcular_resumenes.php (tareas de consola)
 ├── tests/             run.php e integracion.md
 ├── docs/              reglas, informe, aclaraciones, DEPLOY.md, AUDITORIA_FINAL.md
 ├── backups/           backups generados desde Gestión Técnica (no se suben a git)

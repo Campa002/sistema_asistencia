@@ -65,8 +65,22 @@ crear el primer administrador a mano).
    cambio antes de hacerlo y se puede correr varias veces sin perder datos.
 3. Revisar las consultas de diagnóstico que muestra al final (no modifican
    nada): alumnos activos sin curso en el ciclo actual (asignarlos en
-   Admin → Usuarios → Editar) y registros "modificada" sin auditoría de un
-   administrador.
+   Admin → Usuarios → Editar), registros "modificada" sin auditoría de un
+   administrador y cursos con clases en los tres turnos el mismo día.
+4. **Recalcular los resúmenes de todo el ciclo lectivo actual** (obligatorio:
+   cambió la forma de calcular las faltas por turno principal y contraturno
+   y se agregó la marca de bloques "sin toma"). Cualquiera de las dos formas:
+   - Consola (recomendado para el ciclo completo):
+     ```bash
+     php scripts/recalcular_resumenes.php            # todo el ciclo lectivo actual
+     php scripts/recalcular_resumenes.php --simular  # solo muestra cuántos días recalcularía
+     ```
+     En XAMPP: `C:\xampp\php\php.exe scripts\recalcular_resumenes.php`.
+   - Web: Admin → Gestión Técnica → "Recalcular resúmenes de asistencia"
+     (rango de hasta 400 días, con confirmación; queda en la auditoría).
+
+   El recálculo no envía alertas ni emails. También conviene repetirlo si se
+   corrige el horario (`asignaciones_materias`) de un curso.
 
 ### Qué agrega `updates.sql`
 
@@ -79,6 +93,7 @@ crear el primer administrador a mano).
 | Tabla `actas_inasistencia` | El Directivo registra que labró el acta de la alerta de 20 faltas. |
 | Clave `mysqldump_path` | Ruta de mysqldump si el backup no lo encuentra solo. |
 | Borra la clave `maximo_tardanzas` | Contradecía la regla de 0,25 por llegada tarde; no se usaba. |
+| `resumen_asistencia_diaria.sin_toma` | Marca el turno principal o contraturno con clases pero sin asistencia tomada ("Sin toma"). |
 
 ## 5. Servidor web
 

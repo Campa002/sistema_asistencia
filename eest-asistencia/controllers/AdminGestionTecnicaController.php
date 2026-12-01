@@ -4,6 +4,9 @@ require_once __DIR__ . '/../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../models/LogActividad.php';
 require_once __DIR__ . '/../models/BackupRegistro.php';
 require_once __DIR__ . '/../models/CierreMensual.php';
+require_once __DIR__ . '/../models/RangoFechas.php';
+require_once __DIR__ . '/../models/Asistencia.php';
+require_once __DIR__ . '/../models/Matricula.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
@@ -35,6 +38,7 @@ class AdminGestionTecnicaController {
             'actividad_hoy' => LogActividad::countHoy(),
             'cierres' => CierreMensual::listar(),
             'meses_cerrables' => self::mesesCerrables(),
+            'ciclo_actual' => Matricula::cicloLectivoActual(),
         ];
     }
 
@@ -177,6 +181,57 @@ class AdminGestionTecnicaController {
             'cierres_mensuales', $res['id'], null, ['anio' => $anio, 'mes' => $mes, 'observaciones' => $observaciones]);
         flash('success', "Mes $nombre cerrado. {$res['cerrados']} registro(s) pasaron a 'cerrada'. Los preceptores ya no pueden editarlo.");
         redirect('index.php?page=admin/configuracion#cierre-mensual');
+    }
+
+    /**
+     * Recalcula resumen_asistencia_diaria en un rango de fechas (después de
+     * aplicar updates.sql o de corregir el horario). Con confirmación y
+     * registro en la auditoría. Para el ciclo completo en servidores lentos
+     * conviene scripts/recalcular_resumenes.php.
+     */
+    public static function recalcularResumenes() {
+        require_role('admin');
+        if (!is_post()) {
+            redirect('index.php?page=admin/configuracion');
+            return;
+        }
+        if (!verify_csrf_token(input('csrf_token', ''))) {
+            flash('errors', ['Token de seguridad inválido. Recargue la página e intente nuevamente.']);
+            redirect('index.php?page=admin/configuracion#recalculo');
+            return;
+        }
+        if (input('confirmar', '') !== '1') {
+            flash('errors', ['Marcá la confirmación para recalcular.']);
+            redirect('index.php?page=admin/configuracion#recalculo');
+            return;
+        }
+
+        $desde = trim((string) input('desde', ''));
+        $hasta = trim((string) input('hasta', ''));
+        [$valido, $error] = RangoFechas::validar($desde, $hasta, 400);
+        if (!$valido) {
+            flash('errors', [$error]);
+            redirect('index.php?page=admin/configuracion#recalculo');
+            return;
+        }
+
+        @set_time_limit(600);
+        ignore_user_abort(true);
+        $adminId = (int) $_SESSION['usuario_id'];
+        $inicio = microtime(true);
+        $res = Asistencia::recalcularRango($desde, $hasta);
+        $segundos = round(microtime(true) - $inicio, 1);
+
+        LogActividad::registrar($adminId, 'RECALCULAR_RESUMENES',
+            "Recalculó los resúmenes diarios del $desde al $hasta: {$res['pares']} días de curso, {$res['errores']} errores ({$segundos} s)",
+            'resumen_asistencia_diaria', null, null, ['desde' => $desde, 'hasta' => $hasta] + $res);
+
+        if ($res['errores'] > 0) {
+            flash('errors', ["Se recalcularon {$res['pares']} días de curso con {$res['errores']} errores (ver el log del servidor)."]);
+        } else {
+            flash('success', "Resúmenes recalculados: {$res['pares']} días de curso del $desde al $hasta ({$segundos} s).");
+        }
+        redirect('index.php?page=admin/configuracion#recalculo');
     }
 
     public static function ejecutarBackup() {

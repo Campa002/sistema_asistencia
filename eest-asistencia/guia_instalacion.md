@@ -50,7 +50,11 @@ importar sin problema: no repite cambios ya hechos.
 > sobre tu base actual. Antes, hacé un backup (phpMyAdmin → Exportar).
 > Al final de `updates.sql` hay consultas de diagnóstico que solo muestran
 > datos para revisar a mano (alumnos sin curso, registros "modificada" sin
-> auditoría de Admin); no cambian nada.
+> auditoría de Admin, cursos con clases en tres turnos); no cambian nada.
+> Después **recalculá los resúmenes del ciclo lectivo**: en una consola
+> (cmd) dentro de la carpeta del proyecto,
+> `C:\xampp\php\php.exe scripts\recalcular_resumenes.php`, o desde
+> Admin → Gestión Técnica → "Recalcular resúmenes de asistencia".
 
 ## 6. Conexión a la base
 

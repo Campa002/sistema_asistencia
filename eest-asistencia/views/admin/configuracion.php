@@ -20,6 +20,7 @@ $backups = $data['backups'];
 $actividad_hoy = $data['actividad_hoy'];
 $cierres = $data['cierres'];
 $meses_cerrables = $data['meses_cerrables'];
+$ciclo_actual = (int) $data['ciclo_actual'];
 
 $conf_por_clave = [];
 foreach ($configuraciones as $c) {
@@ -338,6 +339,33 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                         </tbody>
                     </table>
                 </div>
+            </div>
+
+            <!-- Recálculo de resúmenes -->
+            <div class="dashboard-card" id="recalculo" style="margin-top: 24px; border: 2px solid #DEE2E6; padding: 20px 24px; scroll-margin-top: 24px;">
+                <h3 style="margin: 0 0 6px 0; color: #071D3A;">Recalcular resúmenes de asistencia</h3>
+                <div style="font-size: 13px; color: #6C757D; margin-bottom: 16px;">
+                    Vuelve a calcular las faltas por día (turno principal, contraturno y bloques sin toma) con el horario actual.
+                    Hacelo después de aplicar <code>sql/updates.sql</code> (todo el ciclo lectivo) o si se corrigió el horario de un curso.
+                    No envía alertas. Para el ciclo completo en un servidor lento, usá <code>php scripts/recalcular_resumenes.php</code>.
+                </div>
+                <form method="POST" action="index.php" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;"
+                      onsubmit="return confirm('¿Recalcular los resúmenes del ' + this.desde.value + ' al ' + this.hasta.value + '? Puede tardar unos minutos.');">
+                    <input type="hidden" name="action" value="admin_recalcular_resumenes">
+                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                    <div>
+                        <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 13px;">Desde</label>
+                        <input type="date" name="desde" required class="filter-input" value="<?= e($ciclo_actual . '-01-01') ?>">
+                    </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 13px;">Hasta</label>
+                        <input type="date" name="hasta" required class="filter-input" value="<?= e($ciclo_actual . '-12-31') ?>">
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #071D3A; padding-bottom: 10px;">
+                        <input type="checkbox" name="confirmar" value="1" required> Confirmo el recálculo
+                    </label>
+                    <button type="submit" class="btn btn-primary">Recalcular</button>
+                </form>
             </div>
 
             <!-- Backups -->

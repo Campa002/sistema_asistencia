@@ -723,6 +723,49 @@ class Asistencia {
         return true;
     }
 
+    /**
+     * Pares (curso, fecha) a recalcular en un rango: los que tienen tomas de
+     * asistencia (incluidas anuladas) o un resumen guardado.
+     * @return array<int, array{curso_id: int, fecha: string}>
+     */
+    public static function paresARecalcular(string $desde, string $hasta, ?int $cursoId = null): array {
+        $db = Database::getConnection();
+        $filtro = $cursoId ? ' AND curso_id = ?' : '';
+        $params = $cursoId ? [$desde, $hasta, $cursoId, $desde, $hasta, $cursoId] : [$desde, $hasta, $desde, $hasta];
+        $stmt = $db->prepare("SELECT curso_id, fecha FROM registros_asistencia WHERE fecha BETWEEN ? AND ?$filtro
+                              UNION
+                              SELECT curso_id, fecha FROM resumen_asistencia_diaria WHERE fecha BETWEEN ? AND ?$filtro
+                              ORDER BY fecha, curso_id");
+        $stmt->execute($params);
+        return array_map(fn($r) => ['curso_id' => (int) $r['curso_id'], 'fecha' => $r['fecha']], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * Recalcula resumen_asistencia_diaria de un rango de fechas (por ejemplo
+     * después de aplicar sql/updates.sql o de cambiar el horario). No dispara
+     * alertas. Cada curso + fecha va en su propia transacción.
+     * $alAvanzar(int $hechos, int $total) se llama después de cada día.
+     * @return array{pares: int, errores: int}
+     */
+    public static function recalcularRango(string $desde, string $hasta, ?int $cursoId = null, ?callable $alAvanzar = null): array {
+        $db = Database::getConnection();
+        $pares = self::paresARecalcular($desde, $hasta, $cursoId);
+        $errores = 0;
+        foreach ($pares as $i => $p) {
+            $db->beginTransaction();
+            try {
+                self::calcularResumenDiario($p['curso_id'], $p['fecha']);
+                $db->commit();
+            } catch (Throwable $e) {
+                $db->rollBack();
+                $errores++;
+                error_log("[Asistencia] Error recalculando curso {$p['curso_id']} {$p['fecha']}: " . $e->getMessage());
+            }
+            if ($alAvanzar) $alAvanzar($i + 1, count($pares));
+        }
+        return ['pares' => count($pares), 'errores' => $errores];
+    }
+
     /** Turno principal del curso: curso_turnos.es_turno_principal = 1, o cursos.turno. */
     private static function turnoPrincipalCurso(int $cursoId, array $curso): string {
         $db = Database::getConnection();
