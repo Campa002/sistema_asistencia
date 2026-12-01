@@ -291,6 +291,19 @@ $usuario = $portal['usuario'];
       <!-- Day rows -->
       <div id="day-rows"></div>
 
+<?php if (!empty($portal['retirosDetalle'])): ?>
+      <div class="card" style="margin-top:18px;">
+  <div class="section-title">Retiros anticipados</div>
+  <?php foreach ($portal['retirosDetalle'] as $ret): ?>
+    <div class="retiro-item" style="padding:10px 0;border-bottom:1px solid #DEE2E6;">
+      <div style="font-weight:700;font-size:14px;"><?= e(format_date_short_argentina($ret['fecha'])) ?> — <?= e($ret['materia_nombre']) ?></div>
+      <div style="font-size:13px;color:#6C757D;margin-top:2px;"><?= e(RetiroAnticipado::resumen($ret)) ?></div>
+      <?php if (!empty($ret['observaciones'])): ?><div style="font-size:12px;color:#6C757D;margin-top:2px;">Obs.: <?= e($ret['observaciones']) ?></div><?php endif; ?>
+    </div>
+  <?php endforeach; ?>
+      </div>
+<?php endif; ?>
+
     </section>
 
     <!-- ══════════ MENSAJES ══════════ -->

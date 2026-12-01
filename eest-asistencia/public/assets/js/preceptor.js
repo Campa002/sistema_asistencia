@@ -1682,40 +1682,110 @@ function renderRetiros() {
   }
 
   cont.innerHTML = retirosData.map(function (r) {
-    var yaRetirado = r.estado === 'retirado_anticipado';
-    var accion;
-    if (yaRetirado) {
-      accion = '<span class="badge badge-blue">Retirado' + (r.horaRetiro ? ' a las ' + r.horaRetiro : '') + '</span>';
-    } else if (!r.editable) {
-      accion = '<span style="font-size:12px;color:var(--gray-400)">Fuera del período editable</span>';
-    } else {
-      accion = '<button class="btn btn-ghost btn-sm" onclick="marcarRetiro(' + r.detalleId + ')">Marcar retiro</button>';
-    }
-    return '<div class="card" id="retiro-card-' + r.detalleId + '" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:14px 18px">'
-      + '<div><div class="student-name">' + r.alumno + '</div>'
-      + '<div style="font-size:12px;color:var(--gray-500)">' + r.curso + ' — ' + r.materia + ' (' + r.horario + ')</div></div>'
-      + '<div id="retiro-accion-' + r.detalleId + '">' + accion + '</div>'
+    return '<div class="card" id="retiro-card-' + r.detalleId + '" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;padding:14px 18px">'
+      + '<div><div class="student-name">' + escHTML(r.alumno) + '</div>'
+      + '<div style="font-size:12px;color:var(--gray-500)">' + escHTML(r.curso + ' — ' + r.materia + ' (' + r.horario + ')') + '</div>'
+      + (r.retiroResumen ? '<div style="font-size:12px;color:var(--gray-600);margin-top:4px">' + escHTML(r.retiroResumen) + '</div>' : '')
+      + '</div>'
+      + '<div id="retiro-accion-' + r.detalleId + '">' + accionRetiro(r) + '</div>'
       + '</div>';
   }).join('');
 }
 
+function accionRetiro(r) {
+  if (r.estado === 'retirado_anticipado') {
+    return '<span class="badge badge-blue">Retirado' + (r.horaRetiro ? ' a las ' + escHTML(r.horaRetiro) : '') + '</span>';
+  }
+  if (!r.editable) {
+    return '<span style="font-size:12px;color:var(--gray-400)">Mes cerrado</span>';
+  }
+  if (r.estado === 'ausente' || r.estado === 'ausente_con_presente' || r.estado === 'justificado') {
+    return '<span style="font-size:12px;color:var(--gray-400)">No estaba presente</span>';
+  }
+  return '<button class="btn btn-ghost btn-sm" onclick="marcarRetiro(' + r.detalleId + ')">Registrar retiro</button>';
+}
+
+// Modal con los datos obligatorios del retiro (reglas_del_sistema.md §13).
+let retiroActual = null;
+
 function marcarRetiro(detalleId) {
-  var body = new URLSearchParams({ detalle_id: detalleId, csrf_token: SD.csrfToken });
+  retiroActual = retirosData.find(function (x) { return x.detalleId === detalleId; }) || null;
+  if (!retiroActual) return;
+
+  document.getElementById('retiro-sub').textContent = retiroActual.alumno + ' — ' + retiroActual.materia + ' (' + retiroActual.horario + ')';
+  document.getElementById('retiro-hora').value = horaActualArgentina();
+  document.getElementById('retiro-motivo').value = '';
+  document.getElementById('retiro-observaciones').value = '';
+  ['retiro-adulto-nombre', 'retiro-adulto-apellido', 'retiro-adulto-dni'].forEach(function (id) { document.getElementById(id).value = ''; });
+
+  // Si el alumno tiene fecha de nacimiento cargada se sugiere mayor/menor;
+  // si no, lo elige el preceptor.
+  document.querySelectorAll('input[name="retiro-mayor"]').forEach(function (radio) {
+    radio.checked = retiroActual.mayorSugerido !== null && radio.value === (retiroActual.mayorSugerido ? '1' : '0');
+  });
+  document.getElementById('retiro-sugerencia').textContent = retiroActual.mayorSugerido === null
+    ? 'No hay fecha de nacimiento cargada: elegí la opción que corresponda.'
+    : 'Sugerido según la fecha de nacimiento del alumno.';
+  actualizarCamposAdulto();
+
+  document.getElementById('modal-retiro-overlay').style.display = 'flex';
+}
+
+function actualizarCamposAdulto() {
+  var marcado = document.querySelector('input[name="retiro-mayor"]:checked');
+  document.getElementById('retiro-adulto').style.display = marcado && marcado.value === '1' ? 'none' : 'block';
+}
+
+function cerrarModalRetiro() {
+  document.getElementById('modal-retiro-overlay').style.display = 'none';
+  retiroActual = null;
+}
+
+function confirmarRetiro() {
+  if (!retiroActual) return;
+  var marcado = document.querySelector('input[name="retiro-mayor"]:checked');
+  var datos = {
+    detalle_id: retiroActual.detalleId,
+    hora_retiro: document.getElementById('retiro-hora').value,
+    motivo: document.getElementById('retiro-motivo').value.trim(),
+    es_mayor_edad: marcado ? marcado.value : '',
+    adulto_nombre: document.getElementById('retiro-adulto-nombre').value.trim(),
+    adulto_apellido: document.getElementById('retiro-adulto-apellido').value.trim(),
+    adulto_dni: document.getElementById('retiro-adulto-dni').value.trim(),
+    observaciones: document.getElementById('retiro-observaciones').value.trim(),
+    csrf_token: SD.csrfToken
+  };
+  if (!datos.hora_retiro || !datos.motivo || datos.es_mayor_edad === '') {
+    showToast('Completá la hora, el motivo y si el alumno es mayor o menor de edad.', 'warning');
+    return;
+  }
+  if (datos.es_mayor_edad === '0' && (!datos.adulto_nombre || !datos.adulto_apellido || !datos.adulto_dni)) {
+    showToast('Si el alumno es menor, cargá nombre, apellido y DNI del adulto que lo retira.', 'warning');
+    return;
+  }
+
+  var btn = document.getElementById('btn-confirmar-retiro');
+  btn.disabled = true;
+  var detalleId = retiroActual.detalleId;
   fetch('index.php?page=preceptor/registrar_retiro_ajax', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body
+    body: new URLSearchParams(datos)
   })
     .then(function (r) { return r.json(); })
     .then(function (data) {
+      btn.disabled = false;
       if (!data.ok) { showToast(data.error || 'No se pudo registrar el retiro.', 'error'); return; }
       var r = retirosData.find(function (x) { return x.detalleId === detalleId; });
-      if (r) { r.estado = 'retirado_anticipado'; r.horaRetiro = data.horaRetiro; }
-      var el = document.getElementById('retiro-accion-' + detalleId);
-      if (el) el.innerHTML = '<span class="badge badge-blue">Retirado' + (data.horaRetiro ? ' a las ' + data.horaRetiro : '') + '</span>';
+      if (r) { r.estado = 'retirado_anticipado'; r.horaRetiro = data.horaRetiro; r.retiroResumen = data.resumen; }
+      cerrarModalRetiro();
+      renderRetiros();
       showToast('Retiro anticipado registrado.', 'success');
     })
-    .catch(function () { showToast('No se pudo registrar el retiro. Verificá tu conexión.', 'error'); });
+    .catch(function () {
+      btn.disabled = false;
+      showToast('No se pudo registrar el retiro. Verificá tu conexión.', 'error');
+    });
 }
 
 // ─── INICIALIZACIÓN ───

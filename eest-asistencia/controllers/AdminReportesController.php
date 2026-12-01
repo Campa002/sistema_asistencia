@@ -172,8 +172,8 @@ class AdminReportesController {
                 'horario' => e(Asistencia::getHorarioMostrable($r['turno'], $r['bloque_horario'], $r['hora_inicio'], $r['hora_fin'])),
                 'preceptor' => e($r['preceptor_apellido'] . ', ' . $r['preceptor_nombre']),
                 'estado' => e($estadoNombres[$r['estado']] ?? $r['estado']),
-                'hora_llegada' => e($r['hora_llegada'] ? substr($r['hora_llegada'], 0, 5) : '-'),
-                'hora_retiro' => e($r['hora_retiro'] ? substr($r['hora_retiro'], 0, 5) : '-'),
+                'hora_llegada' => e($r['hora_llegada'] ? substr($r['hora_llegada'], 0, 5) . ($r['minutos_tarde'] !== null ? ' (' . (int) $r['minutos_tarde'] . ' min)' : '') : '-'),
+                'hora_retiro' => e(self::textoRetiro($r)),
                 'justificacion' => e($justificacion),
                 'falta_diaria' => $r['faltas_total'] !== null ? (float) $r['faltas_total'] : 0,
                 'observaciones' => e($r['detalle_observaciones'] ?? '-')
@@ -554,5 +554,20 @@ class AdminReportesController {
         $html .= '</tbody></table></body></html>';
 
         return $html;
+    }
+
+    /** Hora del retiro + motivo + adulto que retira (si se cargó en retiros_anticipados). */
+    private static function textoRetiro(array $r): string {
+        if (empty($r['hora_retiro'])) return '-';
+        $txt = substr($r['hora_retiro'], 0, 5);
+        if (!empty($r['retiro_motivo'])) {
+            $txt .= ' — ' . $r['retiro_motivo'];
+            if ((int) $r['retiro_mayor_edad'] === 1) {
+                $txt .= ' (mayor de edad)';
+            } elseif (!empty($r['retiro_adulto_nombre'])) {
+                $txt .= ' (retiró ' . trim($r['retiro_adulto_nombre'] . ' ' . $r['retiro_adulto_apellido']) . ', DNI ' . $r['retiro_adulto_dni'] . ')';
+            }
+        }
+        return $txt;
     }
 }

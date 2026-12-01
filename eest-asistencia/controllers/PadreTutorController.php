@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Usuario.php';
+require_once __DIR__ . '/../models/RetiroAnticipado.php';
 require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/Comunicado.php';
 require_once __DIR__ . '/../models/Mensaje.php';
@@ -174,6 +175,7 @@ class PadreTutorController {
             'faltasTotales' => $faltasTotales,
             'porcentajeAsistencia' => $porcentajeAsistencia,
             'inasistencias' => $inasistencias,
+            'retirosDetalle' => RetiroAnticipado::porAlumno($alumnoId, 20),
             'llegadasTarde' => $llegadasTarde,
             'registrosRecientes' => $registrosRecientes,
             'porMes' => $porMes,

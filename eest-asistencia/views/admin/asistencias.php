@@ -353,6 +353,7 @@ $estados_alumnos = ['presente', 'ausente', 'llegada_tarde', 'ausente_con_present
                                 <th style="text-align: left; padding: 12px 16px; font-size: 13px; font-weight: 700; color: #6C757D;">Apellido</th>
                                 <th style="text-align: left; padding: 12px 16px; font-size: 13px; font-weight: 700; color: #6C757D;">Nombre</th>
                                 <th style="text-align: left; padding: 12px 16px; font-size: 13px; font-weight: 700; color: #6C757D;">Estado</th>
+                                <th style="text-align: left; padding: 12px 16px; font-size: 13px; font-weight: 700; color: #6C757D;">Detalle</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -364,7 +365,7 @@ $estados_alumnos = ['presente', 'ausente', 'llegada_tarde', 'ausente_con_present
                                     'llegada_tarde' => '#FFF3CD',
                                     'ausente_con_presente' => '#E2E3E5',
                                     'justificado' => '#D1ECF1',
-                                    'retiro_anticipado' => '#F5C6CB',
+                                    'retirado_anticipado' => '#F5C6CB',
                                     default => '#E9ECEF',
                                 };
                                 $estado_texto = ucfirst(str_replace('_', ' ', $detalle['estado']));
@@ -377,6 +378,18 @@ $estados_alumnos = ['presente', 'ausente', 'llegada_tarde', 'ausente_con_present
                                         <span style="background: <?= $estado_color ?>; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 800; text-transform: uppercase;">
                                             <?= e($estado_texto) ?>
                                         </span>
+                                    </td>
+                                    <td style="padding: 12px 16px; font-size: 13px; color: #6C757D;">
+                                        <?php if (!empty($detalle['hora_llegada'])): ?>
+                                            Llegó <?= e(substr($detalle['hora_llegada'], 0, 5)) ?><?= $detalle['minutos_tarde'] !== null ? ' (' . e((string) $detalle['minutos_tarde']) . ' min)' : '' ?><br>
+                                        <?php endif; ?>
+                                        <?php if (!empty($detalle['retiro'])): ?>
+                                            Retiro: <?= e(RetiroAnticipado::resumen($detalle['retiro'])) ?>
+                                            <?php if (!empty($detalle['retiro']['observaciones'])): ?><br>Obs.: <?= e($detalle['retiro']['observaciones']) ?><?php endif; ?>
+                                        <?php elseif (!empty($detalle['hora_retiro'])): ?>
+                                            Retiro: <?= e(substr($detalle['hora_retiro'], 0, 5)) ?>
+                                        <?php endif; ?>
+                                        <?php if (empty($detalle['hora_llegada']) && empty($detalle['retiro']) && empty($detalle['hora_retiro'])): ?>—<?php endif; ?>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>

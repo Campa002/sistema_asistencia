@@ -72,3 +72,48 @@ WHERE ra.estado = 'modificada'
         JOIN usuarios u ON u.id = a.usuario_id
         WHERE a.registro_id = ra.id AND u.rol = 'admin')
 ORDER BY ra.fecha DESC, ra.id;
+
+-- ---------------------------------------------------------------------
+-- 2.3 Retiros anticipados con todos los datos obligatorios
+-- ---------------------------------------------------------------------
+-- retiros_anticipados: un registro por retiro (reglas_del_sistema.md §13).
+-- detalles_asistencia sigue guardando el estado 'retirado_anticipado'
+-- (0,5 falta) y la hora_retiro; esta tabla guarda el resto: motivo, si el
+-- alumno es mayor de edad y, si es menor, el adulto autorizado que lo
+-- retira (nombre, apellido y DNI), observaciones y quién lo registró.
+--   id               PK
+--   detalle_id       detalle de asistencia retirado (único: un retiro por detalle)
+--   alumno_id        alumno (redundante con el detalle, para consultas rápidas)
+--   registro_id      registro de asistencia (materia/módulo) del retiro
+--   fecha            fecha del retiro
+--   hora_retiro      hora en que se retiró
+--   motivo           obligatorio
+--   es_mayor_edad    1 = mayor de 18; 0 = menor (exige adulto_*)
+--   adulto_nombre / adulto_apellido / adulto_dni   adulto que lo retira (si es menor)
+--   observaciones    opcional
+--   registrado_por   usuario (preceptor) que lo cargó
+--   created_at       alta
+CREATE TABLE IF NOT EXISTS retiros_anticipados (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  detalle_id INT UNSIGNED NOT NULL,
+  alumno_id INT UNSIGNED NOT NULL,
+  registro_id INT UNSIGNED NOT NULL,
+  fecha DATE NOT NULL,
+  hora_retiro TIME NOT NULL,
+  motivo VARCHAR(500) NOT NULL,
+  es_mayor_edad TINYINT(1) NOT NULL DEFAULT 0,
+  adulto_nombre VARCHAR(100) DEFAULT NULL,
+  adulto_apellido VARCHAR(100) DEFAULT NULL,
+  adulto_dni VARCHAR(15) DEFAULT NULL,
+  observaciones VARCHAR(500) DEFAULT NULL,
+  registrado_por INT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_retiro_detalle (detalle_id),
+  KEY idx_retiro_alumno_fecha (alumno_id, fecha),
+  KEY idx_retiro_registro (registro_id),
+  CONSTRAINT fk_retiro_detalle FOREIGN KEY (detalle_id) REFERENCES detalles_asistencia (id) ON DELETE CASCADE,
+  CONSTRAINT fk_retiro_alumno FOREIGN KEY (alumno_id) REFERENCES usuarios (id),
+  CONSTRAINT fk_retiro_registro FOREIGN KEY (registro_id) REFERENCES registros_asistencia (id) ON DELETE CASCADE,
+  CONSTRAINT fk_retiro_usuario FOREIGN KEY (registrado_por) REFERENCES usuarios (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

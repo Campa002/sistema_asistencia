@@ -33,6 +33,12 @@ class Reporte {
                     j.estado as justificacion_estado,
                     j.tipo as justificacion_tipo,
                     j.motivo as justificacion_motivo,
+                    det.minutos_tarde,
+                    ra.motivo as retiro_motivo,
+                    ra.es_mayor_edad as retiro_mayor_edad,
+                    ra.adulto_nombre as retiro_adulto_nombre,
+                    ra.adulto_apellido as retiro_adulto_apellido,
+                    ra.adulto_dni as retiro_adulto_dni,
                     res.faltas_total
                 FROM detalles_asistencia det
                 JOIN registros_asistencia reg ON det.registro_id = reg.id
@@ -42,6 +48,7 @@ class Reporte {
                 JOIN usuarios pre ON reg.preceptor_id = pre.id
                 LEFT JOIN especialidades esp ON cur.especialidad_id = esp.id
                 LEFT JOIN justificaciones j ON j.detalle_id = det.id
+                LEFT JOIN retiros_anticipados ra ON ra.detalle_id = det.id
                 LEFT JOIN (
                     SELECT alumno_id, curso_id, fecha, turno, faltas_total
                     FROM resumen_asistencia_diaria

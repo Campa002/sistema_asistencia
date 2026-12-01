@@ -783,3 +783,13 @@ body.preceptor-menu-open {
 @media (max-width: 480px) {
   .attend-btns { flex-wrap: wrap; }
 }
+
+/* ─── Modal de retiro anticipado ─── */
+.retiro-campos { display: flex; flex-direction: column; gap: 6px; }
+.retiro-campos .attend-select, .retiro-campos .msg-input { width: 100%; margin-bottom: 8px; }
+.retiro-label { font-size: 11px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+.retiro-radios { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--gray-600); }
+.retiro-radios label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.retiro-ayuda { font-size: 12px; color: var(--gray-400); margin-bottom: 8px; }
+.retiro-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 480px) { .retiro-fila { grid-template-columns: 1fr; gap: 0; } }

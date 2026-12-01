@@ -58,6 +58,13 @@ class AdminAsistenciasController {
             $registroSeleccionado = Asistencia::getById(intval($_GET['registro_id']));
             if ($registroSeleccionado) {
                 $detallesSeleccionados = Asistencia::getDetallesByRegistroId($registroSeleccionado['id']);
+                // Datos del retiro anticipado (motivo, adulto que retira) por detalle.
+                require_once __DIR__ . '/../models/RetiroAnticipado.php';
+                $retiros = RetiroAnticipado::porDetalles(array_column($detallesSeleccionados, 'id'));
+                foreach ($detallesSeleccionados as &$det) {
+                    $det['retiro'] = $retiros[(int) $det['id']] ?? null;
+                }
+                unset($det);
                 $auditoriaSeleccionada = Asistencia::getAuditoriaByRegistroId($registroSeleccionado['id']);
                 $key = (string) $registroSeleccionado['id'];
                 if (!isset($editDataMap[$key])) {

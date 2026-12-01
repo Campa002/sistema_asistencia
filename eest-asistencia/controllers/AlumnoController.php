@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Usuario.php';
+require_once __DIR__ . '/../models/RetiroAnticipado.php';
 require_once __DIR__ . '/../models/Curso.php';
 require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/Comunicado.php';
@@ -172,6 +173,7 @@ class AlumnoController {
             'porcentajeAsistencia' => $resumenAlumno['porcentaje_asistencia'] ?? null,
             'presentes' => $resumenAlumno['presentes'] ?? 0,
             'ausentes' => $resumenAlumno['ausentes'] ?? 0,
+            'retirosDetalle' => RetiroAnticipado::porAlumno($alumnoId, 20),
             'llegadasTarde' => $resumenAlumno['llegadas_tarde'] ?? 0,
             'justificados' => $resumenAlumno['justificados'] ?? 0,
             'retiros' => $resumenAlumno['retiros_anticipados'] ?? 0,

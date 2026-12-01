@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=2">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=3">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -553,6 +553,51 @@ $turno = $portal['turnoResumen'];
   </div>
 </div>
 
+<!-- ══════════ MODAL: Retiro anticipado ══════════ -->
+<div class="modal-overlay" id="modal-retiro-overlay" style="display:none" onclick="if(event.target===this) cerrarModalRetiro()">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Retiro anticipado</div>
+        <div class="modal-sub" id="retiro-sub">—</div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="cerrarModalRetiro()">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <div class="retiro-campos">
+        <label class="retiro-label" for="retiro-hora">HORA DEL RETIRO</label>
+        <input type="time" class="attend-select" id="retiro-hora">
+
+        <label class="retiro-label" for="retiro-motivo">MOTIVO</label>
+        <textarea class="msg-input" id="retiro-motivo" rows="2" maxlength="500" placeholder="Ej: turno médico"></textarea>
+
+        <div class="retiro-label">EDAD DEL ALUMNO</div>
+        <div class="retiro-radios">
+          <label><input type="radio" name="retiro-mayor" value="0" onchange="actualizarCamposAdulto()"> Menor de edad</label>
+          <label><input type="radio" name="retiro-mayor" value="1" onchange="actualizarCamposAdulto()"> Mayor de edad</label>
+        </div>
+        <div class="retiro-ayuda" id="retiro-sugerencia"></div>
+
+        <div id="retiro-adulto">
+          <div class="retiro-label">ADULTO AUTORIZADO QUE LO RETIRA</div>
+          <div class="retiro-fila">
+            <input type="text" class="attend-select" id="retiro-adulto-nombre" maxlength="100" placeholder="Nombre">
+            <input type="text" class="attend-select" id="retiro-adulto-apellido" maxlength="100" placeholder="Apellido">
+          </div>
+          <input type="text" class="attend-select" id="retiro-adulto-dni" inputmode="numeric" maxlength="10" placeholder="DNI (sin puntos)">
+        </div>
+
+        <label class="retiro-label" for="retiro-observaciones">OBSERVACIONES (OPCIONAL)</label>
+        <textarea class="msg-input" id="retiro-observaciones" rows="2" maxlength="500"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalRetiro()">Cancelar</button>
+      <button type="button" class="btn btn-dark" id="btn-confirmar-retiro" onclick="confirmarRetiro()">Registrar retiro</button>
+    </div>
+  </div>
+</div>
+
 <!-- ══════════ MODAL: Nuevo Mensaje ══════════ -->
 <div class="modal-overlay" id="modal-nuevo-msg-overlay" style="display:none" onclick="if(event.target===this) cerrarModalNuevoMensaje()">
   <div class="modal-box modal-box-sm">
@@ -662,7 +707,10 @@ $turno = $portal['turnoResumen'];
       'horario' => substr($r['hora_inicio'], 0, 5) . ' - ' . substr($r['hora_fin'], 0, 5),
       'estado' => $r['estado'],
       'horaRetiro' => $r['hora_retiro'] ? substr($r['hora_retiro'], 0, 5) : null,
+      'horaInicio' => substr($r['hora_inicio'], 0, 5),
       'editable' => (bool) $r['editable'],
+      'mayorSugerido' => $r['mayor_sugerido'],
+      'retiroResumen' => $r['retiro'] ? RetiroAnticipado::resumen($r['retiro']) : null,
     ], $portal['retirosHoy']);
 
     echo json_encode([
@@ -680,6 +728,6 @@ $turno = $portal['turnoResumen'];
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/preceptor.js?v=5"></script>
+<script src="../public/assets/js/preceptor.js?v=6"></script>
 
 </div>
