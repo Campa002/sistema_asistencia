@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=3">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=4">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -27,9 +27,9 @@ $turno = $portal['turnoResumen'];
   </div>
   <div class="topbar-icons">
     <?php $totalNoLeidos = array_sum(array_column($portal['msgs'], 'unread')); ?>
-    <button class="notif-wrap" onclick="showView('mensajes')" aria-label="Notificaciones">
+    <button class="notif-wrap" onclick="showView('notificaciones')" aria-label="Notificaciones">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      <?php if ($totalNoLeidos > 0): ?><span class="notif-badge"><?= e($totalNoLeidos) ?></span><?php endif; ?>
+      <span class="notif-badge" id="notif-badge-count" style="<?= $portal['notifNoLeidas'] > 0 ? '' : 'display:none' ?>"><?= e((string) $portal['notifNoLeidas']) ?></span>
     </button>
 
     <button onclick="showView('perfil')" aria-label="Abrir perfil">
@@ -108,6 +108,12 @@ $turno = $portal['turnoResumen'];
       <div class="nav-item" id="nav-mensajes" onclick="showView('mensajes')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span class="nav-label">Mensajes</span>
+        <span class="nav-contador" id="nav-msgs-count" style="<?= $totalNoLeidos > 0 ? '' : 'display:none' ?>"><?= (int) $totalNoLeidos ?></span>
+      </div>
+      <div class="nav-item" id="nav-notificaciones" onclick="showView('notificaciones')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="nav-label">Notificaciones</span>
+        <span class="nav-contador" id="nav-notif-count" style="<?= $portal['notifNoLeidas'] > 0 ? '' : 'display:none' ?>"><?= (int) $portal['notifNoLeidas'] ?></span>
       </div>
       <div class="nav-item" id="nav-perfil" onclick="showView('perfil')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
@@ -405,6 +411,14 @@ $turno = $portal['turnoResumen'];
       <div class="page-title">Retiros Anticipados</div>
       <div style="font-size:13px;color:var(--gray-500);margin-bottom:16px">Asistencias de hoy — marcá el retiro anticipado de un alumno cuando corresponda.</div>
       <div id="retiros-list"></div>
+    </section>
+
+    <!-- ══════════ NOTIFICACIONES ══════════ -->
+    <section class="view" id="view-notificaciones">
+      <div class="eyebrow">Panel de Control</div>
+      <div class="page-title">Notificaciones</div>
+      <div style="font-size:13px;color:var(--gray-500);margin-bottom:16px">Alertas de inasistencias de tus cursos y avisos institucionales.</div>
+      <div id="notificaciones-list"></div>
     </section>
 
     <!-- ══════════ MENSAJES ══════════ -->
@@ -723,11 +737,20 @@ $turno = $portal['turnoResumen'];
       'contactos' => $portal['contactos'],
       'justificaciones' => $justificacionesJs,
       'retiros' => $retirosJs,
+      'notificaciones' => array_map(fn($n) => [
+        'id' => (int) $n['id'],
+        'titulo' => $n['titulo'],
+        'contenido' => $n['contenido'],
+        'tipo' => $n['tipo'],
+        'prioridad' => $n['prioridad'],
+        'fecha' => format_date_short_argentina($n['created_at']),
+        'leida' => (bool) $n['leida'],
+      ], $portal['notificaciones']),
       'csrfToken' => csrf_token(),
       'regla15' => ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1',
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/preceptor.js?v=6"></script>
+<script src="../public/assets/js/preceptor.js?v=7"></script>
 
 </div>

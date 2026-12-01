@@ -2114,3 +2114,12 @@ body.alumno-menu-abierto {
 @media (max-width: 480px) {
   #alumno-portal-root .form-tutor-fila { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* ─── Notificaciones del alumno ─── */
+#alumno-portal-root .nav-contador { background: var(--rojo); color: var(--blanco); border-radius: 10px; font-size: 10px; font-weight: 700; padding: 1px 6px; margin-left: auto; }
+#alumno-portal-root .notif-alumno { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
+#alumno-portal-root .notif-alumno:last-child { border-bottom: none; }
+#alumno-portal-root .notif-alumno.leida { opacity: .6; }
+#alumno-portal-root .notif-alumno-cuerpo { flex: 1; min-width: 0; }
+#alumno-portal-root .notif-alumno-contenido { font-size: 13px; color: var(--gris); margin: 4px 0; line-height: 1.4; word-break: break-word; }
+#alumno-portal-root .notif-alumno-btn { margin-top: 6px; background: none; border: 1.5px solid var(--borde); border-radius: 7px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--azul-medio); cursor: pointer; }

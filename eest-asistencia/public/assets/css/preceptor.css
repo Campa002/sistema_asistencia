@@ -793,3 +793,12 @@ body.preceptor-menu-open {
 .retiro-ayuda { font-size: 12px; color: var(--gray-400); margin-bottom: 8px; }
 .retiro-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (max-width: 480px) { .retiro-fila { grid-template-columns: 1fr; gap: 0; } }
+
+/* ─── Notificaciones del preceptor ─── */
+.nav-contador { background: var(--red, #DC3545); color: #fff; border-radius: 10px; font-size: 10px; font-weight: 700; padding: 1px 6px; margin-left: 6px; }
+.notif-card { margin-bottom: 10px; padding: 14px 18px; }
+.notif-card.notif-leida { opacity: .65; }
+.notif-card-cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.notif-card-fecha { font-size: 12px; color: var(--gray-400); }
+.notif-card-titulo { font-weight: 700; font-size: 14px; color: var(--gray-800, #1A2B4C); margin-bottom: 4px; }
+.notif-card-texto { font-size: 13px; color: var(--gray-600); margin-bottom: 8px; line-height: 1.4; }

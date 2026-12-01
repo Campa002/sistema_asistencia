@@ -257,6 +257,10 @@ function showView(name) {
     renderJustificaciones();
   }
 
+  if (name === 'notificaciones') {
+    renderNotificaciones();
+  }
+
   if (name === 'retiros') {
     renderRetiros();
   }
@@ -1786,6 +1790,60 @@ function confirmarRetiro() {
       btn.disabled = false;
       showToast('No se pudo registrar el retiro. Verificá tu conexión.', 'error');
     });
+}
+
+// ─── NOTIFICACIONES ───
+let notificacionesData = SD.notificaciones || [];
+
+function actualizarContador(id, valor) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = valor;
+  el.style.display = valor > 0 ? '' : 'none';
+}
+
+function actualizarContadoresNotificaciones(noLeidas) {
+  const total = typeof noLeidas === 'number'
+    ? noLeidas
+    : notificacionesData.filter(function (n) { return !n.leida; }).length;
+  actualizarContador('notif-badge-count', total);
+  actualizarContador('nav-notif-count', total);
+}
+
+function renderNotificaciones() {
+  const cont = document.getElementById('notificaciones-list');
+  if (!cont) return;
+  if (notificacionesData.length === 0) {
+    cont.innerHTML = '<div class="card" style="padding:24px;text-align:center;color:var(--gray-400)">No tenés notificaciones.</div>';
+    return;
+  }
+  const claseTipo = { alerta: 'badge-red', recordatorio: 'badge-yellow', aviso: 'badge-blue', comunicado: 'badge-gray' };
+  cont.innerHTML = notificacionesData.map(function (n) {
+    return '<div class="card notif-card' + (n.leida ? ' notif-leida' : '') + '" id="notif-card-' + n.id + '">'
+      + '<div class="notif-card-cabecera"><span class="badge ' + (claseTipo[n.tipo] || 'badge-gray') + '">' + escHTML(n.tipo) + '</span>'
+      + '<span class="notif-card-fecha">' + escHTML(n.fecha) + '</span></div>'
+      + '<div class="notif-card-titulo">' + escHTML(n.titulo) + '</div>'
+      + '<div class="notif-card-texto">' + escHTML(n.contenido) + '</div>'
+      + (n.leida ? '' : '<button class="btn btn-ghost btn-sm" onclick="marcarNotificacionLeida(' + n.id + ')">Marcar como leída</button>')
+      + '</div>';
+  }).join('');
+}
+
+function marcarNotificacionLeida(id) {
+  fetch('index.php?page=preceptor/marcar_notificacion_leida_ajax', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ notificacion_id: id, csrf_token: SD.csrfToken })
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (!data.ok) { showToast(data.error || 'No se pudo marcar como leída.', 'error'); return; }
+      const n = notificacionesData.find(function (x) { return x.id === id; });
+      if (n) n.leida = true;
+      renderNotificaciones();
+      actualizarContadoresNotificaciones(data.noLeidas);
+    })
+    .catch(function () { showToast('No se pudo marcar como leída. Verificá tu conexión.', 'error'); });
 }
 
 // ─── INICIALIZACIÓN ───

@@ -15,7 +15,7 @@ $cursoLabelLarga = $curso ? ($curso['anio'] . '° Año - ' . ($curso['especialid
 
 $curso_sidebar = $cursoLabel;
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=2">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=3">
 <link rel="stylesheet" href="../public/assets/css/toast.css">
 <div id="toast-container" class="toast-container"></div>
 
@@ -93,6 +93,11 @@ $curso_sidebar = $cursoLabel;
       <button class="nav-item" id="nav-alumnos" onclick="mostrarPantalla('pantalla-alumnos')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
         <span>Alumnos</span>
+      </button>
+      <button class="nav-item" id="nav-notificaciones" onclick="mostrarPantalla('pantalla-notificaciones')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Notificaciones</span>
+        <span class="nav-contador" id="nav-notif-count" style="<?= $portal['notifNoLeidas'] > 0 ? '' : 'display:none' ?>"><?= (int) $portal['notifNoLeidas'] ?></span>
       </button>
       <button class="nav-item" id="nav-tutor" onclick="mostrarPantalla('pantalla-tutor')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
@@ -207,6 +212,7 @@ $curso_sidebar = $cursoLabel;
           <div class="tarjeta tarjeta-notificaciones">
             <div class="avisos-cabecera">
               <span class="tarjeta-titulo" style="margin-bottom:0">Notificaciones</span>
+              <button class="ver-todos" onclick="mostrarPantalla('pantalla-notificaciones')">Ver todas</button>
             </div>
             <?php if (empty($portal['notificaciones'])): ?>
               <div style="padding:14px 0;color:#6C757D;font-size:13px;">Sin notificaciones.</div>
@@ -605,6 +611,16 @@ $curso_sidebar = $cursoLabel;
       </div>
  
  
+      <!-- PANTALLA: NOTIFICACIONES -->
+      <div class="pantalla" id="pantalla-notificaciones">
+        <h1 class="pagina-titulo">Notificaciones</h1>
+        <p class="pagina-subtitulo">Avisos de la escuela y alertas sobre tu asistencia.</p>
+        <div class="tarjeta">
+          <div id="lista-notificaciones-alumno"></div>
+        </div>
+      </div>
+
+
       <!-- PANTALLA: ASIGNAR PADRE/TUTOR -->
       <div class="pantalla" id="pantalla-tutor">
         <h1 class="pagina-titulo">Asignar Padre/Tutor</h1>
@@ -781,8 +797,16 @@ $curso_sidebar = $cursoLabel;
       'calendario' => $portal['calendario'],
       'msgs' => $portal['msgs'],
       'csrfToken' => csrf_token(),
+      'notificaciones' => array_map(fn($n) => [
+        'id' => (int) $n['id'],
+        'titulo' => $n['titulo'],
+        'contenido' => $n['contenido'],
+        'tipo' => $n['tipo'],
+        'fecha' => format_date_short_argentina($n['created_at']),
+        'leida' => (bool) $n['leida'],
+      ], $portal['notificaciones']),
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
 <script src="../public/assets/js/toast.js"></script>
-<script src="../public/assets/js/alumnos.js?v=6"></script>
+<script src="../public/assets/js/alumnos.js?v=7"></script>

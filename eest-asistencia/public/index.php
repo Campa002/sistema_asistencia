@@ -68,6 +68,18 @@ if ($page === 'preceptor/enviar_mensaje_ajax' && is_post()) {
     exit;
 }
 
+if ($page === 'preceptor/marcar_notificacion_leida_ajax' && is_post()) {
+    require_once __DIR__ . '/../models/Notificacion.php';
+    Notificacion::marcarLeidaAjax('preceptor');
+    exit;
+}
+
+if ($page === 'alumno/marcar_notificacion_leida_ajax' && is_post()) {
+    require_once __DIR__ . '/../models/Notificacion.php';
+    Notificacion::marcarLeidaAjax('alumno');
+    exit;
+}
+
 if ($page === 'preceptor/guardar_asistencia_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/PreceptorController.php';
     PreceptorController::guardarAsistenciaAjax();

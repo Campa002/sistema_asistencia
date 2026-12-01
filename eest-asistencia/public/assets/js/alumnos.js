@@ -8,6 +8,7 @@
     'pantalla-alumnos': 'nav-alumnos',
     'pantalla-mensajes': 'nav-mensajes',
     'pantalla-tutor': 'nav-tutor',
+    'pantalla-notificaciones': 'nav-notificaciones',
     'pantalla-perfil': 'nav-perfil'
   };
 
@@ -105,6 +106,10 @@
       renderConversaciones();
     }
 
+    if (id === 'pantalla-notificaciones') {
+      renderNotificacionesAlumno();
+    }
+
     const navId = SCREEN_TO_NAV[id];
     const nav = navId ? byId(navId) : null;
 
@@ -164,6 +169,54 @@
 
   // ─── MENSAJES (conversaciones reales, ver Mensaje.php) ───
   let activeConv = null;
+
+  // ─── Notificaciones (marcar como leída, H13) ───
+  let notificacionesAlumno = SD.notificaciones || [];
+
+  function actualizarContadorNotif(valor) {
+    const el = byId('nav-notif-count');
+    if (!el) return;
+    el.textContent = valor;
+    el.style.display = valor > 0 ? '' : 'none';
+  }
+
+  function renderNotificacionesAlumno() {
+    const cont = byId('lista-notificaciones-alumno');
+    if (!cont) return;
+    if (notificacionesAlumno.length === 0) {
+      cont.innerHTML = '<div class="solicitud-tutor-vacia">No tenés notificaciones.</div>';
+      return;
+    }
+    const colores = { alerta: 'rojo', aviso: 'verde', recordatorio: 'amarillo' };
+    cont.innerHTML = notificacionesAlumno.map(function (n) {
+      return '<div class="notif-alumno' + (n.leida ? ' leida' : '') + '">' +
+        '<div class="notificacion-dot ' + (colores[n.tipo] || 'verde') + '"></div>' +
+        '<div class="notif-alumno-cuerpo">' +
+        '<div class="notificacion-texto">' + escaparHTML(n.titulo) + '</div>' +
+        '<div class="notif-alumno-contenido">' + escaparHTML(n.contenido) + '</div>' +
+        '<div class="notificacion-tiempo">' + escaparHTML(n.fecha) + '</div>' +
+        (n.leida ? '' : '<button type="button" class="notif-alumno-btn" onclick="marcarNotificacionLeidaAlumno(' + n.id + ')">Marcar como leída</button>') +
+        '</div></div>';
+    }).join('');
+  }
+  window.renderNotificacionesAlumno = renderNotificacionesAlumno;
+
+  window.marcarNotificacionLeidaAlumno = function (id) {
+    fetch('index.php?page=alumno/marcar_notificacion_leida_ajax', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ notificacion_id: id, csrf_token: SD.csrfToken })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.ok) { showToast(data.error || 'No se pudo marcar como leída.', 'error'); return; }
+        const n = notificacionesAlumno.find(function (x) { return x.id === id; });
+        if (n) n.leida = true;
+        renderNotificacionesAlumno();
+        actualizarContadorNotif(data.noLeidas);
+      })
+      .catch(function () { showToast('No se pudo marcar como leída. Verificá tu conexión.', 'error'); });
+  };
 
   // ─── Asignar Padre/Tutor ───
   const ETIQUETAS_ESTADO_TUTOR = { pendiente: 'Pendiente', aprobado: 'Aprobada', rechazado: 'Rechazada' };

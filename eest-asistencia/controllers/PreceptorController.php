@@ -5,6 +5,7 @@ require_once __DIR__ . '/../models/Asistencia.php';
 require_once __DIR__ . '/../models/CalculadoraFaltas.php';
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../models/RetiroAnticipado.php';
+require_once __DIR__ . '/../models/Notificacion.php';
 require_once __DIR__ . '/../models/Mensaje.php';
 require_once __DIR__ . '/../models/Comunicado.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -314,6 +315,9 @@ class PreceptorController {
             'contactos' => $contactos,
             'justificaciones' => $justificaciones,
             'retirosHoy' => $retirosHoy,
+            // Notificaciones por rol/curso o dirigidas a este preceptor (H13).
+            'notificaciones' => Notificacion::visiblesPara($preceptorId, 'preceptor', null, 30),
+            'notifNoLeidas' => Notificacion::contarNoLeidas($preceptorId, 'preceptor'),
             'fechaHoyLarga' => self::fechaLarga($hoy),
         ];
     }
