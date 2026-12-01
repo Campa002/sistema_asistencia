@@ -193,3 +193,12 @@ CREATE TABLE IF NOT EXISTS actas_inasistencia (
   CONSTRAINT fk_acta_alumno FOREIGN KEY (alumno_id) REFERENCES usuarios (id),
   CONSTRAINT fk_acta_usuario FOREIGN KEY (realizada_por) REFERENCES usuarios (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 3.3 Backup en Linux: ruta opcional de mysqldump
+-- ---------------------------------------------------------------------
+-- mysqldump_path: ruta completa a mysqldump/mariadb-dump si no está en
+-- las rutas típicas ni en el PATH del servidor (vacío = buscar solo).
+INSERT INTO configuracion_sistema (clave, valor, descripcion, tipo)
+SELECT 'mysqldump_path', '', 'Ruta completa de mysqldump (vacío = buscar automáticamente)', 'texto'
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM configuracion_sistema WHERE clave = 'mysqldump_path');

@@ -282,7 +282,7 @@ class AdminGestionTecnicaController {
         $mysqldumpPath = self::localizarMysqldump();
         if ($mysqldumpPath === null) {
             $idFallido = BackupRegistro::create('(sin generar)', null, 'manual', $usuarioId, 'fallido', 'mysqldump no encontrado en el servidor');
-            return ['exito' => false, 'error' => 'mysqldump no está disponible en este servidor. Verifique la instalación de MySQL/MariaDB.', 'registro_id' => $idFallido];
+            return ['exito' => false, 'error' => 'No se encontró mysqldump en este servidor. Instalá el cliente de MySQL/MariaDB (en Linux: paquete mariadb-client o mysql-client) o cargá su ruta completa en el parámetro "mysqldump_path" de Gestión Técnica.', 'registro_id' => $idFallido];
         }
 
         $nombreArchivo = 'backup_' . date('Y-m-d_His') . '.sql';
@@ -309,6 +309,11 @@ class AdminGestionTecnicaController {
             1 => ['file', $rutaCompleta, 'w'],
             2 => ['pipe', 'w']
         ];
+
+        if (!function_exists('proc_open')) {
+            $idFallido = BackupRegistro::create($nombreArchivo, null, 'manual', $usuarioId, 'fallido', 'proc_open deshabilitado en PHP');
+            return ['exito' => false, 'error' => 'El servidor tiene deshabilitada la función proc_open de PHP (disable_functions): no se puede ejecutar mysqldump desde la aplicación. Hacé el backup desde la consola del servidor.', 'registro_id' => $idFallido];
+        }
 
         $process = @proc_open($comando, $descriptorspec, $pipes, $backupsDir, $env ?: null);
         if (!is_resource($process)) {
@@ -338,17 +343,42 @@ class AdminGestionTecnicaController {
     }
 
     /**
-     * Ubica el binario mysqldump en instalaciones típicas de XAMPP. Si no lo
-     * encuentra, se reporta claramente en vez de intentar un workaround.
+     * Ubica mysqldump (o mariadb-dump) en Windows y Linux (H19), en este orden:
+     *  1. El parámetro mysqldump_path de Gestión Técnica, si apunta a un archivo.
+     *  2. Rutas típicas de XAMPP (Windows y Linux) y de paquetes Linux.
+     *  3. Las carpetas del PATH del sistema (equivalente a which/where, sin
+     *     depender de shell_exec, que suele estar deshabilitado en hostings).
      */
     private static function localizarMysqldump(): ?string {
-        $candidatos = [
-            'C:\\xampp\\mysql\\bin\\mysqldump.exe',
-            dirname(PHP_BINARY) . '\\..\\mysql\\bin\\mysqldump.exe'
-        ];
+        $configurado = trim((string) ConfiguracionSistema::getValor('mysqldump_path', ''));
+        if ($configurado !== '' && is_file($configurado)) {
+            return $configurado;
+        }
+
+        $esWindows = DIRECTORY_SEPARATOR === '\\';
+        $nombres = $esWindows ? ['mysqldump.exe', 'mariadb-dump.exe'] : ['mysqldump', 'mariadb-dump'];
+        $candidatos = $esWindows
+            ? [
+                'C:\\xampp\\mysql\\bin\\mysqldump.exe',
+                dirname(PHP_BINARY) . '\\..\\mysql\\bin\\mysqldump.exe',
+            ]
+            : [
+                '/usr/bin/mysqldump', '/usr/bin/mariadb-dump',
+                '/usr/local/bin/mysqldump', '/usr/local/bin/mariadb-dump',
+                '/usr/local/mysql/bin/mysqldump',
+                '/opt/lampp/bin/mysqldump',
+                '/usr/sbin/mysqldump',
+            ];
+
+        foreach (array_filter(explode(PATH_SEPARATOR, (string) getenv('PATH'))) as $dir) {
+            foreach ($nombres as $nombre) {
+                $candidatos[] = rtrim($dir, '\\/') . DIRECTORY_SEPARATOR . $nombre;
+            }
+        }
+
         foreach ($candidatos as $candidato) {
-            $real = realpath($candidato);
-            if ($real !== false && is_file($real)) {
+            $real = @realpath($candidato);
+            if ($real !== false && is_file($real) && ($esWindows || is_executable($real))) {
                 return $real;
             }
         }
