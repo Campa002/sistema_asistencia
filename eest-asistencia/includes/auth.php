@@ -78,7 +78,16 @@ function require_any_role(array $roles): void {
 }
 
 function login_user(array $user): void {
-    // NO usar session_regenerate_id en XAMPP — puede destruir la sesión
+    // Nuevo id de sesión al iniciar sesión (evita fijación de sesión, N2).
+    // El comentario anterior decía que en XAMPP "puede destruir la sesión":
+    // con session_regenerate_id(true) los datos de $_SESSION se conservan y
+    // solo se descarta el id viejo. Probado con el servidor de PHP; si en
+    // algún XAMPP diera problemas, ver docs/AUDITORIA_FINAL.md.
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_regenerate_id(true);
+    }
+    // Token CSRF nuevo para la sesión autenticada.
+    unset($_SESSION['csrf_token']);
     $_SESSION['usuario_id'] = (int)$user['id'];
     $_SESSION['nombre']     = $user['nombre'];
     $_SESSION['apellido']   = $user['apellido'];

@@ -53,6 +53,7 @@ $css_path = url('assets/css/styles.css');
 
             <form method="POST" action="<?= url('index.php?page=login') ?>">
                 <input type="hidden" name="action" value="login">
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 
                 <div class="form-group">
                     <label for="email">Usuario o Email</label>

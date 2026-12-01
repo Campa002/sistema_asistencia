@@ -54,6 +54,7 @@ $css_path = url('assets/css/styles.css');
 
             <form method="POST" action="<?= url('index.php?page=register_alumno') ?>">
                 <input type="hidden" name="action" value="register_alumno">
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 
                 <div class="form-group">
                     <label for="nombre">Nombre</label>

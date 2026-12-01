@@ -6,6 +6,10 @@ require_once __DIR__ . '/../includes/helpers.php';
 class AuthController {
 
     public static function login(): void {
+        if (!verify_csrf_token((string) input('csrf_token', ''))) {
+            $_SESSION['error'] = 'La página de ingreso venció. Volvé a intentarlo.';
+            redirect('index.php?page=login');
+        }
         $email    = trim(input('email', ''));
         $password = input('password', '');
 
@@ -66,6 +70,10 @@ class AuthController {
      */
     public static function registerAlumno(): void {
         require_once __DIR__ . '/../models/Matricula.php';
+        if (!verify_csrf_token((string) input('csrf_token', ''))) {
+            $_SESSION['error'] = 'El formulario venció. Volvé a completarlo.';
+            redirect('index.php?page=register_alumno');
+        }
         $nombre          = trim((string) input('nombre', ''));
         $apellido        = trim((string) input('apellido', ''));
         $email           = strtolower(trim((string) input('email', '')));
