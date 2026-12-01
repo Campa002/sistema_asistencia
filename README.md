@@ -89,7 +89,7 @@ eest-asistencia/
 ├── sql/               database.sql, seed.sql, updates.sql
 ├── scripts/           recalcular_resumenes.php (tareas de consola)
 ├── tests/             run.php e integracion.md
-├── docs/              reglas, informe, aclaraciones, DEPLOY.md, AUDITORIA_FINAL.md
+├── docs/              reglas, informe, aclaraciones, DEPLOY.md
 ├── backups/           backups generados desde Gestión Técnica (no se suben a git)
 └── vendor/            Dompdf (commiteado a propósito)
 ```
@@ -99,4 +99,3 @@ eest-asistencia/
 - [`docs/reglas_del_sistema.md`](eest-asistencia/docs/reglas_del_sistema.md): reglas que manda sobre todo lo demás.
 - [`docs/informe_actualizado.md`](eest-asistencia/docs/informe_actualizado.md) y [`docs/aclaraciones.md`](eest-asistencia/docs/aclaraciones.md).
 - [`docs/DEPLOY.md`](eest-asistencia/docs/DEPLOY.md): requisitos y pasos para el servidor (Apache o Nginx, Windows o Linux).
-- [`docs/AUDITORIA_FINAL.md`](eest-asistencia/docs/AUDITORIA_FINAL.md): estado de esta entrega y pendientes.

@@ -81,8 +81,7 @@ function login_user(array $user): void {
     // Nuevo id de sesión al iniciar sesión (evita fijación de sesión, N2).
     // El comentario anterior decía que en XAMPP "puede destruir la sesión":
     // con session_regenerate_id(true) los datos de $_SESSION se conservan y
-    // solo se descarta el id viejo. Probado con el servidor de PHP; si en
-    // algún XAMPP diera problemas, ver docs/AUDITORIA_FINAL.md.
+    // solo se descarta el id viejo.
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_regenerate_id(true);
     }
