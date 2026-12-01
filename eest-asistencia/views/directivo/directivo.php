@@ -1078,4 +1078,4 @@ header('Pragma: no-cache');
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=1"></script>
-<script src="../public/assets/js/directivo.js?v=7"></script>
+<script src="../public/assets/js/directivo.js?v=8"></script>

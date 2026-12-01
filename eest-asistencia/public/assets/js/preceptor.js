@@ -342,7 +342,7 @@ function renderCourses(filter = '') {
               <div class="course-modulo-row">
                 <div>
                   ${badgeModulo}
-                  <span class="course-modulo-nombre">${m.materiaNombre}</span>
+                  <span class="course-modulo-nombre">${escHTML(m.materiaNombre)}</span>
                   <span class="course-modulo-horario">${m.horario}</span>
                 </div>
                 ${accionModulo}
@@ -395,7 +395,7 @@ function renderCourses(filter = '') {
           </div>
 
           <div class="course-name">
-            ${course.name}
+            ${escHTML(course.name)}
           </div>
 
           <div class="course-meta">
@@ -555,7 +555,7 @@ function renderModuloSelect() {
 
   select.innerHTML = tomarOpciones
     .map(function (h, i) {
-      return `<option value="${i}">${h.materiaNombre} (${h.horaInicio} – ${h.horaFin})</option>`;
+      return `<option value="${i}">${escHTML(h.materiaNombre)} (${escHTML(h.horaInicio)} – ${escHTML(h.horaFin)})</option>`;
     })
     .join('');
 
@@ -780,13 +780,13 @@ function renderHistorial() {
           <div class="hist-card-header">
             <div>
               <div class="hist-course">
-                ${history.course}
+                ${escHTML(history.course)}
               </div>
 
               <div class="hist-date">
                 📅 ${history.date}
                 | Turno:
-                ${history.turno}
+                ${escHTML(history.turno)}
               </div>
             </div>
 
@@ -1072,8 +1072,8 @@ function renderAlumnos() {
                     color: var(--gray-800);
                   "
                 >
-                  ${student.last},
-                  ${student.first}
+                  ${escHTML(student.last)},
+                  ${escHTML(student.first)}
                 </div>
 
                 <div
@@ -1088,8 +1088,8 @@ function renderAlumnos() {
             </div>
           </td>
 
-          <td>${student.dni || '—'}</td>
-          <td>${student.course}</td>
+          <td>${escHTML(student.dni || '—')}</td>
+          <td>${escHTML(student.course)}</td>
 
           <td>
             <span class="badge badge-blue">
@@ -1450,7 +1450,7 @@ function newMsg() {
     select.innerHTML = contactosData.length === 0
       ? '<option value="">No tenés destinatarios disponibles todavía</option>'
       : contactosData.map(function (c) {
-          return `<option value="${c.id}">${c.nombre}</option>`;
+          return `<option value="${c.id}">${escHTML(c.nombre)}</option>`;
         }).join('');
   }
 
@@ -1596,15 +1596,15 @@ function renderJustificaciones() {
     var acciones = j.estado === 'pendiente'
       ? '<button class="btn btn-dark btn-sm" onclick="aprobarJustificacion(' + j.id + ')" style="margin-right:8px">Aprobar</button>'
         + '<button class="btn btn-ghost btn-sm" onclick="abrirModalRechazoJustificacion(' + j.id + ')">Rechazar</button>'
-      : (j.comentarioRevisor ? '<div style="font-size:12px;color:var(--gray-500)">' + j.comentarioRevisor + '</div>' : '');
+      : (j.comentarioRevisor ? '<div style="font-size:12px;color:var(--gray-500)">' + escHTML(j.comentarioRevisor) + '</div>' : '');
 
     return '<div class="card" id="just-card-' + j.id + '" style="margin-bottom:12px;padding:16px 18px">'
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px">'
-      + '<div><div class="student-name">' + j.alumno + '</div>'
-      + '<div style="font-size:12px;color:var(--gray-500)">' + j.curso + ' — ' + j.materia + ' — ' + j.fecha + '</div></div>'
+      + '<div><div class="student-name">' + escHTML(j.alumno) + '</div>'
+      + '<div style="font-size:12px;color:var(--gray-500)">' + escHTML(j.curso + ' — ' + j.materia + ' — ' + j.fecha) + '</div></div>'
       + '<span class="badge ' + estadoInfo[1] + '" id="just-badge-' + j.id + '">' + estadoInfo[0] + '</span>'
       + '</div>'
-      + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + (etiquetasTipo[j.tipo] || j.tipo) + ':</b> ' + j.motivo + '</div>'
+      + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + escHTML(etiquetasTipo[j.tipo] || j.tipo) + ':</b> ' + escHTML(j.motivo) + '</div>'
       + '<div style="font-size:11px;color:var(--gray-400);margin-bottom:10px">Enviado por ' + j.enviadoPor + '</div>'
       + '<div id="just-acciones-' + j.id + '">' + acciones + '</div>'
       + '</div>';

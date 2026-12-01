@@ -109,8 +109,8 @@ function renderJustificaciones(){
     ? ausenciasJustificablesData.map(function (a) {
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F1F3F5;">'
           + '<div><div style="font-weight:600;font-size:13.5px;">' + a.fecha + '</div>'
-          + '<div style="font-size:12px;color:#6C757D;">' + a.materia + '</div></div>'
-          + '<button class="btn-soporte" style="padding:7px 14px;font-size:12.5px;" onclick="abrirModalJustificar(' + a.detalleId + ', \'' + a.fecha + '\', \'' + a.materia.replace(/'/g, "\\'") + '\')">Justificar</button>'
+          + '<div style="font-size:12px;color:#6C757D;">' + Polling.esc(a.materia) + '</div></div>'
+          + '<button class="btn-soporte" style="padding:7px 14px;font-size:12.5px;" onclick="abrirModalJustificar(' + a.detalleId + ', \'' + Polling.esc(a.fecha) + '\', ' + Polling.esc(JSON.stringify(a.materia)) + ')">Justificar</button>'
           + '</div>';
       }).join('')
     : '<div style="padding:12px 0;color:#6C757D;font-size:13px;">No hay ausencias pendientes de justificar.</div>';
@@ -120,11 +120,11 @@ function renderJustificaciones(){
         var color = j.estado === 'aprobada' ? '#28A745' : (j.estado === 'rechazada' ? '#DC3545' : '#F39C12');
         return '<div style="padding:10px 0;border-bottom:1px solid #F1F3F5;">'
           + '<div style="display:flex;justify-content:space-between;align-items:center;">'
-          + '<div style="font-weight:600;font-size:13.5px;">' + j.fecha + ' — ' + j.materia + '</div>'
+          + '<div style="font-weight:600;font-size:13.5px;">' + Polling.esc(j.fecha + ' — ' + j.materia) + '</div>'
           + '<span style="color:' + color + ';font-weight:700;font-size:12px;">' + ETIQUETAS_ESTADO_JUST[j.estado] + '</span>'
           + '</div>'
-          + '<div style="font-size:12px;color:#6C757D;">' + ETIQUETAS_TIPO_JUST[j.tipo] + ': ' + j.motivo + '</div>'
-          + (j.comentarioRevisor ? '<div style="font-size:12px;color:#6C757D;margin-top:2px;"><i>' + j.comentarioRevisor + '</i></div>' : '')
+          + '<div style="font-size:12px;color:#6C757D;">' + Polling.esc(ETIQUETAS_TIPO_JUST[j.tipo] || j.tipo) + ': ' + Polling.esc(j.motivo) + '</div>'
+          + (j.comentarioRevisor ? '<div style="font-size:12px;color:#6C757D;margin-top:2px;"><i>' + Polling.esc(j.comentarioRevisor) + '</i></div>' : '')
           + '</div>';
       }).join('')
     : '<div style="padding:12px 0;color:#6C757D;font-size:13px;">Todavía no enviaste ninguna justificación.</div>';

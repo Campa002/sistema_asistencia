@@ -596,7 +596,7 @@ function abrirModalAsignar(reemplazoId) {
         return;
       }
       select.innerHTML = data.preceptores
-        .map(function (p) { return '<option value="' + p.id + '">' + p.apellido + ', ' + p.nombre + '</option>'; })
+        .map(function (p) { return '<option value="' + p.id + '">' + escHTMLDirectivo(p.apellido + ', ' + p.nombre) + '</option>'; })
         .join('');
     })
     .catch(function () {
@@ -780,12 +780,12 @@ function onCambioFechaOCursoNuevoReemplazo() {
       }
       if (materia) {
         materia.innerHTML = data.materias.length
-          ? data.materias.map(function (m) { return '<option value="' + m.materiaId + '">' + m.materiaNombre + ' (' + m.horaInicio + ' – ' + m.horaFin + ')</option>'; }).join('')
+          ? data.materias.map(function (m) { return '<option value="' + m.materiaId + '">' + escHTMLDirectivo(m.materiaNombre + ' (' + m.horaInicio + ' – ' + m.horaFin + ')') + '</option>'; }).join('')
           : '<option value="">Ese curso no tiene clases agendadas ese día</option>';
       }
       if (preceptor) {
         preceptor.innerHTML = data.preceptores.length
-          ? data.preceptores.map(function (p) { return '<option value="' + p.id + '">' + p.apellido + ', ' + p.nombre + (p.esTitular ? ' (titular)' : ' (taller)') + '</option>'; }).join('')
+          ? data.preceptores.map(function (p) { return '<option value="' + p.id + '">' + escHTMLDirectivo(p.apellido + ', ' + p.nombre) + (p.esTitular ? ' (titular)' : ' (taller)') + '</option>'; }).join('')
           : '<option value="">Ese curso no tiene preceptor asignado</option>';
       }
     })
