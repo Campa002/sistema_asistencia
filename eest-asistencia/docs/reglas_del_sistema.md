@@ -278,6 +278,14 @@ Máximo 1 falta por alumno y día. Nunca más de 1.
 - Justificado → 1 (queda marcado como justificado pero suma falta)
 
 #### Doble turno:
+El día se divide en turno principal y contraturno. Las clases de contraturno cuentan como un solo bloque aunque ocupen más de un turno horario.
+- El turno principal es el marcado como principal del curso (`curso_turnos.es_turno_principal`, o `cursos.turno`).
+- El contraturno son todas las demás clases de ese día del curso (talleres, materias de contraturno), aunque estén en dos turnos horarios (por ejemplo, tarde y vespertino).
+- Los turnos de cada día salen del horario del curso para ese día de la semana.
+- Si ese día el curso tiene clases del turno principal y de contraturno, es día de doble turno: cada bloque vale como máximo 0.5 y el día como máximo 1.
+- Si ese día solo tiene clases de uno de los dos, es día de turno único (máximo 1).
+
+Pesos en día de doble turno:
 - Presente en ambos → 0
 - Llegada tarde en un turno → 0.25
 - Retirado anticipado en un turno → 0.5
@@ -288,6 +296,8 @@ Máximo 1 falta por alumno y día. Nunca más de 1.
 ### Casos especiales dentro de un mismo turno:
 - 1ra hora ausente, 2da hora presente → 1 falta para ese turno
 - 1ra hora presente, 2da hora ausente → 0.5 faltas (retiro anticipado)
+- 1ra hora llegada tarde, 2da hora ausente → 0.75 faltas (0.25 + 0.5) en turno único
+- Varias llegadas tarde en el mismo turno cuentan una sola vez (0.25)
 
 ## 9. Estados del registro general de asistencia
 - Abierto: preceptor inició pero no finalizó

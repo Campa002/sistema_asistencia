@@ -9,7 +9,7 @@ class Asistencia {
     // Horarios institucionales de cada bloque, tal como figuran en los
     // Excel oficiales (Horarios ciclo básico / ciclo superior). Uso
     // exclusivo de presentación (getBloqueHorarioInfo/getHorarioMostrable):
-    // no interviene en calcularResumenDiario/calcularFaltaTurno ni en
+    // no interviene en calcularResumenDiario/CalculadoraFaltas ni en
     // ninguna otra función de cálculo de faltas.
     private static $bloques_horarios = [
         'mañana' => [
@@ -636,6 +636,20 @@ class Asistencia {
         $stmt->execute([$registroId, $alumnoId, $usuarioId, $accion, $campoModificado, $valorAnterior, $valorNuevo, $observaciones]);
     }
 
+    /**
+     * Recalcula resumen_asistencia_diaria de un curso en una fecha.
+     *
+     * Regla (reglas_del_sistema.md §8): el día se divide en TURNO PRINCIPAL y
+     * CONTRATURNO, según el horario de ese día (asignaciones_materias del día
+     * de la semana, ciclo lectivo del curso, activo = 1), no según
+     * curso_turnos. Si ese día hay clases de los dos, es día de doble turno
+     * (tope 0,5 por bloque); si no, turno único (tope 1). La agrupación y el
+     * cálculo son puros (CalculadoraFaltas::armarBloquesDia / calcularDia).
+     *
+     * Se guarda una fila por bloque: el principal con su turno y el
+     * contraturno con el primer turno horario que ocupa. Las filas de ese
+     * curso y fecha en otros turnos (de cálculos anteriores) se borran.
+     */
     public static function calcularResumenDiario($cursoId, $fecha) {
         $db = Database::getConnection();
         $curso = Curso::getById($cursoId);
@@ -643,106 +657,93 @@ class Asistencia {
             return false;
         }
 
-        $stmt = $db->prepare("SELECT id, curso_id, fecha, bloque_horario, turno FROM registros_asistencia
+        $stmt = $db->prepare("SELECT id, bloque_horario, turno, hora_inicio FROM registros_asistencia
                               WHERE curso_id = ? AND fecha = ? AND estado != 'anulada'");
         $stmt->execute([$cursoId, $fecha]);
         $registros = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Fuente de verdad de los turnos del curso: curso_turnos (config real),
-        // NO lo que casualmente tenga registrado ese día puntual. Un curso de
-        // doble turno sigue siendo de doble turno aunque, un día particular,
-        // solo se haya tomado asistencia en uno de los dos (el otro turno
-        // simplemente no aporta detalle ese día, no cambia su condición).
-        $turnos = self::getTurnosOficialesCurso($cursoId, $curso);
-        $esDobleTurno = count($turnos) > 1;
-        // Doble turno: cada turno vale como máximo 0.5 (dos turnos ausentes
-        // suman 1.0 el día). Turno único: cada turno (el único que hay) vale
-        // como máximo 1.0. Nunca depende de cuántas materias/bloques haya.
-        $topePorTurno = $esDobleTurno ? 0.5 : 1.0;
-
-        $alumnos = Curso::getAlumnosByCursoId($cursoId, (int) $curso['ciclo_lectivo']);
-
-        foreach ($alumnos as $alumno) {
-            foreach ($turnos as $turno) {
-                $registrosTurno = array_values(array_filter(
-                    $registros,
-                    fn($reg) => self::normalizeTurno($reg['turno'] ?? null) === $turno
-                ));
-
-                [$faltas, $tieneJustificacion, $detalleCalculo] = self::calcularFaltaTurno(
-                    $registrosTurno,
-                    $alumno['id'],
-                    $topePorTurno
-                );
-
-                self::guardarResumenDiario($alumno['id'], $cursoId, $fecha, $turno, $faltas, $tieneJustificacion, $detalleCalculo);
+        // Estados de todos los alumnos en esos registros, en una sola consulta.
+        $estados = [];
+        if ($registros) {
+            $ids = array_column($registros, 'id');
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmtD = $db->prepare("SELECT registro_id, alumno_id, estado FROM detalles_asistencia WHERE registro_id IN ($in)");
+            $stmtD->execute($ids);
+            foreach ($stmtD->fetchAll(PDO::FETCH_ASSOC) as $d) {
+                $estados[(int) $d['alumno_id']][(int) $d['registro_id']] = self::normalizeDetalleEstado($d['estado']);
             }
+        }
+
+        $turnoPrincipal = self::turnoPrincipalCurso((int) $cursoId, $curso);
+        $turnosHorario = self::turnosDelHorario((int) $cursoId, $fecha, (int) $curso['ciclo_lectivo']);
+
+        $turnosGuardados = [];
+        $alumnos = Curso::getAlumnosByCursoId($cursoId, (int) $curso['ciclo_lectivo']);
+        foreach ($alumnos as $alumno) {
+            $alumnoId = (int) $alumno['id'];
+            $regsAlumno = [];
+            foreach ($registros as $reg) {
+                if (!isset($estados[$alumnoId][(int) $reg['id']])) continue;
+                $regsAlumno[] = [
+                    'turno' => self::normalizeTurno($reg['turno'] ?? null),
+                    'bloque_horario' => $reg['bloque_horario'],
+                    'hora_inicio' => $reg['hora_inicio'],
+                    'estado' => $estados[$alumnoId][(int) $reg['id']],
+                ];
+            }
+
+            $armado = CalculadoraFaltas::armarBloquesDia($turnoPrincipal, $turnosHorario, $regsAlumno);
+            $estadosPorClave = array_map(fn($b) => $b['estados'], $armado['bloques']);
+            $dia = CalculadoraFaltas::calcularDia($estadosPorClave, $armado['doble']);
+
+            foreach ($armado['bloques'] as $clave => $bloque) {
+                $partes = [];
+                foreach ($bloque['estados'] as $hora => $lista) {
+                    $partes[] = "$hora: " . implode(', ', $lista);
+                }
+                $detalle = ($clave === 'principal' ? 'Turno principal' : 'Contraturno') . " ({$bloque['turno']})"
+                    . ($armado['doble'] ? ', doble turno' : ', turno único')
+                    . ($partes ? ' — ' . implode(' | ', $partes) : ' — sin tomas');
+                $r = $dia['porTurno'][$clave];
+                self::guardarResumenDiario($alumnoId, $cursoId, $fecha, $bloque['turno'], $r['faltas'], $r['justificado'], $detalle);
+                $turnosGuardados[$bloque['turno']] = true;
+            }
+        }
+
+        // Borrar filas de este curso y fecha en turnos que ya no corresponden
+        // (por ejemplo, el "vespertino" de un contraturno que ahora se guarda
+        // junto con la "tarde").
+        if ($turnosGuardados) {
+            $tg = array_keys($turnosGuardados);
+            $in = implode(',', array_fill(0, count($tg), '?'));
+            $db->prepare("DELETE FROM resumen_asistencia_diaria WHERE curso_id = ? AND fecha = ? AND turno NOT IN ($in)")
+               ->execute([$cursoId, $fecha, ...$tg]);
         }
 
         return true;
     }
 
-    /**
-     * Turnos oficiales de un curso según curso_turnos (uno o dos turnos).
-     * Si el curso no tuviera fila en curso_turnos (no debería pasar con los
-     * datos actuales), cae de forma defensiva al turno único de cursos.turno.
-     */
-    private static function getTurnosOficialesCurso($cursoId, array $curso): array {
+    /** Turno principal del curso: curso_turnos.es_turno_principal = 1, o cursos.turno. */
+    private static function turnoPrincipalCurso(int $cursoId, array $curso): string {
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT turno FROM curso_turnos WHERE curso_id = ? ORDER BY es_turno_principal DESC, id ASC");
+        $stmt = $db->prepare("SELECT turno FROM curso_turnos WHERE curso_id = ? AND es_turno_principal = 1 ORDER BY id LIMIT 1");
         $stmt->execute([$cursoId]);
-        $turnos = array_map(fn($t) => self::normalizeTurno($t), $stmt->fetchAll(PDO::FETCH_COLUMN));
-        $turnos = array_values(array_unique($turnos));
-
-        if (empty($turnos)) {
-            $turnos = [self::normalizeTurno($curso['turno'] ?? null)];
-        }
-
-        return $turnos;
+        $turno = $stmt->fetchColumn();
+        return self::normalizeTurno($turno ?: ($curso['turno'] ?? null));
     }
 
-    /**
-     * Calcula la falta correspondiente a UN turno (no una hora de reloj: es
-     * el bloque "primera_hora"/"segunda_hora" del turno, cada uno pudiendo
-     * corresponder a una materia distinta o a una misma materia larga que
-     * ocupe ambos — el peso se calcula por turno, nunca se multiplica por
-     * cantidad de materias/bloques registrados).
-     *
-     * $tope es 1.0 para curso de un solo turno, 0.5 para cada turno de un
-     * curso de doble turno (ver calcularResumenDiario).
-     *
-     * @return array{0: float, 1: bool, 2: string} [falta, tieneJustificacion, detalleCalculo]
-     */
-    private static function calcularFaltaTurno(array $registrosTurno, $alumnoId, float $tope): array {
-        // Junta los estados del alumno por bloque y delega el cálculo en
-        // CalculadoraFaltas::calcularTurno() (lógica pura, con tests en
-        // tests/run.php). $tope 0.5 = curso de doble turno.
-        $detalleCalculo = [];
-        $estadosPorBloque = [];
-
-        foreach ($registrosTurno as $reg) {
-            $detalle = self::getDetalleAlumno($reg['id'], $alumnoId);
-            if (!$detalle) {
-                continue;
-            }
-            $estado = self::normalizeDetalleEstado($detalle['estado'] ?? null);
-            $detalleCalculo[] = "Bloque {$reg['bloque_horario']}: $estado";
-            $estadosPorBloque[$reg['bloque_horario']][] = $estado;
-        }
-
-        if (empty($detalleCalculo)) {
-            return [0.0, false, ''];
-        }
-
-        $r = CalculadoraFaltas::calcularTurno($estadosPorBloque, $tope < 1.0);
-        return [$r['faltas'], $r['justificado'], implode(' | ', $detalleCalculo)];
-    }
-
-    private static function getDetalleAlumno($registroId, $alumnoId) {
+    /** Turnos horarios con clases ese día según el horario del curso. */
+    private static function turnosDelHorario(int $cursoId, string $fecha, int $ciclo): array {
+        $dia = (int) (new DateTimeImmutable($fecha))->format('N');
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT * FROM detalles_asistencia WHERE registro_id = ? AND alumno_id = ? LIMIT 1");
-        $stmt->execute([$registroId, $alumnoId]);
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt = $db->prepare("SELECT modulo_horario, hora_inicio FROM asignaciones_materias
+                              WHERE curso_id = ? AND dia_semana = ? AND ciclo_lectivo = ? AND activo = 1");
+        $stmt->execute([$cursoId, $dia, $ciclo]);
+        $turnos = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $a) {
+            $turnos[CalculadoraFaltas::turnoDeClase($a['modulo_horario'], $a['hora_inicio'])] = true;
+        }
+        return array_keys($turnos);
     }
 
     private static function guardarResumenDiario($alumnoId, $cursoId, $fecha, $turno, $faltas, $tieneJustificacion, $detalleCalculo) {

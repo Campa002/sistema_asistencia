@@ -210,3 +210,22 @@ FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM configuracion_sistema WHERE clave = 'm
 -- de 0,25 falta por cada llegada tarde (reglas_del_sistema.md §8). Ningún
 -- código la usaba.
 DELETE FROM configuracion_sistema WHERE clave = 'maximo_tardanzas';
+
+-- ---------------------------------------------------------------------
+-- Etapa 2 · B — DIAGNÓSTICO (solo lectura): cursos con clases en 3 turnos el mismo día
+-- ---------------------------------------------------------------------
+-- El día se divide en turno principal y contraturno; las clases de
+-- contraturno cuentan como un solo bloque aunque ocupen dos turnos
+-- horarios. Esta consulta lista curso + día de la semana con clases en los
+-- TRES turnos (mañana, tarde y vespertino) del ciclo lectivo vigente, para
+-- que la escuela revise si el horario es correcto. No modifica nada.
+SELECT am.curso_id, c.anio, c.division, am.dia_semana,
+       GROUP_CONCAT(DISTINCT LOWER(am.modulo_horario) ORDER BY am.hora_inicio SEPARATOR ', ') AS turnos,
+       COUNT(*) AS clases
+FROM asignaciones_materias am
+JOIN cursos c ON c.id = am.curso_id
+WHERE am.activo = 1
+  AND am.ciclo_lectivo = (SELECT CAST(valor AS UNSIGNED) FROM configuracion_sistema WHERE clave = 'ciclo_lectivo_actual' LIMIT 1)
+GROUP BY am.curso_id, c.anio, c.division, am.dia_semana
+HAVING COUNT(DISTINCT LOWER(am.modulo_horario)) >= 3
+ORDER BY am.curso_id, am.dia_semana;

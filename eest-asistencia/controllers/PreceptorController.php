@@ -491,14 +491,7 @@ class PreceptorController {
      * con turno 'tarde' para que el cálculo por turno sea correcto (N6).
      */
     private static function turnoDeAsignacion(array $asignacion): string {
-        $modulo = mb_strtolower(trim((string) ($asignacion['modulo_horario'] ?? '')));
-        if (in_array($modulo, ['mañana', 'tarde', 'vespertino'], true)) {
-            return $modulo;
-        }
-        $hora = substr((string) ($asignacion['hora_inicio'] ?? ''), 0, 5);
-        if ($hora !== '' && $hora < '12:55') return 'mañana';
-        if ($hora !== '' && $hora < '17:35') return 'tarde';
-        return 'vespertino';
+        return CalculadoraFaltas::turnoDeClase($asignacion['modulo_horario'] ?? null, $asignacion['hora_inicio'] ?? null);
     }
 
     /**
@@ -1189,7 +1182,7 @@ class PreceptorController {
      * Preceptor aprueba/rechaza. El justificado suma falta pero queda
      * marcado."). Pasa el detalle a 'justificado' con
      * Asistencia::actualizarDetallesPreceptor(). La falta NO desaparece
-     * (calcularFaltaTurno suma 1.0 para 'justificado', igual que para
+     * (CalculadoraFaltas suma 1.0 para 'justificado', igual que para
      * 'ausente' — solo cambia que queda marcada).
      */
     public static function aprobarJustificacionAjax(): void {

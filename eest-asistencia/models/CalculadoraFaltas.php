@@ -55,10 +55,14 @@ class CalculadoraFaltas {
             $suma += self::PESOS[$estado] ?? 1.0; // estado desconocido: se trata como ausente
         }
 
+        // Casos especiales: 2da hora ausente después de haber estado en la
+        // 1ra = se perdió la segunda mitad (0,5, como un retiro anticipado),
+        // más lo que pesa la 1ra hora: presente → 0,5; llegada tarde → 0,75
+        // (caso N19). 1ra ausente + 2da presente ya da 1 con la suma normal.
         $primera = self::estadoPuro($estadosPorBloque['primera_hora'] ?? null);
         $segunda = self::estadoPuro($estadosPorBloque['segunda_hora'] ?? null);
-        if ($primera === 'presente' && $segunda === 'ausente') {
-            $suma = 0.5;
+        if (in_array($primera, ['presente', 'llegada_tarde'], true) && $segunda === 'ausente') {
+            $suma = self::PESOS[$primera] + 0.5;
         }
 
         return [
@@ -67,10 +71,85 @@ class CalculadoraFaltas {
         ];
     }
 
+    /** Orden de los turnos horarios. */
+    public const TURNOS = ['mañana', 'tarde', 'vespertino'];
+
     /**
-     * Falta del día: suma de los turnos oficiales del curso, nunca más de 1.
-     * $turnos: ['mañana' => estadosPorBloque, 'tarde' => estadosPorBloque]
-     * (los turnos sin datos se pasan vacíos o se omiten).
+     * Turno horario de una clase del horario. asignaciones_materias guarda el
+     * turno en modulo_horario ("Mañana", "Tarde", "Vespertino"); si tuviera
+     * otro valor, se deduce de la hora de inicio con los bloques oficiales.
+     */
+    public static function turnoDeClase(?string $moduloHorario, ?string $horaInicio): string {
+        $modulo = mb_strtolower(trim((string) $moduloHorario));
+        if (in_array($modulo, self::TURNOS, true)) {
+            return $modulo;
+        }
+        $hora = substr((string) $horaInicio, 0, 5);
+        if ($hora !== '' && $hora < '12:55') return 'mañana';
+        if ($hora !== '' && $hora < '17:35') return 'tarde';
+        return 'vespertino';
+    }
+
+    /**
+     * Agrupa las clases de un día en TURNO PRINCIPAL y CONTRATURNO
+     * (reglas_del_sistema.md §8, "Doble turno").
+     *
+     * - $turnoPrincipal: turno principal del curso (curso_turnos o cursos.turno).
+     * - $turnosHorario: turnos horarios con clases ese día según el horario
+     *   (asignaciones_materias del día de la semana).
+     * - $registros: tomas del alumno ese día, cada una
+     *   ['turno' => ..., 'bloque_horario' => 'primera_hora'|'segunda_hora',
+     *    'hora_inicio' => 'HH:MM:SS', 'estado' => ...].
+     *
+     * El contraturno son todas las clases fuera del turno principal, aunque
+     * ocupen dos turnos horarios: cuentan como un solo bloque. Si esas clases
+     * están en un solo turno horario se respeta su 1ra/2da hora; si están
+     * repartidas, la primera clase del contraturno es su "1ra hora" y las
+     * demás su "2da hora" (para el caso especial "presente y después ausente").
+     *
+     * Día de doble turno = tiene clases de principal y de contraturno
+     * (tope 0,5 por bloque y 1 en total); si no, turno único (tope 1).
+     *
+     * @return array{doble: bool, bloques: array<string, array{turno: string, estados: array}>}
+     *   bloques['principal'] y/o bloques['contraturno']; 'turno' es el turno
+     *   horario donde se guarda el resumen (el del principal, o el primero
+     *   del contraturno).
+     */
+    public static function armarBloquesDia(string $turnoPrincipal, array $turnosHorario, array $registros): array {
+        $turnosDia = array_values(array_unique(array_merge($turnosHorario, array_column($registros, 'turno'))));
+        $turnosContra = array_values(array_filter(self::TURNOS, fn($t) => $t !== $turnoPrincipal && in_array($t, $turnosDia, true)));
+        $hayPrincipal = in_array($turnoPrincipal, $turnosDia, true);
+        $hayContra = count($turnosContra) > 0;
+
+        $bloques = [];
+        if ($hayPrincipal) {
+            $estados = [];
+            foreach ($registros as $r) {
+                if ($r['turno'] !== $turnoPrincipal) continue;
+                $estados[$r['bloque_horario'] ?? 'primera_hora'][] = $r['estado'];
+            }
+            $bloques['principal'] = ['turno' => $turnoPrincipal, 'estados' => $estados];
+        }
+        if ($hayContra) {
+            $regsContra = array_values(array_filter($registros, fn($r) => $r['turno'] !== $turnoPrincipal));
+            usort($regsContra, fn($a, $b) => strcmp((string) ($a['hora_inicio'] ?? ''), (string) ($b['hora_inicio'] ?? '')));
+            $variosTurnos = count(array_unique(array_column($regsContra, 'turno'))) > 1;
+            $estados = [];
+            foreach ($regsContra as $i => $r) {
+                $bloque = $variosTurnos ? ($i === 0 ? 'primera_hora' : 'segunda_hora') : ($r['bloque_horario'] ?? 'primera_hora');
+                $estados[$bloque][] = $r['estado'];
+            }
+            $bloques['contraturno'] = ['turno' => $turnosContra[0], 'estados' => $estados];
+        }
+
+        return ['doble' => $hayPrincipal && $hayContra, 'bloques' => $bloques];
+    }
+
+    /**
+     * Falta del día: suma de los bloques (principal y contraturno), nunca
+     * más de 1.
+     * $turnos: ['principal' => estadosPorBloque, 'contraturno' => estadosPorBloque]
+     * (cualquier clave sirve; los bloques sin datos se pasan vacíos o se omiten).
      *
      * @return array{total: float, porTurno: array<string, array{faltas: float, justificado: bool}>}
      */
