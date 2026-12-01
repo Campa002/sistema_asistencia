@@ -42,9 +42,10 @@ class AuthController {
         // Login exitoso — guardar sesión
         login_user($user);
 
-        // Si debe cambiar contraseña en primer acceso
+        // Personal creado por el Admin con contraseña provisoria: tiene que
+        // reemplazarla antes de entrar a su panel (el router lo obliga).
         if ((int)$user['primer_acceso'] === 1) {
-            redirect('index.php?page=primer_acceso');
+            redirect('index.php?page=cambiar_password_inicial');
         }
 
         // Redirigir según rol
@@ -118,41 +119,138 @@ class AuthController {
         }
     }
 
+    /**
+     * Primer acceso del Padre/Tutor (pantalla pública, sin sesión).
+     * El tutor no tiene contraseña: la crea acá demostrando que conoce su
+     * email, su DNI (cargado por el alumno) y el código de 6 dígitos que
+     * generó el Directivo al aprobar la vinculación. Con solo el email no se
+     * puede (hallazgo H2). El código se invalida al usarlo y se bloquea tras
+     * 5 intentos fallidos (CodigoAcceso::MAX_INTENTOS); además hay un límite
+     * por sesión para frenar intentos repetidos desde el mismo navegador.
+     */
     public static function primerAcceso(): void {
-        $email          = strtolower(trim(input('email', '')));
-        $password       = input('password', '');
-        $password_confirm = input('password_confirm', '');
+        require_once __DIR__ . '/../models/CodigoAcceso.php';
+        require_once __DIR__ . '/../models/LogActividad.php';
 
-        if (!$email || !$password || !$password_confirm) {
-            $_SESSION['error'] = 'Completá todos los campos.';
+        if (!verify_csrf_token((string) input('csrf_token', ''))) {
+            $_SESSION['error'] = 'La sesión del formulario venció. Volvé a intentarlo.';
             redirect('index.php?page=primer_acceso');
         }
 
+        $ahora = time();
+        $bloqueadoHasta = (int) ($_SESSION['primer_acceso_bloqueo'] ?? 0);
+        if ($bloqueadoHasta > $ahora) {
+            $minutos = (int) ceil(($bloqueadoHasta - $ahora) / 60);
+            $_SESSION['error'] = "Demasiados intentos. Esperá $minutos minuto(s) antes de volver a probar.";
+            redirect('index.php?page=primer_acceso');
+        }
+
+        $email            = strtolower(trim((string) input('email', '')));
+        $dni              = trim((string) input('dni', ''));
+        $codigo           = preg_replace('/\D/', '', (string) input('codigo', ''));
+        $password         = (string) input('password', '');
+        $password_confirm = (string) input('password_confirm', '');
+
+        if ($email === '' || $dni === '' || $codigo === '' || $password === '' || $password_confirm === '') {
+            $_SESSION['error'] = 'Completá todos los campos.';
+            redirect('index.php?page=primer_acceso');
+        }
+        if (strlen($codigo) !== 6) {
+            $_SESSION['error'] = 'El código tiene 6 dígitos.';
+            redirect('index.php?page=primer_acceso');
+        }
+        if (strlen($password) < 8) {
+            $_SESSION['error'] = 'La contraseña debe tener al menos 8 caracteres.';
+            redirect('index.php?page=primer_acceso');
+        }
         if ($password !== $password_confirm) {
             $_SESSION['error'] = 'Las contraseñas no coinciden.';
             redirect('index.php?page=primer_acceso');
         }
 
-        if (strlen($password) < 6) {
-            $_SESSION['error'] = 'La contraseña debe tener al menos 6 caracteres.';
+        $resultado = CodigoAcceso::verificar($email, $dni, $codigo);
+        if (!$resultado['ok']) {
+            $_SESSION['primer_acceso_intentos'] = (int) ($_SESSION['primer_acceso_intentos'] ?? 0) + 1;
+            if ($_SESSION['primer_acceso_intentos'] >= 5) {
+                $_SESSION['primer_acceso_bloqueo'] = $ahora + 15 * 60;
+                $_SESSION['primer_acceso_intentos'] = 0;
+            }
+            $_SESSION['error'] = $resultado['error'];
             redirect('index.php?page=primer_acceso');
         }
 
-        $db   = Database::getConnection();
-        $stmt = $db->prepare("SELECT * FROM usuarios WHERE email = ? AND primer_acceso = 1 LIMIT 1");
-        $stmt->execute([$email]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$user) {
-            $_SESSION['error'] = 'No se encontró el usuario o ya completó este paso.';
+        $user = $resultado['usuario'];
+        $db = Database::getConnection();
+        $db->beginTransaction();
+        try {
+            $db->prepare("UPDATE usuarios SET password_hash = ?, primer_acceso = 0, estado = 'activo' WHERE id = ?")
+               ->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+            CodigoAcceso::consumir((int) $user['id'], $db);
+            $db->commit();
+        } catch (Exception $e) {
+            $db->rollBack();
+            $_SESSION['error'] = 'No se pudo guardar la contraseña. Intentá de nuevo.';
             redirect('index.php?page=primer_acceso');
         }
 
-        $hash = password_hash($password, PASSWORD_DEFAULT);
-        $db->prepare("UPDATE usuarios SET password_hash = ?, primer_acceso = 0, estado = 'activo' WHERE id = ?")
-           ->execute([$hash, $user['id']]);
+        unset($_SESSION['primer_acceso_intentos'], $_SESSION['primer_acceso_bloqueo']);
+        try {
+            LogActividad::registrar((int) $user['id'], 'PRIMER_ACCESO', 'Completó el primer acceso con código y creó su contraseña', 'usuarios', (int) $user['id'], null, null);
+        } catch (Exception $e) { /* best effort */ }
 
-        $_SESSION['success'] = 'Contraseña configurada. Ya podés iniciar sesión.';
+        $_SESSION['success'] = 'Contraseña creada. Ya podés iniciar sesión.';
         redirect('index.php?page=login');
+    }
+
+    /**
+     * Cambio obligatorio de la contraseña provisoria (personal creado por el
+     * Admin, primer_acceso = 1). Requiere sesión iniciada: el usuario ya
+     * demostró conocer la contraseña provisoria al loguearse.
+     */
+    public static function cambiarPasswordInicial(): void {
+        require_once __DIR__ . '/../models/LogActividad.php';
+        if (!is_logged_in()) {
+            redirect('index.php?page=login');
+        }
+        if (!verify_csrf_token((string) input('csrf_token', ''))) {
+            $_SESSION['error'] = 'La sesión del formulario venció. Volvé a intentarlo.';
+            redirect('index.php?page=cambiar_password_inicial');
+        }
+
+        $userId   = (int) $_SESSION['usuario_id'];
+        $password = (string) input('password', '');
+        $confirm  = (string) input('password_confirm', '');
+
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT * FROM usuarios WHERE id = ? LIMIT 1");
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$user) {
+            logout_user();
+            redirect('index.php?page=login');
+        }
+
+        if (strlen($password) < 8) {
+            $_SESSION['error'] = 'La contraseña debe tener al menos 8 caracteres.';
+            redirect('index.php?page=cambiar_password_inicial');
+        }
+        if ($password !== $confirm) {
+            $_SESSION['error'] = 'Las contraseñas no coinciden.';
+            redirect('index.php?page=cambiar_password_inicial');
+        }
+        if (password_verify($password, $user['password_hash'])) {
+            $_SESSION['error'] = 'La nueva contraseña tiene que ser distinta de la provisoria.';
+            redirect('index.php?page=cambiar_password_inicial');
+        }
+
+        $db->prepare("UPDATE usuarios SET password_hash = ?, primer_acceso = 0, token_recuperacion = NULL, token_expiracion = NULL, intentos_codigo = 0 WHERE id = ?")
+           ->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
+        $_SESSION['debe_cambiar_password'] = false;
+
+        try {
+            LogActividad::registrar($userId, 'CAMBIAR_PASSWORD_INICIAL', 'Reemplazó su contraseña provisoria', 'usuarios', $userId, null, null);
+        } catch (Exception $e) { /* best effort */ }
+
+        redirect_by_role();
     }
 }

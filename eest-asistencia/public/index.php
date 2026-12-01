@@ -11,7 +11,28 @@ $page = input('page', 'home');
 $GLOBALS['page'] = $page;
 
 // Rutas públicas: NO requieren sesión
-$public_routes = ['home', 'login', 'register_alumno', 'primer_acceso', 'unauthorized'];
+$public_routes = ['home', 'login', 'register_alumno', 'primer_acceso', 'unauthorized', 'cambiar_password_inicial'];
+
+// ========================================
+// 0. Cambio obligatorio de contraseña provisoria
+// ========================================
+// Un usuario logueado con primer_acceso = 1 (personal creado por el Admin)
+// solo puede ver la pantalla de cambio de contraseña o cerrar sesión. Se
+// chequea antes que cualquier otra ruta, incluidas las AJAX.
+if (debe_cambiar_password()) {
+    $accionPost = is_post() ? (string) input('action', '') : '';
+    $permitidoSinCambio = $page === 'cambiar_password_inicial'
+        || in_array($accionPost, ['logout', 'cambiar_password_inicial'], true);
+    if (!$permitidoSinCambio) {
+        if (str_ends_with($page, '_ajax')) {
+            http_response_code(403);
+            header('Content-Type: application/json');
+            echo json_encode(['ok' => false, 'error' => 'Tenés que cambiar tu contraseña provisoria antes de continuar.']);
+            exit;
+        }
+        redirect('index.php?page=cambiar_password_inicial');
+    }
+}
 
 // ========================================
 // 1. Manejar acciones de formulario primero
@@ -199,6 +220,9 @@ if (is_post()) {
         case 'primer_acceso':
             AuthController::primerAcceso();
             break;
+        case 'cambiar_password_inicial':
+            AuthController::cambiarPasswordInicial();
+            break;
         case 'admin_create_usuario':
             AdminUsuariosController::create();
             break;
@@ -281,6 +305,17 @@ if ($page === 'home' || $page === '' || empty($page)) {
 // ========================================
 if (is_logged_in() && in_array($page, ['login', 'register_alumno', 'primer_acceso'])) {
     redirect_by_role();
+}
+
+// La pantalla de cambio de contraseña provisoria exige sesión, y solo tiene
+// sentido mientras el usuario todavía tenga que cambiarla.
+if ($page === 'cambiar_password_inicial') {
+    if (!is_logged_in()) {
+        redirect('index.php?page=login');
+    }
+    if (!debe_cambiar_password()) {
+        redirect_by_role();
+    }
 }
 
 // ========================================
@@ -374,6 +409,10 @@ if (in_array($page, $public_routes)) {
             require __DIR__ . '/../views/auth/primer_acceso.php';
             $view_found = true;
             break;
+        case 'cambiar_password_inicial':
+            require __DIR__ . '/../views/auth/cambiar_password_inicial.php';
+            $view_found = true;
+            break;
         case 'unauthorized':
             if (!is_logged_in()) {
                 redirect('index.php?page=login');
@@ -400,7 +439,7 @@ if (!$view_found) {
 
 $content = ob_get_clean();
 
-$is_auth_error_view = in_array($page, ['login', 'register_alumno', 'primer_acceso', 'unauthorized']) || !$view_found;
+$is_auth_error_view = in_array($page, ['login', 'register_alumno', 'primer_acceso', 'cambiar_password_inicial', 'unauthorized']) || !$view_found;
 if (!$is_auth_error_view) {
     require __DIR__ . '/../views/layouts/main.php';
 } else {

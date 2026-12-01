@@ -14,7 +14,12 @@ class AdminUsuariosController {
             'busqueda' => input('busqueda', '')
         ];
         
-        $usuarios = Usuario::getAll($filters);
+        // Nunca mandar al HTML el hash de la contraseña ni el código de
+        // primer acceso (la vista serializa cada fila a JSON para los modales).
+        $usuarios = array_map(
+            fn($u) => array_diff_key($u, ['password_hash' => null, 'token_recuperacion' => null, 'token_expiracion' => null, 'intentos_codigo' => null]),
+            Usuario::getAll($filters)
+        );
         
         $stats = [
             'total' => Usuario::countAll(),

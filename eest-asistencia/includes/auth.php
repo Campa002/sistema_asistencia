@@ -58,12 +58,30 @@ function login_user(array $user): void {
     $_SESSION['email']      = $user['email'];
     $_SESSION['rol']        = $user['rol'];
     $_SESSION['logged_in']  = true;
+    // Usuarios creados por el Admin con contraseña provisoria
+    // (primer_acceso = 1): el router los obliga a pasar por
+    // index.php?page=cambiar_password_inicial antes de ver cualquier panel.
+    $_SESSION['debe_cambiar_password'] = ((int) ($user['primer_acceso'] ?? 0) === 1);
 
     try {
         $db = Database::getConnection();
         $db->prepare("UPDATE usuarios SET ultimo_acceso = NOW() WHERE id = ?")
            ->execute([$user['id']]);
     } catch (Exception $e) { }
+}
+
+/**
+ * true si el usuario logueado todavía tiene que reemplazar su contraseña
+ * provisoria. Si la sesión es anterior a este control (no tiene la marca),
+ * se consulta una sola vez a la base y se guarda en la sesión.
+ */
+function debe_cambiar_password(): bool {
+    if (!is_logged_in()) return false;
+    if (!isset($_SESSION['debe_cambiar_password'])) {
+        $user = get_auth_user();
+        $_SESSION['debe_cambiar_password'] = $user ? ((int) $user['primer_acceso'] === 1) : false;
+    }
+    return (bool) $_SESSION['debe_cambiar_password'];
 }
 
 function logout_user(): void {
