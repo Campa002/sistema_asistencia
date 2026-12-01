@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/Curso.php';
 require_once __DIR__ . '/NotificacionFaltas.php';
+require_once __DIR__ . '/CalculadoraFaltas.php';
+require_once __DIR__ . '/CierreMensual.php';
 
 class Asistencia {
     // Horarios institucionales de cada bloque, tal como figuran en los
@@ -53,21 +55,37 @@ class Asistencia {
         };
     }
 
-    private static function estaFueraDelMesActivo(string $fecha, ?DateTimeImmutable $today = null): bool {
+    /**
+     * ¿El Preceptor puede editar un registro de esta fecha? (H10, decisión
+     * 3.2) Solo si su mes no tiene cierre en cierres_mensuales y es el mes
+     * calendario actual o el anterior. Único lugar donde se decide: lo usan
+     * la toma, la edición del historial, los retiros y las justificaciones.
+     */
+    public static function editablePorPreceptor(string $fecha, ?DateTimeImmutable $today = null): bool {
         $today = $today ?: self::getArgentinaToday();
         $fechaRegistro = new DateTimeImmutable($fecha, new DateTimeZone('America/Argentina/Buenos_Aires'));
-        $fechaCierre = $fechaRegistro->modify('+1 month');
-        return $today->setTime(0, 0) >= $fechaCierre->setTime(0, 0);
+        $anio = (int) $fechaRegistro->format('Y');
+        $mes = (int) $fechaRegistro->format('n');
+        return CalculadoraFaltas::mesEditablePorPreceptor(
+            $anio, $mes,
+            (int) $today->format('Y'), (int) $today->format('n'),
+            CierreMensual::estaCerrado($anio, $mes)
+        );
     }
 
+    /**
+     * Estado a mostrar: anulada y modificada se respetan; 'cerrada' si el
+     * registro ya fue cerrado o si su mes ya no es editable por el
+     * Preceptor; si no, 'abierta'.
+     */
     public static function resolveEstadoRegistro(array $registro, ?DateTimeImmutable $today = null): string {
         $estadoBase = self::normalizeRegistroEstado($registro['estado'] ?? null);
 
-        if ($estadoBase === 'anulada' || $estadoBase === 'modificada') {
+        if ($estadoBase === 'anulada' || $estadoBase === 'modificada' || $estadoBase === 'cerrada') {
             return $estadoBase;
         }
 
-        return self::estaFueraDelMesActivo($registro['fecha'], $today) ? 'cerrada' : 'abierta';
+        return self::editablePorPreceptor($registro['fecha'], $today) ? 'abierta' : 'cerrada';
     }
 
     private static function decorateRegistro(array $registro, ?DateTimeImmutable $today = null): array {

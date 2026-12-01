@@ -36,6 +36,19 @@ class CalculadoraFaltas {
         return 'llegada_tarde';
     }
 
+    /**
+     * ¿El Preceptor puede editar un registro de (anioReg, mesReg)?
+     * Decisión 3.2: solo si ese mes NO tiene cierre en cierres_mensuales y
+     * es el mes calendario actual o el anterior. El Admin siempre puede
+     * (eso se resuelve aparte, no pasa por acá).
+     */
+    public static function mesEditablePorPreceptor(int $anioReg, int $mesReg, int $anioHoy, int $mesHoy, bool $mesCerrado): bool {
+        if ($mesCerrado) return false;
+        $indiceReg = $anioReg * 12 + ($mesReg - 1);
+        $indiceHoy = $anioHoy * 12 + ($mesHoy - 1);
+        return $indiceReg === $indiceHoy || $indiceReg === $indiceHoy - 1;
+    }
+
     /** "07:35" / "07:35:00" → 455. null si el formato no es válido. */
     public static function aMinutos(string $hora): ?int {
         if (!preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', trim($hora), $m)) {

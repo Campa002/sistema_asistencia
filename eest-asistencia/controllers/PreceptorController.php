@@ -160,7 +160,8 @@ class PreceptorController {
                     'modified' => $reg['estado'] === 'modificada',
                     // editable_normal viene de Asistencia::decorateRegistro(): true
                     // mientras el registro esté dentro del período editable por el
-                    // preceptor (≈30 días desde la fecha, ver estaFueraDelMesActivo).
+                    // preceptor: mes actual o anterior sin cierre mensual
+                    // (ver Asistencia::editablePorPreceptor).
                     'editable' => (bool) $reg['editable_normal'],
                 ];
             }
@@ -531,7 +532,7 @@ class PreceptorController {
         if ($existenteId) {
             $registroExistente = Asistencia::getById((int) $existenteId);
             if (!$registroExistente || !$registroExistente['editable_normal']) {
-                return ['ok' => false, 'error' => 'Ya existe una toma de asistencia finalizada para este curso, materia, fecha y módulo. No se puede volver a cargar; pedile a Administración que la edite si hace falta corregirla.'];
+                return ['ok' => false, 'error' => 'Ya existe una toma de asistencia cerrada o corregida por Administración para este curso, materia, fecha y módulo. No se puede volver a cargar; pedile a Administración que la corrija.'];
             }
 
             $alumnosParaUpdate = [];
@@ -729,6 +730,13 @@ class PreceptorController {
             return;
         }
 
+        // 2b) Si el Admin ya cerró el mes, no se pueden cargar tomas nuevas.
+        if (!Asistencia::editablePorPreceptor($fecha)) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'El mes está cerrado: Administración ya no permite cargar asistencias de este mes.']);
+            return;
+        }
+
         // 3) La materia/horario elegidos deben corresponder realmente al
         // horario agendado de ese curso ese día (asignaciones_materias),
         // nunca a un materia_id/horario inventado desde el navegador.
@@ -871,8 +879,8 @@ class PreceptorController {
             'materia' => $registro['materia_nombre'],
             'fecha' => self::fechaCorta($registro['fecha']),
             'turno' => ucfirst($registro['curso_turno']) . ' (' . $horario . ')',
-            // editable_normal = dentro del período editable por el preceptor
-            // (≈30 días desde la fecha, ver Asistencia::estaFueraDelMesActivo).
+            // editable_normal = el mes del registro sigue abierto para el
+            // preceptor (ver Asistencia::editablePorPreceptor).
             // Fuera de ese plazo, el modal se muestra en modo solo lectura.
             'editable' => (bool) $registro['editable_normal'],
             'alumnos' => array_map(fn($a) => [
@@ -918,7 +926,7 @@ class PreceptorController {
 
         if (!$registro['editable_normal']) {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Este registro ya no está dentro del período editable (30 días). Pedile a Administración que lo corrija.']);
+            echo json_encode(['ok' => false, 'error' => 'El mes de este registro está cerrado. Pedile a Administración que lo corrija.']);
             return;
         }
 
@@ -1182,7 +1190,7 @@ class PreceptorController {
         $comentario = trim((string) input('comentario', ''));
 
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT j.*, da.registro_id, da.alumno_id AS detalle_alumno_id, reg.curso_id
+        $stmt = $db->prepare("SELECT j.*, da.registro_id, da.alumno_id AS detalle_alumno_id, reg.curso_id, reg.fecha AS registro_fecha, reg.estado AS registro_estado
                                FROM justificaciones j
                                JOIN detalles_asistencia da ON da.id = j.detalle_id
                                JOIN registros_asistencia reg ON reg.id = da.registro_id
@@ -1198,6 +1206,12 @@ class PreceptorController {
         if ($just['estado'] !== 'pendiente') {
             http_response_code(409);
             echo json_encode(['ok' => false, 'error' => 'Esta justificación ya fue revisada.']);
+            return;
+        }
+
+        if (Asistencia::resolveEstadoRegistro(['estado' => $just['registro_estado'], 'fecha' => $just['registro_fecha']]) !== 'abierta') {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'El mes de esa inasistencia está cerrado (o Administración ya corrigió el registro). Pedile a Administración que la justifique.']);
             return;
         }
 
@@ -1330,7 +1344,7 @@ class PreceptorController {
         $estadoCalculado = Asistencia::resolveEstadoRegistro(['estado' => $detalle['registro_estado'], 'fecha' => $detalle['fecha']]);
         if ($estadoCalculado !== 'abierta') {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Esta asistencia ya no está dentro del período editable.']);
+            echo json_encode(['ok' => false, 'error' => 'El mes de esta asistencia está cerrado. Pedile a Administración que lo corrija.']);
             return;
         }
         if ($detalle['estado'] === 'retirado_anticipado') {

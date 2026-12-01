@@ -18,6 +18,8 @@ $log_data = $data['log_data'];
 $acciones_disponibles = $data['acciones_disponibles'];
 $backups = $data['backups'];
 $actividad_hoy = $data['actividad_hoy'];
+$cierres = $data['cierres'];
+$meses_cerrables = $data['meses_cerrables'];
 
 $conf_por_clave = [];
 foreach ($configuraciones as $c) {
@@ -276,6 +278,66 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                         <?php endfor; ?>
                     </div>
                 <?php endif; ?>
+            </div>
+
+            <!-- Cierre mensual -->
+            <div class="dashboard-card" id="cierre-mensual" style="margin-top: 24px; border: 2px solid #DEE2E6; padding: 0; scroll-margin-top: 24px;">
+                <div class="table-header" style="padding: 20px 24px;">
+                    <h3 style="margin: 0 0 6px 0; color: #071D3A;">Cierre mensual de asistencias</h3>
+                    <div style="font-size: 13px; color: #6C757D; margin-bottom: 16px;">
+                        Mientras un mes está abierto, los preceptores pueden corregir sus asistencias (solo del mes actual y del anterior).
+                        Al cerrarlo, los registros abiertos pasan a <strong>cerrada</strong> y solo Administración puede corregirlos (quedan como <strong>modificada</strong> y auditados).
+                    </div>
+                    <form method="POST" action="index.php" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;"
+                          onsubmit="return confirm('¿Cerrar ' + this.periodo.options[this.periodo.selectedIndex].text + '? Los preceptores ya no podrán editar ese mes.');">
+                        <input type="hidden" name="action" value="admin_cerrar_mes">
+                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                        <div>
+                            <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 13px;">Mes</label>
+                            <select name="periodo" class="filter-input" required>
+                                <?php if (empty($meses_cerrables)): ?>
+                                    <option value="">No hay meses para cerrar</option>
+                                <?php else: foreach ($meses_cerrables as $mc): ?>
+                                    <option value="<?= e($mc['anio'] . '-' . $mc['mes']) ?>"><?= e($mc['label']) ?></option>
+                                <?php endforeach; endif; ?>
+                            </select>
+                        </div>
+                        <div style="flex: 1; min-width: 220px;">
+                            <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 13px;">Observaciones (opcional)</label>
+                            <input type="text" name="observaciones" maxlength="1000" class="filter-input" style="width: 100%;" placeholder="Ej: cierre de noviembre revisado con preceptores">
+                        </div>
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #071D3A; padding-bottom: 10px;">
+                            <input type="checkbox" name="confirmar" value="1" required> Confirmo el cierre
+                        </label>
+                        <button type="submit" class="btn btn-primary" <?= empty($meses_cerrables) ? 'disabled' : '' ?>>Cerrar mes</button>
+                    </form>
+                </div>
+                <div class="data-table-scroll" style="overflow-x: auto;">
+                    <table class="data-table" style="width: 100%;">
+                        <thead>
+                            <tr style="background: #E8F4FC;">
+                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Mes</th>
+                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Registros</th>
+                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Cerrado por</th>
+                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Fecha</th>
+                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Observaciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($cierres)): ?>
+                                <tr><td colspan="5" style="padding: 32px 24px; text-align: center; color: #6C757D;">Todavía no se cerró ningún mes.</td></tr>
+                            <?php else: foreach ($cierres as $c): ?>
+                                <tr>
+                                    <td style="padding: 12px 24px; font-size: 13px; color: #071D3A; font-weight: 700;"><?= e(CierreMensual::nombreMes((int) $c['mes']) . ' ' . $c['anio']) ?></td>
+                                    <td style="padding: 12px 24px; font-size: 13px; color: #071D3A;"><?= e((string) $c['registros']) ?></td>
+                                    <td style="padding: 12px 24px; font-size: 13px; color: #071D3A;"><?= $c['cerrador_nombre'] ? e($c['cerrador_apellido'] . ', ' . $c['cerrador_nombre']) : '-' ?></td>
+                                    <td style="padding: 12px 24px; font-size: 13px; color: #6C757D; white-space: nowrap;"><?= e(date('d/m/Y H:i', strtotime($c['fecha_cierre']))) ?></td>
+                                    <td style="padding: 12px 24px; font-size: 13px; color: #6C757D;"><?= e($c['observaciones'] ?? '') ?></td>
+                                </tr>
+                            <?php endforeach; endif; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Backups -->

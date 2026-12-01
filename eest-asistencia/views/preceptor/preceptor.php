@@ -537,7 +537,7 @@ $turno = $portal['turnoResumen'];
     </div>
     <div class="modal-body">
       <div id="detalle-solo-lectura-aviso" class="modal-aviso" style="display:none">
-        Este registro ya superó el período editable (30 días). Se muestra solo para consulta.
+        El mes de este registro está cerrado (o Administración ya lo corrigió). Se muestra solo para consulta.
       </div>
       <table class="attend-table">
         <thead>
