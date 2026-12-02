@@ -185,3 +185,39 @@ restaura un backup de MariaDB en MySQL, borrar esa línea antes.
 1. Abrir `.../public/index.php?page=login` y entrar con un usuario.
 2. `php tests/run.php` en el servidor (si hay consola).
 3. Recorrer `tests/integracion.md`, al menos los puntos 1, 4 y 8.
+
+## 9. Regenerar `sql/eest_asistencia.sql`
+
+`sql/eest_asistencia.sql` es la base completa de instalación (estructura +
+datos de la escuela + demo). Cada vez que se agrega algo a `updates.sql`
+hay que regenerarlo, para que una instalación nueva ya lo traiga:
+
+1. Crear una base de trabajo vacía (`utf8mb4_unicode_ci`), por ejemplo
+   `eest_regenerar`, e importar el `sql/eest_asistencia.sql` actual.
+2. Aplicar `sql/updates.sql` sobre esa base.
+3. Si el cambio afecta el cálculo de faltas, recalcular:
+   `php scripts/recalcular_resumenes.php`.
+4. Vaciar los registros técnicos (el recálculo deja una línea en el log):
+   ```sql
+   DELETE FROM log_actividad;
+   DELETE FROM backups_registro;
+   ```
+5. Apuntar la conexión a esa base (`config/database.local.php` o
+   variables de entorno; recordar que `database.local.php` manda) y correr,
+   desde la carpeta `eest-asistencia`:
+   ```bash
+   php scripts/generar_sql_completo.php
+   ```
+   En XAMPP: `C:\xampp\php\php.exe scripts\generar_sql_completo.php`.
+6. Revisar `git diff sql/eest_asistencia.sql` (tienen que verse solo los
+   cambios esperados) y commitear.
+
+El script usa las mismas opciones de `mysqldump` que el archivo original,
+le pone el mismo encabezado y quita lo que no funciona en XAMPP o MySQL 8
+(línea "sandbox" de mariadb-dump, `DEFINER`, colaciones `uca1400`). Busca
+`mysqldump` igual que el backup de Gestión Técnica.
+
+**Se niega a exportar** (y no escribe nada) si encuentra emails fuera de
+`@eest1.edu.ar`, `@alumnos.eest1.edu.ar` y `@familias.eest1.edu.ar`, o filas
+en `log_actividad` o `backups_registro`: explica qué encontró para
+corregirlo antes. Nunca regenerar el archivo desde la base de producción.

@@ -400,47 +400,10 @@ class AdminGestionTecnicaController {
         return ['exito' => true, 'archivo' => $nombreArchivo, 'tamano' => $tamano, 'registro_id' => $idExito];
     }
 
-    /**
-     * Ubica mysqldump (o mariadb-dump) en Windows y Linux (H19), en este orden:
-     *  1. El parámetro mysqldump_path de Gestión Técnica, si apunta a un archivo.
-     *  2. Rutas típicas de XAMPP (Windows y Linux) y de paquetes Linux.
-     *  3. Las carpetas del PATH del sistema (equivalente a which/where, sin
-     *     depender de shell_exec, que suele estar deshabilitado en hostings).
-     */
+    /** Ubica mysqldump o mariadb-dump (H19); ver models/Mysqldump.php. */
     private static function localizarMysqldump(): ?string {
-        $configurado = trim((string) ConfiguracionSistema::getValor('mysqldump_path', ''));
-        if ($configurado !== '' && is_file($configurado)) {
-            return $configurado;
-        }
-
-        $esWindows = DIRECTORY_SEPARATOR === '\\';
-        $nombres = $esWindows ? ['mysqldump.exe', 'mariadb-dump.exe'] : ['mysqldump', 'mariadb-dump'];
-        $candidatos = $esWindows
-            ? [
-                'C:\\xampp\\mysql\\bin\\mysqldump.exe',
-                dirname(PHP_BINARY) . '\\..\\mysql\\bin\\mysqldump.exe',
-            ]
-            : [
-                '/usr/bin/mysqldump', '/usr/bin/mariadb-dump',
-                '/usr/local/bin/mysqldump', '/usr/local/bin/mariadb-dump',
-                '/usr/local/mysql/bin/mysqldump',
-                '/opt/lampp/bin/mysqldump',
-                '/usr/sbin/mysqldump',
-            ];
-
-        foreach (array_filter(explode(PATH_SEPARATOR, (string) getenv('PATH'))) as $dir) {
-            foreach ($nombres as $nombre) {
-                $candidatos[] = rtrim($dir, '\\/') . DIRECTORY_SEPARATOR . $nombre;
-            }
-        }
-
-        foreach ($candidatos as $candidato) {
-            $real = @realpath($candidato);
-            if ($real !== false && is_file($real) && ($esWindows || is_executable($real))) {
-                return $real;
-            }
-        }
-        return null;
+        require_once __DIR__ . '/../models/Mysqldump.php';
+        return Mysqldump::localizar();
     }
 
     private static function formatearTamano(int $bytes): string {
