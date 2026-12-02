@@ -4,7 +4,7 @@ require_once __DIR__ . '/../config/database.php';
 /**
  * Comunicados Globales del Administrador.
  *
- * No existe una tabla "comunicados" separada en la BD real (sql/database.sql).
+ * No existe una tabla "comunicados" separada en la BD real (sql/eest_asistencia.sql).
  * El diseño real usa la tabla "notificaciones", con la columna `tipo` ENUM que
  * incluye 'comunicado' entre sus valores. Este modelo trabaja exclusivamente
  * sobre las filas con tipo = 'comunicado', dejando 'aviso'/'alerta'/'recordatorio'

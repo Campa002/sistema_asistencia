@@ -2,9 +2,10 @@
 -- sql/updates.sql — Migraciones idempotentes del Sistema de Asistencia
 -- =====================================================================
 --
--- Se puede correr las veces que haga falta sobre la base actual (o sobre
--- una base nueva creada con database.sql + seed.sql) sin perder datos:
--- cada cambio comprueba antes si ya está aplicado.
+-- Sirve para actualizar una base existente con datos. Se puede correr las
+-- veces que haga falta sin perder datos: cada cambio comprueba antes si ya
+-- está aplicado. sql/eest_asistencia.sql ya lo trae aplicado (correrlo
+-- encima no cambia nada).
 --
 -- Cómo aplicarlo:
 --   * phpMyAdmin: seleccionar la base eest_asistencia → Importar → este archivo.

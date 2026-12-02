@@ -31,28 +31,33 @@ los puertos 80/443 (Apache) o 3306 (MySQL).
 1. Abrir `http://localhost/phpmyadmin`.
 2. **Nueva** → nombre `eest_asistencia` → cotejamiento `utf8mb4_unicode_ci` → **Crear**.
 
-## 5. Importar los archivos SQL (en este orden)
+## 5. Importar la base
 
-Con la base `eest_asistencia` seleccionada, pestaña **Importar**, importar
-uno por uno estos archivos de `C:\xampp\htdocs\eest-asistencia\sql\`:
+Con la base `eest_asistencia` seleccionada, pestaña **Importar**, elegir
+**solo** este archivo:
 
-| Orden | Archivo | Qué hace |
-|---|---|---|
-| 1 | `database.sql` | Crea las 28 tablas base (sin datos). |
-| 2 | `seed.sql` | Carga datos de prueba **ficticios** (usuarios, cursos, horarios). |
-| 3 | `updates.sql` | Agrega las tablas y columnas nuevas (retiros, alertas, actas, etc.). |
+```
+C:\xampp\htdocs\eest-asistencia\sql\eest_asistencia.sql
+```
 
-Al terminar tiene que haber 30 tablas. `updates.sql` se puede volver a
-importar sin problema: no repite cambios ya hechos.
+Trae todo: las 30 tablas, los datos reales de la escuela (cursos, turnos,
+materias, horario y preceptores) y datos de demostración ficticios
+(alumnos, tutores, asistencias, mensajes). Los resúmenes de faltas ya
+vienen calculados: no hay que correr nada más.
 
-> **¿Ya tenías la base de una versión anterior con datos reales?** No
-> importes `database.sql` ni `seed.sql`: importá **solo** `updates.sql`
-> sobre tu base actual. Antes, hacé un backup (phpMyAdmin → Exportar).
-> Al final de `updates.sql` hay consultas de diagnóstico que solo muestran
-> datos para revisar a mano (alumnos sin curso, registros "modificada" sin
-> auditoría de Admin, cursos con clases en tres turnos); no cambian nada.
-> Después **recalculá los resúmenes del ciclo lectivo**: en una consola
-> (cmd) dentro de la carpeta del proyecto,
+Si phpMyAdmin corta la importación por tamaño, subir `upload_max_filesize`
+y `post_max_size` en `C:\xampp\php\php.ini` (por ejemplo a 16M) y
+reiniciar Apache, o importar por consola:
+`C:\xampp\mysql\bin\mysql.exe -u root eest_asistencia < sql\eest_asistencia.sql`.
+
+> **¿Ya tenías una base con datos reales cargados?** No importes
+> `eest_asistencia.sql` (reemplaza todo). Hacé un backup (phpMyAdmin →
+> Exportar) e importá **solo** `sql/updates.sql` sobre tu base actual. Al
+> final muestra consultas de diagnóstico que solo muestran datos para
+> revisar a mano (alumnos sin curso, registros "modificada" sin auditoría
+> de Admin, cursos con clases en tres turnos); no cambian nada. Después
+> **recalculá los resúmenes del ciclo lectivo**: en una consola (cmd)
+> dentro de la carpeta del proyecto,
 > `C:\xampp\php\php.exe scripts\recalcular_resumenes.php`, o desde
 > Admin → Gestión Técnica → "Recalcular resúmenes de asistencia".
 
@@ -74,27 +79,27 @@ http://localhost/eest-asistencia/public/index.php
 
 Nunca abrir los `.php` con doble clic: tienen que pasar por Apache.
 
-## Usuarios de prueba (del `seed.sql`)
+## Usuarios demo (vienen en `eest_asistencia.sql`)
 
-Todos con la contraseña `password`. Son solo para probar: en el servidor
-real no se importa `seed.sql`, o se dan de baja estos usuarios desde
-Admin → Usuarios apenas estén cargados los reales (ver `docs/DEPLOY.md`).
+Todos con la contraseña `password`. Son para probar: en el servidor de la
+escuela se borran con `sql/limpiar_demo.sql` (ver `docs/DEPLOY.md`). La
+lista completa, con el curso de cada uno, está en el `README.md`.
 
-| Rol | Email | Entra a |
+| Rol | Email | Para probar |
 |---|---|---|
-| Administrador | `admin@eest1.edu.ar` | `index.php?page=admin/dashboard` |
-| Directivo | `directivo@eest1.edu.ar` | `index.php?page=directivo/directivo` |
-| Preceptor | `preceptor@eest1.edu.ar` | `index.php?page=preceptor/preceptor` |
-| Preceptor (otro curso) | `preceptor2@eest1.edu.ar` | `index.php?page=preceptor/preceptor` |
-| Alumno | `lucas.alumno@eest1.edu.ar` | `index.php?page=alumno/alumnos` |
-| Padre/Tutor | `carlos.padre@eest1.edu.ar` | `index.php?page=padre_tutor/padre-tutor` |
+| Administrador | `admin@eest1.edu.ar` | Todo el panel de Administración. |
+| Directivo | `directivo@eest1.edu.ar` | Solicitudes, vinculaciones, reemplazos, alertas. |
+| Preceptor | `preceptor.demo@eest1.edu.ar` | Toma de asistencia de 4° 1ª y 4° 2ª con el horario real. |
+| Alumno | `lucas.alumno@eest1.edu.ar` | Panel del alumno (4° 1ª). |
+| Padre/Tutor | `carlos.padre@eest1.edu.ar` | Panel del tutor (padre de Lucas). |
 
 Para probar flujos especiales:
 
-- `preceptor.nuevo@eest1.edu.ar` / `password`: tiene contraseña provisoria;
-  al entrar el sistema lo obliga a cambiarla.
-- `sofia.pendiente@eest1.edu.ar` / `password`: alumna con solicitud
-  pendiente; no puede entrar hasta que el Directivo la apruebe.
+- `mariela.basarte@eest1.edu.ar` / `password` (o cualquier preceptor de la
+  escuela): tiene contraseña provisoria; al entrar el sistema lo obliga a
+  cambiarla.
+- `alumno.pendiente.demo@alumnos.eest1.edu.ar` / `password`: alumno con
+  solicitud pendiente; no puede entrar hasta que el Directivo la apruebe.
 
 ## 8. Probar el cierre de sesión
 
@@ -117,8 +122,8 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
 - **Apache no inicia:** cerrar IIS, Skype u otro servidor local (puerto 80).
 - **MySQL no inicia:** el puerto 3306 está ocupado.
 - **Página en blanco o error de base:** revisar que la base se llame
-  `eest_asistencia` y que se hayan importado los tres SQL.
+  `eest_asistencia` y que se haya importado `sql/eest_asistencia.sql`.
 - **"Table ... doesn't exist" (retiros_anticipados, actas_inasistencia):**
-  falta importar `updates.sql`.
+  la base es de una versión anterior: importar `sql/updates.sql`.
 - **CSS o JS viejos:** recargar con `Ctrl + F5`.
 - **El backup de Gestión Técnica falla:** ver `docs/DEPLOY.md`, sección backups.

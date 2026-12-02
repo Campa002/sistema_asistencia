@@ -211,9 +211,9 @@ sistema-asistencia/
 │   └── reportes.php
 │
 ├── sql/
-│   ├── database.sql
-│   ├── seed.sql
-│   └── updates.sql
+│   ├── eest_asistencia.sql
+│   ├── updates.sql
+│   └── limpiar_demo.sql
 │
 ├── docs/
 │   ├── informe_actualizado.md
@@ -286,9 +286,9 @@ Cada vista o controlador debe validar el rol antes de mostrar contenido.
 
 El SQL debe estar en un archivo separado dentro de la carpeta `sql/`.
 
-El archivo principal debe llamarse `database.sql`.
-
-También se puede crear `seed.sql` para datos de prueba.
+El archivo principal es `eest_asistencia.sql`: base completa de instalación
+(estructura, datos reales de la escuela y datos demo). `updates.sql` actualiza
+bases existentes y `limpiar_demo.sql` quita los datos demo en producción.
 
 La base de datos debe respetar el informe actualizado y las reglas nuevas.
 

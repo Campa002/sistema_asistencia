@@ -42,6 +42,15 @@ Guía para instalar o actualizar el sistema en el servidor institucional
 
 ## 3. Instalación nueva
 
+### Probar (XAMPP o cualquier servidor de prueba)
+
+Crear la base `eest_asistencia` (`utf8mb4_unicode_ci`) e importar **solo**
+`sql/eest_asistencia.sql`. Trae la estructura completa, los datos reales de
+la escuela y datos demo; no hace falta recalcular. Usuarios demo en el
+`README.md` (contraseña `password`).
+
+### Producción (GEdeCon)
+
 ```sql
 CREATE DATABASE eest_asistencia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'eest_user'@'localhost' IDENTIFIED BY 'CONTRASEÑA_REAL';
@@ -50,17 +59,32 @@ FLUSH PRIVILEGES;
 ```
 
 ```bash
-mysql -u eest_user -p eest_asistencia < sql/database.sql
-mysql -u eest_user -p eest_asistencia < sql/seed.sql      # opcional: datos de prueba ficticios
-mysql -u eest_user -p eest_asistencia < sql/updates.sql
+mysql -u eest_user -p eest_asistencia < sql/eest_asistencia.sql
+mysql -u eest_user -p eest_asistencia < sql/limpiar_demo.sql
 ```
 
-`seed.sql` crea usuarios de prueba con contraseña `password`. En
-producción, después de cargar los usuarios reales, **dar de baja o borrar
-los usuarios del seed** desde Admin → Usuarios (o no importar `seed.sql` y
-crear el primer administrador a mano).
+1. `eest_asistencia.sql` carga la base completa.
+2. `limpiar_demo.sql` borra todo lo ficticio (alumnos, tutores, cuentas
+   demo, asistencias, justificaciones, mensajes, notificaciones,
+   reemplazos, cierres de prueba, log y registro de backups) y conserva la
+   institución, especialidades, bloques, cursos y turnos, materias, el
+   horario, la configuración, los preceptores de la escuela con sus cursos
+   y `admin@eest1.edu.ar`. Va en una transacción y se puede correr dos veces
+   sin problema.
+3. El Admin entra con `admin@eest1.edu.ar` / `password`; el sistema le
+   exige cambiar la contraseña en ese primer ingreso.
+4. El Admin da de alta a los directivos (Admin → Usuarios).
+5. Se les comunica a los preceptores su contraseña provisoria (`password`):
+   al primer ingreso el sistema les pide cambiarla.
+6. Los alumnos se registran solos y el Directivo los aprueba; los
+   tutores se vinculan desde el panel del alumno.
 
-## 4. Actualizar una base existente (versión anterior)
+No hace falta correr `updates.sql` ni recalcular: el archivo ya los trae.
+
+## 4. Actualizar una base existente con datos
+
+Nunca importar `eest_asistencia.sql` sobre una base con datos reales:
+reemplaza todas las tablas.
 
 1. Hacer un backup completo de la base.
 2. Importar **solo** `sql/updates.sql`. Es idempotente: comprueba cada
@@ -175,10 +199,10 @@ restaura un backup de MariaDB en MySQL, borrar esa línea antes.
 
 - `config/*.local.php`, `.env` (credenciales).
 - Contenido de `backups/` (datos reales de alumnos).
-- Dumps con datos reales: el repositorio solo tiene `database.sql`
-  (estructura) y `seed.sql` (ficticio). Ojo: los dumps viejos con datos
-  reales siguen en el **historial** de git; si el repositorio se hace
-  público, hay que limpiar el historial o crear uno nuevo.
+- Dumps con datos reales: el repositorio solo tiene `eest_asistencia.sql`,
+  que tiene los datos de la escuela (cursos, horario, preceptores) y datos
+  demo ficticios. Si se regenera, usar `scripts/generar_sql_completo.php`
+  (sección 9), que se niega a exportar si encuentra datos personales.
 
 ## 8. Verificación después del despliegue
 

@@ -32,16 +32,28 @@ Guía paso a paso: [`eest-asistencia/guia_instalacion.md`](eest-asistencia/guia_
 
 1. Copiar `eest-asistencia` a `C:\xampp\htdocs\`.
 2. Crear la base `eest_asistencia` (cotejamiento `utf8mb4_unicode_ci`).
-3. Importar, en este orden: `sql/database.sql`, `sql/seed.sql`, `sql/updates.sql`.
-4. Abrir `http://localhost/eest-asistencia/public/index.php`.
+3. Importar **solo** `sql/eest_asistencia.sql`. Trae la estructura completa,
+   los datos reales de la escuela (cursos, turnos, materias, horario y
+   preceptores) y datos demo para probar. No hace falta recalcular nada.
+4. Abrir `http://localhost/eest-asistencia/public/index.php` y entrar con
+   un usuario demo (contraseña `password`).
 
-### Actualizar una base existente
+### Producción (servidor de la escuela)
 
-Si ya tenés la base de la versión anterior (con datos reales), **no**
-importes `database.sql` ni `seed.sql`. Hacé un backup y después importá
-solo `sql/updates.sql`: es idempotente (se puede correr más de una vez) y
-no borra datos. Al final muestra consultas de diagnóstico para revisar a mano.
-Después, recalculá los resúmenes del ciclo lectivo:
+Crear la base → importar `sql/eest_asistencia.sql` → correr
+`sql/limpiar_demo.sql` (borra alumnos, tutores, asistencias y cuentas demo;
+deja cursos, materias, horario, preceptores y el administrador) → el Admin
+entra con `admin@eest1.edu.ar` / `password` y el sistema le exige cambiarla
+→ da de alta a los directivos → se les comunica a los preceptores su
+contraseña provisoria (`password`; la cambian en el primer ingreso).
+Detalle en [`docs/DEPLOY.md`](eest-asistencia/docs/DEPLOY.md).
+
+### Actualizar una base existente con datos
+
+**No** importes `eest_asistencia.sql` (reemplaza todo). Hacé un backup y
+después importá solo `sql/updates.sql`: es idempotente (se puede correr más
+de una vez) y no borra datos. Al final muestra consultas de diagnóstico para
+revisar a mano. Después, recalculá los resúmenes del ciclo lectivo:
 
 ```bash
 php eest-asistencia/scripts/recalcular_resumenes.php
@@ -49,22 +61,28 @@ php eest-asistencia/scripts/recalcular_resumenes.php
 
 (o Admin → Gestión Técnica → "Recalcular resúmenes de asistencia").
 
-## Usuarios de prueba
+## Usuarios demo
 
-Vienen en `sql/seed.sql` (datos ficticios). Contraseña de todos: `password`.
-**En producción hay que darlos de baja** (Admin → Usuarios) o no importar
-`seed.sql`; ver `docs/DEPLOY.md`.
+Vienen en `sql/eest_asistencia.sql` (datos ficticios, salvo los
+preceptores de la escuela). Contraseña de todos: `password`.
+**En producción se borran con `sql/limpiar_demo.sql`.**
 
-| Rol | Email |
-|---|---|
-| Administrador | `admin@eest1.edu.ar` |
-| Directivo | `directivo@eest1.edu.ar` |
-| Preceptor | `preceptor@eest1.edu.ar` (1° 1ª y 4° 1ª) |
-| Preceptor | `preceptor2@eest1.edu.ar` (5° 2ª) |
-| Alumno | `lucas.alumno@eest1.edu.ar` (4° 1ª, doble turno) |
-| Padre/Tutor | `carlos.padre@eest1.edu.ar` (padre de Lucas) |
-| Preceptor con contraseña provisoria | `preceptor.nuevo@eest1.edu.ar` (debe cambiarla al entrar) |
-| Alumna pendiente de aprobación | `sofia.pendiente@eest1.edu.ar` |
+| Email | Rol | Curso | Para probar |
+|---|---|---|---|
+| `admin@eest1.edu.ar` | Administrador | — | Todo el panel de Administración (usuarios, cursos, horarios, correcciones, reportes, cierre mensual, recálculo, backups). |
+| `directivo@eest1.edu.ar` | Directivo | — | Solicitudes de alumnos y vinculaciones, reemplazos, alertas con actas, mensajes con Administración. |
+| `directivo.demo@eest1.edu.ar`, `directivo2.demo@eest1.edu.ar`, `laura.directora@eest1.edu.ar` | Directivo | — | Otros directivos (alertas y mensajes por usuario). |
+| `preceptor.demo@eest1.edu.ar` | Preceptor | 4° 1ª y 4° 2ª | **Toma de asistencia con el horario real**, historial, retiros, justificaciones, mensajes con tutores. |
+| `preceptor@eest1.edu.ar` | Preceptor | sin cursos | Panel sin cursos; permisos (no puede ver registros de otros cursos); también figura en reemplazos demo. |
+| `sofia.pereyra@`, `martin.gomez@`, `paula.rivas@`, `diego.fernandez@`, `valeria.suarez@eest1.edu.ar` | Preceptor | sin cursos | Titulares y reemplazantes de los reemplazos demo (panel del Directivo). |
+| `mariela.basarte@eest1.edu.ar` (y los otros 15 preceptores de la escuela) | Preceptor real | sus cursos reales | Contraseña provisoria: el sistema obliga a cambiarla al entrar. |
+| `lucas.alumno@eest1.edu.ar` | Alumno | 4° 1ª (doble turno) | Panel del alumno con historial, faltas, "Sin toma", notificaciones y vincular tutor. |
+| `carlos.padre@eest1.edu.ar` | Padre/Tutor | hijo: Lucas (4° 1ª) | Asistencia del hijo, justificaciones, mensajes con el preceptor. |
+| `alumno.demo@alumnos.eest1.edu.ar` | Alumno | sin curso | Aparece en el diagnóstico de `updates.sql` (alumno activo sin curso). |
+| `alumno.pendiente.demo@alumnos.eest1.edu.ar` | Alumno pendiente | pidió 7° 2ª | No puede entrar hasta que el Directivo apruebe la solicitud. |
+| `tutor.demo@familias.eest1.edu.ar` | Padre/Tutor | sin hijos vinculados | Panel del tutor sin alumnos. |
+| `agustin.acuna1@alumnos.eest1.edu.ar` … (40 alumnos, ids 100–139) | Alumno | 14 cursos distintos | Datos para reportes y paneles (por ejemplo `agustin.acuna1@` está en 4° 1ª). |
+| `tutor.acuna1@familias.eest1.edu.ar` … (40 tutores, ids 200–239) | Padre/Tutor | 34 vinculaciones aprobadas y 6 pendientes | Vinculaciones pendientes para el Directivo; tutores con hijo. |
 
 ## Tests
 
@@ -88,8 +106,8 @@ eest-asistencia/
 ├── views/             auth/, admin/, directivo/, preceptor/, alumno/, padre_tutor/, layouts/, errors/
 ├── includes/          sesión, permisos y helpers (e(), csrf_token(), ...)
 ├── config/            base de datos y email (credenciales por variables de entorno o *.local.php)
-├── sql/               database.sql, seed.sql, updates.sql
-├── scripts/           recalcular_resumenes.php (tareas de consola)
+├── sql/               eest_asistencia.sql (instalación completa), updates.sql (actualizar bases existentes), limpiar_demo.sql
+├── scripts/           recalcular_resumenes.php, generar_sql_completo.php (tareas de consola)
 ├── tests/             run.php e integracion.md
 ├── docs/              reglas, informe, aclaraciones, DEPLOY.md
 ├── backups/           backups generados desde Gestión Técnica (no se suben a git)
