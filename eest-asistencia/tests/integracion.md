@@ -1,19 +1,21 @@
 # Pruebas de integración (manuales)
 
-Checklist de punta a punta para correr sobre una base nueva creada con
-`sql/database.sql` + `sql/seed.sql` + `sql/updates.sql`. Usuarios y
-contraseñas en el README (todos con `password`).
+Checklist de punta a punta para correr sobre una base nueva creada
+importando **solo** `sql/eest_asistencia.sql` (datos reales de la escuela
++ datos demo). Usuarios demo en el README (todos con `password`).
 
 Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 
 ## 1. Login, logout y redirección
-- [ ] Cada uno de los 5 usuarios del seed entra y cae en su panel
+- [ ] `admin@`, `directivo@`, `preceptor.demo@`, `lucas.alumno@` y
+  `carlos.padre@eest1.edu.ar` entran y caen en su panel
   (admin/dashboard, directivo/directivo, preceptor/preceptor,
   alumno/alumnos, padre_tutor/padre-tutor).
 - [ ] Contraseña incorrecta → "Email o contraseña incorrectos".
-- [ ] `preceptor.nuevo@eest1.edu.ar` → lo manda a "Cambiá tu contraseña";
-  no puede abrir ningún panel hasta cambiarla; después entra normal.
-- [ ] `sofia.pendiente@eest1.edu.ar` → "pendiente de aprobación".
+- [ ] Un preceptor de la escuela (por ejemplo `mariela.basarte@eest1.edu.ar`)
+  → lo manda a "Cambiá tu contraseña"; no puede abrir ningún panel hasta
+  cambiarla; después entra normal.
+- [ ] `alumno.pendiente.demo@alumnos.eest1.edu.ar` → "pendiente de aprobación".
 - [ ] Cerrar sesión → login; botón Atrás → no muestra el panel.
 - [ ] Con la sesión abierta, pegar `index.php?page=logout` (o
   `index.php?action=logout`) en la barra: vuelve al panel y la sesión sigue
@@ -23,8 +25,8 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Registrarse con nombre, apellido, email, contraseña (8+) y curso.
 - [ ] Directivo → Solicitudes de Acceso → Aprobar: el modal muestra el
   curso pedido; se puede cambiar.
-- [ ] El alumno entra y aparece en "Tomar asistencia" de su curso
-  (preceptor del curso).
+- [ ] El alumno entra y aparece en "Tomar asistencia" de su curso (con
+  `preceptor.demo@`, aprobarlo en 4° 1ª o 4° 2ª).
 
 ## 3. Padre/Tutor
 - [ ] Alumno → Padre/Tutor → cargar nombre, apellido, DNI, email,
@@ -37,7 +39,9 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   Vinculaciones genera otro.
 - [ ] Rechazar una vinculación → el alumno ve el motivo.
 
-## 4. Toma de asistencia (preceptor@eest1.edu.ar, curso 4° 1ª)
+## 4. Toma de asistencia (preceptor.demo@eest1.edu.ar, curso 4° 1ª)
+- [ ] La toma muestra las materias y horarios reales de 4° 1ª para el día
+  de hoy (los mismos que Admin → Horarios).
 - [ ] Marcar P, A, T (llega 10 min tarde), T (llega 20 min tarde → pasa a
   AP al guardar) y guardar.
 - [ ] En Retiros, registrar un retiro con motivo, menor de edad y adulto
@@ -96,9 +100,14 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Sobre una copia de la base real: importar `sql/updates.sql` dos veces
   (la segunda no tiene que dar errores ni cambiar nada) y correr
   `php scripts/recalcular_resumenes.php`.
-- [ ] Producción: los usuarios de prueba del `seed.sql` (contraseña
-  `password`) quedan dados de baja en Admin → Usuarios, o no se importó
-  `seed.sql`. Probar que `admin@eest1.edu.ar` / `password` ya no entra.
+- [ ] Producción: después de `eest_asistencia.sql`, correr
+  `sql/limpiar_demo.sql`. Quedan solo `admin@eest1.edu.ar` y los
+  preceptores de la escuela; los cursos, materias y horarios siguen.
+- [ ] El Admin entra con `password`, el sistema le exige cambiarla, y ve los
+  26 cursos, las 73 materias y los horarios.
+- [ ] Un preceptor de la escuela entra, cambia la contraseña y abre la toma
+  sin errores (sin alumnos todavía).
+- [ ] Correr `limpiar_demo.sql` otra vez no da error ni cambia nada.
 
 ## 12. XAMPP en Windows con PHP 8.0
 - [ ] Instalar según `guia_instalacion.md` con un XAMPP que traiga PHP 8.0.
