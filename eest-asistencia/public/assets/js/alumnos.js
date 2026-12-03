@@ -5,6 +5,7 @@
   const SCREEN_TO_NAV = {
     'pantalla-dashboard': 'nav-dashboard',
     'pantalla-asistencia': 'nav-asistencia',
+    'pantalla-horarios': 'nav-horarios',
     'pantalla-tutor': 'nav-tutor',
     'pantalla-notificaciones': 'nav-notificaciones',
     'pantalla-perfil': 'nav-perfil'

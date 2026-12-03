@@ -18,11 +18,11 @@
   gap: 24px;
   align-items: start;
 }
-.tarjeta-asistencia { grid-column: 1; grid-row: 1 / 3; display: flex; flex-direction: column; }
+.tarjeta-asistencia { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; }
 .tarjeta-avisos { grid-column: 2; grid-row: 1; }
 .tarjeta-notificaciones { grid-column: 3; grid-row: 1; }
-.tarjeta-horario { grid-column: 1; grid-row: 3; }
-.tarjeta-calificaciones { grid-column: 2 / 4; grid-row: 2 / 4; }
+.tarjeta-horario { grid-column: 1; grid-row: 2; }
+.tarjeta-calificaciones { grid-column: 2 / 4; grid-row: 2; }
 
 /* Círculo de asistencia */
 .circulo-contenedor { display: flex; justify-content: center; margin: 24px 0; }
@@ -55,7 +55,6 @@
 .notificacion-dot.rojo { background: var(--danger); }
 .notificacion-texto { font-size: 14px; font-weight: 600; color: var(--primary-dark); line-height: 1.4; }
 .notificacion-tiempo { font-size: 12px; color: var(--support-gray); margin-top: 3px; }
-.horario-materias { font-size: 13px; color: var(--support-gray); margin-bottom: 6px; }
 .notif-alumno { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #F1F3F5; }
 .notif-alumno:last-child { border-bottom: none; }
 .notif-alumno.leida { opacity: .6; }
@@ -127,6 +126,11 @@
 .progreso-relleno--verde { background: var(--success); }
 .progreso-relleno--rojo { background: var(--danger); }
 .progreso-nota { font-size: 12px; color: var(--support-gray); margin-top: 6px; }
+
+/* ── Horarios ── */
+.horario-curso { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 20px 24px; }
+.horario-curso-nombre { font-weight: 700; color: #071D3A; font-size: 16px; }
+.horario-curso-total { color: #6C757D; font-size: 14px; font-weight: 600; }
 
 /* ── Asignar Padre/Tutor ── */
 .tutor-cuadricula { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }

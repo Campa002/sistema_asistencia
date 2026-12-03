@@ -2024,6 +2024,25 @@ textarea.form-control { resize: vertical; }
 .profile-data-label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--support-gray); font-weight: 700; }
 .profile-data-val { font-size: 15px; font-weight: 600; color: var(--primary-dark); word-break: break-word; }
 
+/* ── Horario semanal (views/partials/horario_semanal.php) ── */
+.horario-grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.horario-dia { padding: 0; }
+.horario-dia-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 16px 20px; border-bottom: 1px solid #E9ECEF; background: #E8F4FC; }
+.horario-dia-cabecera h3 { margin: 0; color: #071D3A; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+.horario-dia-cuerpo { padding: 12px 16px; }
+.horario-sin-clases { padding: 16px 4px; color: #ADB5BD; font-size: 14px; }
+.horario-clase { padding: 12px; margin-bottom: 8px; border: 1px solid #E9ECEF; border-radius: 8px; }
+.horario-clase:last-child { margin-bottom: 0; }
+.horario-clase-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.horario-materia { font-weight: 700; color: #071D3A; font-size: 14px; }
+.status-badge.horario-turno { font-size: 11px; }
+.horario-horas { font-size: 13px; color: #6C757D; margin-top: 4px; }
+.horario-preceptor { font-size: 12px; color: #ADB5BD; margin-top: 2px; }
+.horario-dia--hoy { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0, 99, 151, 0.15), var(--box-shadow); }
+.horario-dia--hoy .horario-dia-cabecera { background: var(--accent); }
+.horario-dia--hoy .horario-dia-cabecera h3 { color: #FFFFFF; }
+.horario-dia--hoy .horario-dia-cabecera .status-badge { background: #FFFFFF; }
+
 /* ── Estado vacío ── */
 .estado-vacio {
     padding: 40px 24px;

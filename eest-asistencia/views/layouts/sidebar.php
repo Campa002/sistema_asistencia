@@ -24,7 +24,6 @@ if ($menu_lateral === null) {
         ['page' => 'admin/dashboard', 'icono' => 'panel', 'texto' => 'Panel'],
         ['page' => 'admin/cursos', 'icono' => 'cursos', 'texto' => 'Gestión de Cursos'],
         ['page' => 'admin/materias', 'icono' => 'materias', 'texto' => 'Materias'],
-        ['page' => 'admin/horarios', 'icono' => 'horarios', 'texto' => 'Horarios'],
         ['page' => 'admin/usuarios', 'icono' => 'usuarios', 'texto' => 'Usuarios'],
         ['page' => 'admin/mensajes', 'icono' => 'mensajes', 'texto' => 'Mensajes'],
         ['page' => 'admin/reportes', 'icono' => 'reportes', 'texto' => 'Reportes'],

@@ -139,4 +139,33 @@ class Curso {
     public static function esAlumnoActivo(array $alumno): bool {
         return ($alumno['matricula_estado'] ?? '') === 'activo' && ($alumno['estado'] ?? '') === 'activo';
     }
+
+    /**
+     * Horario semanal real de un curso (solo lectura), tal como fue cargado
+     * desde los Excel oficiales a asignaciones_materias. Cada fila es una
+     * toma de asistencia, sin importar cuántos módulos abarque la materia.
+     * Lo muestra el Alumno (sección Horarios, views/partials/horario_semanal.php).
+     *
+     * @return array{dias: array<int,string>, por_dia: array<int,array>, total: int}
+     */
+    public static function horarioSemanal(int $cursoId): array {
+        require_once __DIR__ . '/Materia.php';
+
+        $dias = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes'];
+        $porDia = [1 => [], 2 => [], 3 => [], 4 => [], 5 => []];
+
+        $asignaciones = $cursoId > 0 ? Materia::getAsignaciones($cursoId) : [];
+        foreach ($asignaciones as $a) {
+            $dia = (int) $a['dia_semana'];
+            if (isset($porDia[$dia])) {
+                $porDia[$dia][] = $a;
+            }
+        }
+
+        return [
+            'dias' => $dias,
+            'por_dia' => $porDia,
+            'total' => count($asignaciones),
+        ];
+    }
 }

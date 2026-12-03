@@ -18,9 +18,10 @@ if (!is_post() && ($page === 'logout' || (string) ($_GET['action'] ?? '') === 'l
     redirect_by_role();
 }
 
-// Admin → Asistencia se pasó al Directivo (Correcciones): la ruta vieja
-// lleva al panel del usuario.
-if ($page === 'admin/asistencias') {
+// Admin → Asistencia se pasó al Directivo (Correcciones) y Admin → Horarios
+// al Alumno (cada alumno ve el de su curso): las rutas viejas llevan al
+// panel del usuario.
+if ($page === 'admin/asistencias' || $page === 'admin/horarios') {
     if (is_logged_in() && ($_SESSION['rol'] ?? '') === 'admin') {
         redirect('index.php?page=admin/dashboard');
     }
@@ -442,7 +443,6 @@ $protected_routes = [
     'admin/usuarios'        => ['admin'],
     'admin/cursos'          => ['admin'],
     'admin/materias'        => ['admin'],
-    'admin/horarios'        => ['admin'],
     'admin/mensajes'        => ['admin'],
     'admin/reportes'        => ['admin'],
     'admin/comunicados'     => ['admin'],

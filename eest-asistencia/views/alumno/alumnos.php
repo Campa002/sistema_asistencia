@@ -13,6 +13,10 @@ $curso = $portal['curso'];
 $cursoLabel = $curso ? ($curso['anio'] . '° ' . $curso['division'] . '°') : '';
 $cursoLabelLarga = $curso ? ($curso['anio'] . '° Año - ' . ($curso['especialidad_nombre'] ?? 'General')) : 'Sin curso asignado';
 $notifNoLeidas = (int) $portal['notifNoLeidas'];
+// "4° 1ª — Electromecánica · Mañana" (sección Horarios).
+$cursoHorario = $curso
+    ? $curso['anio'] . '° ' . $curso['division'] . 'ª — ' . ($curso['especialidad_nombre'] ?? 'General') . ' · ' . ucfirst($curso['turno'])
+    : '';
 
 // Menú lateral y encabezado comunes (los del Administrador).
 $opcionMenu = static function (string $pantalla, string $icono, string $texto, ?array $contador = null): array {
@@ -29,6 +33,7 @@ $opcionMenu = static function (string $pantalla, string $icono, string $texto, ?
 $menu_lateral = [
     $opcionMenu('dashboard', 'panel', 'Panel'),
     $opcionMenu('asistencia', 'asistencia', 'Asistencia'),
+    $opcionMenu('horarios', 'horarios', 'Horarios'),
     $opcionMenu('notificaciones', 'notificaciones', 'Notificaciones', ['id' => 'nav-notif-count', 'valor' => $notifNoLeidas]),
     $opcionMenu('tutor', 'tutor', 'Padre/Tutor'),
     $opcionMenu('perfil', 'perfil', 'Mi Perfil'),
@@ -44,7 +49,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 $insigniaAsistencia = ['presente' => 'active', 'tarde' => 'pending', 'ausente' => 'danger', 'justificado' => 'info'];
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=6">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=7">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -153,30 +158,27 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
             <?php endforeach; endif; ?>
           </div>
 
-          <!-- Mi Horario -->
+          <!-- Hoy tenés (acceso corto a Horarios) -->
           <div class="tarjeta-comun tarjeta-horario">
             <div class="tarjeta-comun-header">
-              <h3 class="tarjeta-comun-titulo">Mi horario semanal</h3>
+              <h3 class="tarjeta-comun-titulo">Hoy tenés</h3>
+              <?php if ($portal['horario']): ?>
+                <button type="button" class="card-action-btn" onclick="mostrarPantalla('pantalla-horarios')">Ver horario completo →</button>
+              <?php endif; ?>
             </div>
-            <?php if (empty($portal['horarioPorDia'])): ?>
-              <div class="texto-vacio">Sin curso asignado, no hay horario para mostrar.</div>
-            <?php else: ?>
-              <div class="horario-materias">
-                Materias: <?= e(implode(', ', $portal['materiasCurso'])) ?>
-              </div>
-              <?php foreach (['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'] as $dia): ?>
-                <?php if (empty($portal['horarioPorDia'][$dia])) continue; ?>
-                <div class="notificacion-item">
-                  <div class="notificacion-dot verde"></div>
-                  <div>
-                    <div class="notificacion-texto"><?= e($dia) ?></div>
-                    <?php foreach ($portal['horarioPorDia'][$dia] as $bloque): ?>
-                      <div class="notificacion-tiempo"><?= e($bloque['horaInicio']) ?>–<?= e($bloque['horaFin']) ?> · <?= e($bloque['materia']) ?></div>
-                    <?php endforeach; ?>
-                  </div>
+            <?php if (!$portal['horario']): ?>
+              <div class="texto-vacio">Todavía no tenés un curso asignado.</div>
+            <?php elseif (empty($portal['clasesHoy'])): ?>
+              <div class="texto-vacio">Hoy no tenés clases.</div>
+            <?php else: foreach ($portal['clasesHoy'] as $clase): ?>
+              <div class="notificacion-item">
+                <div class="notificacion-dot verde"></div>
+                <div>
+                  <div class="notificacion-texto"><?= e($clase['materia_nombre']) ?></div>
+                  <div class="notificacion-tiempo"><?= e(substr($clase['hora_inicio'], 0, 5)) ?>–<?= e(substr($clase['hora_fin'], 0, 5)) ?></div>
                 </div>
-              <?php endforeach; ?>
-            <?php endif; ?>
+              </div>
+            <?php endforeach; endif; ?>
           </div>
 
           <!-- Panel calificaciones -->
@@ -373,6 +375,37 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
       </div>
 
 
+      <!-- PANTALLA: HORARIOS -->
+      <div class="pantalla" id="pantalla-horarios">
+        <div class="page-header">
+          <div class="page-title">
+            <h1>Horarios</h1>
+            <p>Tu horario semanal. Cada clase es una toma de asistencia.</p>
+          </div>
+        </div>
+
+        <?php if (!$portal['horario']): ?>
+          <div class="data-table-container estado-vacio" id="horario-sin-curso">
+            Todavía no tenés un curso asignado. Cuando el Directivo apruebe tu inscripción vas a ver tu horario acá.
+          </div>
+        <?php else: ?>
+          <div class="data-table-container mb-24">
+            <div class="horario-curso">
+              <span class="horario-curso-nombre"><?= e($cursoHorario) ?></span>
+              <span class="horario-curso-total"><?= e($portal['horario']['total']) ?> clase(s) en la semana</span>
+            </div>
+          </div>
+          <?php if ($portal['horario']['total'] === 0): ?>
+            <div class="data-table-container estado-vacio">Tu curso todavía no tiene horario cargado.</div>
+          <?php else:
+            $horario = $portal['horario'];
+            $horario_hoy = $portal['hoyNumero'];
+            require __DIR__ . '/../partials/horario_semanal.php';
+          endif; ?>
+        <?php endif; ?>
+      </div>
+
+
       <!-- PANTALLA: NOTIFICACIONES -->
       <div class="pantalla" id="pantalla-notificaciones">
         <div class="page-header">
@@ -565,4 +598,4 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 </script>
 <script src="../public/assets/js/toast.js"></script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/alumnos.js?v=12"></script>
+<script src="../public/assets/js/alumnos.js?v=13"></script>

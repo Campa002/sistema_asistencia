@@ -191,40 +191,4 @@ class AdminMateriasController {
         flash('success', "Materia $mensaje exitosamente");
         redirect('index.php?page=admin/materias');
     }
-
-    /**
-     * Horario real de un curso, solo lectura, tal como fue cargado desde
-     * los Excel oficiales (Horarios ciclo básico / ciclo superior) a
-     * asignaciones_materias. No permite crear/editar/eliminar horarios.
-     */
-    public static function horarios() {
-        require_role('admin');
-
-        $cursos = Curso::getAll(['estado' => 'activo']);
-
-        $cursoId = input('curso_id', '');
-        $cursoId = $cursoId !== '' ? (int) $cursoId : (int) ($cursos[0]['id'] ?? 0);
-
-        $cursoActual = null;
-        foreach ($cursos as $c) {
-            if ((int) $c['id'] === $cursoId) { $cursoActual = $c; break; }
-        }
-
-        $dias = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes'];
-        $porDia = [1 => [], 2 => [], 3 => [], 4 => [], 5 => []];
-
-        $asignaciones = $cursoId ? Materia::getAsignaciones($cursoId) : [];
-        foreach ($asignaciones as $a) {
-            $porDia[(int) $a['dia_semana']][] = $a;
-        }
-
-        return [
-            'cursos' => $cursos,
-            'curso_id' => $cursoId,
-            'curso_actual' => $cursoActual,
-            'dias' => $dias,
-            'por_dia' => $porDia,
-            'total' => count($asignaciones),
-        ];
-    }
 }
