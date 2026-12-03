@@ -10,12 +10,9 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
 /**
- * Datos reales para el portal (SPA) de Estudiante. El "Panel de
- * calificaciones" del diseño original NO se conecta: el sistema no tiene
- * (ni tuvo nunca) tabla de notas/calificaciones — es explícitamente fuera
- * del alcance del proyecto (ver decisiones previas sobre Materias). Queda
- * documentado como estático en el informe final, no se inventa un origen
- * de datos que no existe.
+ * Datos reales para el portal (SPA) de Estudiante. El sistema no maneja
+ * notas: en el Panel, en lugar de calificaciones, se muestran las faltas
+ * del alumno por materia en el ciclo lectivo.
  */
 class AlumnoController {
 
@@ -136,6 +133,7 @@ class AlumnoController {
             'diasTotal' => $resumenAlumno['dias_total'] ?? 0,
             'maximoFaltas' => (float) ConfiguracionSistema::getValor('maximo_faltas', 28),
             'historialReciente' => $historialReciente,
+            'faltasPorMateria' => Reporte::faltasPorMateriaAlumno($alumnoId, "$cicloActual-01-01", "$cicloActual-12-31"),
             'bloquesSinToma' => count($bloquesSinToma),
             'calendario' => $calendario,
             'avisos' => $avisos,

@@ -38,6 +38,15 @@ function verify_csrf_token(string $token): bool {
     return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
 }
 
+/**
+ * Número con coma decimal y sin ceros de sobra: 1.75 → "1,75", 2.5 → "2,5",
+ * 3.0 → "3". Para faltas y porcentajes.
+ */
+function formato_numero(float $valor, int $decimales = 2): string {
+    $texto = number_format($valor, $decimales, ',', '.');
+    return $decimales > 0 ? rtrim(rtrim($texto, '0'), ',') : $texto;
+}
+
 function format_date(string $date, string $format = 'd/m/Y'): string {
     return (new DateTime($date))->format($format);
 }

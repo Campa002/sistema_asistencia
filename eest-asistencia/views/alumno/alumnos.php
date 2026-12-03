@@ -49,7 +49,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 $insigniaAsistencia = ['presente' => 'active', 'tarde' => 'pending', 'ausente' => 'danger', 'justificado' => 'info'];
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=9">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=10">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -181,33 +181,40 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
             <?php endforeach; endif; ?>
           </div>
 
-          <!-- Panel calificaciones -->
-          <div class="tarjeta-comun tarjeta-calificaciones">
+          <!-- Mis faltas por materia (ciclo lectivo vigente) -->
+          <div class="tarjeta-comun tarjeta-faltas-materia" id="tarjeta-faltas-materia">
             <div class="tarjeta-comun-header">
-              <h3 class="tarjeta-comun-titulo">Panel de calificaciones</h3>
-              <button type="button" class="btn-outline btn-sm">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Rite PDF
-              </button>
+              <h3 class="tarjeta-comun-titulo">Mis faltas por materia</h3>
             </div>
-            <div class="data-table-container">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th class="th-tabla th-compacta">Materia</th>
-                    <th class="th-tabla th-compacta">Docente</th>
-                    <th class="th-tabla th-compacta">Nota</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td class="celda texto-oscuro"><strong>Programacion II</strong></td><td class="celda">Ganduglia</td><td class="celda nota-valor">8</td></tr>
-                  <tr><td class="celda texto-oscuro"><strong>Base de Datos</strong></td><td class="celda">Paula Balda</td><td class="celda nota-valor">7</td></tr>
-                  <tr><td class="celda texto-oscuro"><strong>Sistemas Digitales</strong></td><td class="celda">Salimbeni</td><td class="celda nota-valor texto-rojo">4</td></tr>
-                  <tr><td class="celda texto-oscuro"><strong>Redes y Comunicaciones</strong></td><td class="celda">Torres</td><td class="celda nota-valor">6</td></tr>
-                  <tr><td class="celda texto-oscuro"><strong>Laboratorio de Hardware</strong></td><td class="celda">Pereyra</td><td class="celda nota-valor">9</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <?php if (empty($portal['faltasPorMateria'])): ?>
+              <div class="estado-vacio">Todavía no hay clases con asistencia tomada en este ciclo lectivo.</div>
+            <?php else: ?>
+              <div class="data-table-container">
+                <table class="data-table" id="tabla-faltas-materia">
+                  <thead>
+                    <tr>
+                      <th class="th-tabla th-compacta">Materia</th>
+                      <th class="th-tabla th-compacta">Clases</th>
+                      <th class="th-tabla th-compacta">Faltas</th>
+                      <th class="th-tabla th-compacta">Asistencia</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php foreach ($portal['faltasPorMateria'] as $fm):
+                        $enRiesgo = $fm['porcentaje'] !== null && $fm['porcentaje'] < 75;
+                    ?>
+                      <tr class="<?= $enRiesgo ? 'fila-materia-riesgo' : '' ?>" data-materia="<?= e($fm['materia']) ?>">
+                        <td class="celda"><strong><?= e($fm['materia']) ?></strong></td>
+                        <td class="celda"><?= e((string) $fm['clases']) ?></td>
+                        <td class="celda"><?= e(formato_numero($fm['faltas'])) ?></td>
+                        <td class="celda celda-asistencia"><?= $fm['porcentaje'] !== null ? e(formato_numero($fm['porcentaje'])) . '%' : '—' ?></td>
+                      </tr>
+                    <?php endforeach; ?>
+                  </tbody>
+                </table>
+              </div>
+              <p class="nota-faltas-materia">Cada clase suma según su estado: ausente o justificado 1, retiro anticipado 0,5 y llegada tarde 0,25. En rojo, las materias con menos de 75% de asistencia.</p>
+            <?php endif; ?>
           </div>
 
         </div>

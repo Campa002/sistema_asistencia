@@ -220,6 +220,38 @@ check('con 20 ya avisado, 25 no dispara nada', [], CalculadoraFaltas::umbralesPe
 check('9,75 faltas no dispara', [], CalculadoraFaltas::umbralesPendientes(9.75, $umbrales, []));
 check('umbral 0 (desactivado) se ignora', [10.0], CalculadoraFaltas::umbralesPendientes(12, [0, 10], []));
 
+echo "\nMis faltas por materia\n";
+$clases = [
+    ['materia' => 'Física', 'estado' => 'ausente'],
+    ['materia' => 'Física', 'estado' => 'presente'],
+    ['materia' => 'Física', 'estado' => 'presente'],
+    ['materia' => 'Física', 'estado' => 'presente'],
+    ['materia' => 'Química', 'estado' => 'justificado'],
+    ['materia' => 'Química', 'estado' => 'retirado_anticipado'],
+    ['materia' => 'Inglés', 'estado' => 'llegada_tarde'],
+    ['materia' => 'Inglés', 'estado' => 'presente'],
+    ['materia' => 'Taller', 'estado' => 'presente'],
+];
+$porMateria = CalculadoraFaltas::resumenPorMateria($clases);
+check('ordenadas de más a menos faltas', ['Química', 'Física', 'Inglés', 'Taller'], array_column($porMateria, 'materia'));
+check('clases por materia', [2, 4, 2, 1], array_column($porMateria, 'clases'));
+check('faltas con los pesos del sistema (justificado 1 + retiro 0,5)', 1.5, $porMateria[0]['faltas']);
+check('tarde suma 0,25', 0.25, $porMateria[2]['faltas']);
+check('asistencia por materia: Física 3 de 4 = 75%', 75.0, $porMateria[1]['porcentaje']);
+check('asistencia por materia: Química 25%', 25.0, $porMateria[0]['porcentaje']);
+check('sin clases → lista vacía', [], CalculadoraFaltas::resumenPorMateria([]));
+check('a igual faltas, primero la de menor asistencia', ['B', 'A'], array_column(CalculadoraFaltas::resumenPorMateria([
+    ['materia' => 'A', 'estado' => 'ausente'], ['materia' => 'A', 'estado' => 'presente'],
+    ['materia' => 'B', 'estado' => 'ausente'],
+]), 'materia'));
+
+echo "\nPorcentaje de asistencia\n";
+check('sin días con clase → null', null, CalculadoraFaltas::porcentajeAsistencia(0, 0));
+check('20 días, 2 faltas → 90%', 90.0, CalculadoraFaltas::porcentajeAsistencia(20, 2));
+check('un decimal: 3 días, 1 falta → 66,7%', 66.7, CalculadoraFaltas::porcentajeAsistencia(3, 1));
+check('nunca negativo', 0.0, CalculadoraFaltas::porcentajeAsistencia(2, 5));
+check('faltas fraccionarias: 8 días, 1,75 faltas → 78,1%', 78.1, CalculadoraFaltas::porcentajeAsistencia(8, 1.75));
+
 echo "\nRecálculo de resúmenes: rango de fechas\n";
 check('rango válido', [true, null], RangoFechas::validar('2026-03-01', '2026-06-30'));
 check('fecha inexistente (31/02) rechazada', false, RangoFechas::validar('2026-02-31', '2026-03-01')[0]);

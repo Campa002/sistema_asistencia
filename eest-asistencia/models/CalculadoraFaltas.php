@@ -248,6 +248,46 @@ class CalculadoraFaltas {
         return $pendientes;
     }
 
+    /**
+     * Porcentaje de asistencia con un decimal: (base − faltas) / base. La base
+     * son los días con clase (o las clases, en el detalle por materia). Null
+     * si no hubo ninguna clase con toma. Es la única fórmula de porcentaje de
+     * asistencia del sistema.
+     */
+    public static function porcentajeAsistencia(float $base, float $faltas): ?float {
+        if ($base <= 0) return null;
+        return round(max(0.0, $base - $faltas) / $base * 100, 1);
+    }
+
+    /**
+     * Faltas y asistencia por materia a partir de las clases con toma del
+     * alumno ($clases: [['materia' => 'Física', 'estado' => 'ausente'], ...]).
+     * Cada clase suma el peso de su estado (PESOS: ausente o justificado 1,
+     * retiro 0,5, tarde 0,25), igual que en el cálculo del día. El tope de
+     * 1 falta por día se aplica al total del alumno, no a cada materia.
+     * Ordenado de más a menos faltas (a igual cantidad, menor asistencia
+     * primero y después por nombre).
+     *
+     * @return list<array{materia: string, clases: int, faltas: float, porcentaje: ?float}>
+     */
+    public static function resumenPorMateria(array $clases): array {
+        $porMateria = [];
+        foreach ($clases as $c) {
+            $m = (string) $c['materia'];
+            $porMateria[$m] ??= ['materia' => $m, 'clases' => 0, 'faltas' => 0.0];
+            $porMateria[$m]['clases']++;
+            $porMateria[$m]['faltas'] += self::PESOS[$c['estado']] ?? 1.0;
+        }
+        $filas = [];
+        foreach ($porMateria as $f) {
+            $f['faltas'] = round($f['faltas'], 2);
+            $f['porcentaje'] = self::porcentajeAsistencia($f['clases'], $f['faltas']);
+            $filas[] = $f;
+        }
+        usort($filas, fn($a, $b) => [$b['faltas'], $a['porcentaje'], $a['materia']] <=> [$a['faltas'], $b['porcentaje'], $b['materia']]);
+        return $filas;
+    }
+
     /** "07:35" / "07:35:00" → 455. null si el formato no es válido. */
     public static function aMinutos(string $hora): ?int {
         if (!preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', trim($hora), $m)) {

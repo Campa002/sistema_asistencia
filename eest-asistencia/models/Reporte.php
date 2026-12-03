@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/CalculadoraFaltas.php';
 
 class Reporte {
     private static $estados_validos = ['presente', 'ausente', 'llegada_tarde', 'ausente_con_presente', 'justificado', 'retirado_anticipado'];
@@ -598,8 +599,7 @@ class Reporte {
 
     /** Porcentaje de asistencia, o null si no hubo tomas. */
     public static function porcentajeAsistencia(int $alumnoDias, float $faltas): ?float {
-        if ($alumnoDias <= 0) return null;
-        return round(max(0, $alumnoDias - $faltas) / $alumnoDias * 100, 1);
+        return CalculadoraFaltas::porcentajeAsistencia($alumnoDias, $faltas);
     }
 
     /** Cantidad de alumno-días con toma para los filtros de Reportes. */
@@ -749,6 +749,24 @@ class Reporte {
                               WHERE alumno_id = ? AND fecha BETWEEN ? AND ?");
         $stmt->execute([$alumnoId, "$ciclo-01-01", "$ciclo-12-31"]);
         return (float) $stmt->fetch(PDO::FETCH_ASSOC)['total'];
+    }
+
+    /**
+     * "Mis faltas por materia" del alumno: sus clases con toma (registros
+     * no anulados) entre $desde y $hasta, sin pasar de hoy, resumidas por
+     * materia con CalculadoraFaltas::resumenPorMateria.
+     */
+    public static function faltasPorMateriaAlumno(int $alumnoId, string $desde, string $hasta): array {
+        $hasta = min($hasta, date('Y-m-d'));
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT mat.nombre AS materia, det.estado
+                              FROM detalles_asistencia det
+                              JOIN registros_asistencia reg ON reg.id = det.registro_id
+                              JOIN materias mat ON mat.id = reg.materia_id
+                              WHERE det.alumno_id = ? AND reg.estado != 'anulada'
+                                AND reg.fecha BETWEEN ? AND ?");
+        $stmt->execute([$alumnoId, $desde, $hasta]);
+        return CalculadoraFaltas::resumenPorMateria($stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /**
