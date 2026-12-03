@@ -6,6 +6,7 @@ require_once __DIR__ . '/../models/Curso.php';
 require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/Comunicado.php';
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
+require_once __DIR__ . '/../models/NotificacionFaltas.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
@@ -131,6 +132,7 @@ class AlumnoController {
             'retiros' => $asistencia['retiros'],
             'diasConClase' => $asistencia['dias_con_clase'],
             'maximoFaltas' => (float) ConfiguracionSistema::getValor('maximo_faltas', 28),
+            'advertenciaFaltas' => NotificacionFaltas::advertencia($faltasTotales),
             'historialReciente' => $historialReciente,
             'faltasPorMateria' => Reporte::faltasPorMateriaAlumno($alumnoId, "$cicloActual-01-01", "$cicloActual-12-31"),
             'bloquesSinToma' => count($bloquesSinToma),

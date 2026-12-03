@@ -2091,6 +2091,27 @@ textarea.form-control { resize: vertical; }
     color: var(--support-gray);
 }
 
+/* ── Advertencia del máximo de faltas (Alumno y Padre/Tutor) ── */
+.advertencia-faltas {
+    display: flex; align-items: flex-start; gap: 10px;
+    border: 1px solid #F5C2C7; border-left: 4px solid var(--danger); border-radius: 10px;
+    background: #FFF5F5; color: #842029; padding: 12px 14px; margin-top: 16px;
+}
+.advertencia-faltas__icono {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--danger); color: #FFFFFF; font-weight: 800; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.advertencia-faltas__texto { margin: 0; font-size: 13px; line-height: 1.5; }
+.advertencia-faltas strong { color: #721C24; }
+/* Desde 20 faltas (o al máximo) va arriba de todo y más grande */
+.advertencia-faltas--alto, .advertencia-faltas--maximo { margin: 0 0 24px; padding: 16px 18px; }
+.advertencia-faltas--alto .advertencia-faltas__texto,
+.advertencia-faltas--maximo .advertencia-faltas__texto { font-size: 15px; }
+.advertencia-faltas--maximo { background: var(--danger); border-color: var(--danger); color: #FFFFFF; }
+.advertencia-faltas--maximo strong { color: #FFFFFF; }
+.advertencia-faltas--maximo .advertencia-faltas__icono { background: #FFFFFF; color: var(--danger); }
+
 /* ── Utilidades ── */
 .fila-flex { display: flex; align-items: center; gap: 12px; }
 .fila-entre { display: flex; justify-content: space-between; }

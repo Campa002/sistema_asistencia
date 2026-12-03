@@ -63,6 +63,12 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 
       <!-- PANTALLA: PANEL -->
       <div class="pantalla activa" id="pantalla-dashboard">
+        <?php
+          $advertencia = $portal['advertenciaFaltas'];
+          $advertenciaNombre = null;
+          $advertenciaId = 'advertencia-faltas';
+          if ($advertencia && $advertencia['nivel'] !== 'normal') require __DIR__ . '/../layouts/advertencia_faltas.php';
+        ?>
         <div class="page-header">
           <div class="page-title">
             <h1>Hola, <?php echo e($nombre); ?></h1>
@@ -117,6 +123,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
                 <span class="resumen-valor texto-azul"><?= e($portal['justificados']) ?></span>
               </div>
             </div>
+            <?php if ($advertencia && $advertencia['nivel'] === 'normal') require __DIR__ . '/../layouts/advertencia_faltas.php'; ?>
           </div>
 
           <!-- Avisos recientes -->

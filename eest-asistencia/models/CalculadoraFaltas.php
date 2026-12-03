@@ -260,6 +260,32 @@ class CalculadoraFaltas {
     }
 
     /**
+     * Advertencia del máximo de faltas (reglas_del_sistema.md §16) para el
+     * panel del Alumno y el del Padre/Tutor.
+     * - 'normal': siempre visible, cerca de la tarjeta de asistencia.
+     * - 'alto': desde $umbralDestacado faltas, se muestra arriba de todo.
+     * - 'maximo': llegó al máximo; tiene que pedir una extensión.
+     * null si el máximo está desactivado (0).
+     *
+     * @return array{nivel: string, faltas: float, restan: float, maximo: float}|null
+     */
+    public static function advertenciaFaltas(float $faltas, float $maximo, float $umbralDestacado): ?array {
+        if ($maximo <= 0) return null;
+        $nivel = 'normal';
+        if ($faltas + 1e-9 >= $maximo) {
+            $nivel = 'maximo';
+        } elseif ($umbralDestacado > 0 && $faltas + 1e-9 >= $umbralDestacado) {
+            $nivel = 'alto';
+        }
+        return [
+            'nivel' => $nivel,
+            'faltas' => round($faltas, 2),
+            'restan' => round(max(0.0, $maximo - $faltas), 2),
+            'maximo' => $maximo,
+        ];
+    }
+
+    /**
      * Días con clase: cantidad de fechas distintas (un día con tomas en los
      * dos turnos cuenta una sola vez), sin contar las posteriores a $hoy.
      * $fechas son las fechas de los registros no anulados del curso.

@@ -44,7 +44,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn notif-wrap"
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=5">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=6">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -96,6 +96,12 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
   ?>
     <!-- ══════════ RESUMEN ══════════ -->
     <section class="view active" id="view-resumen">
+      <?php
+        $advertencia = $portal['advertenciaFaltas'];
+        $advertenciaNombre = $alumno['nombre'];
+        $advertenciaId = 'advertencia-faltas-hijo';
+        if ($advertencia && $advertencia['nivel'] !== 'normal') require __DIR__ . '/../layouts/advertencia_faltas.php';
+      ?>
       <div class="page-header">
         <div class="page-title">
           <h1>Buenos días, <?= e($nombre) ?></h1>
@@ -157,6 +163,9 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
           <div class="stat-desc">Acumuladas</div>
         </div>
       </div>
+      <?php if ($advertencia && $advertencia['nivel'] === 'normal'): ?>
+        <div class="advertencia-faltas-hijo"><?php require __DIR__ . '/../layouts/advertencia_faltas.php'; ?></div>
+      <?php endif; ?>
 
       <div class="resumen-cuadricula">
         <!-- Registros recientes -->

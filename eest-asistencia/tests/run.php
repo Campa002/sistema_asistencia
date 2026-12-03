@@ -263,6 +263,17 @@ check('curso = promedio de sus alumnos con los mismos días', CalculadoraFaltas:
     CalculadoraFaltas::porcentajeCurso(10, 2, 1 + 2));
 check('curso sin días con clase → null', null, CalculadoraFaltas::porcentajeCurso(0, 5, 0));
 
+echo "\nAdvertencia del máximo de faltas\n";
+$adv = CalculadoraFaltas::advertenciaFaltas(4, 28, 20);
+check('pocas faltas: nivel normal, le quedan 24', ['normal', 24.0], [$adv['nivel'], $adv['restan']]);
+check('19,75 faltas sigue en nivel normal', 'normal', CalculadoraFaltas::advertenciaFaltas(19.75, 28, 20)['nivel']);
+check('20 faltas: se destaca', ['alto', 8.0], [CalculadoraFaltas::advertenciaFaltas(20, 28, 20)['nivel'], CalculadoraFaltas::advertenciaFaltas(20, 28, 20)['restan']]);
+check('restan con fracción: 26,25 → 1,75', 1.75, CalculadoraFaltas::advertenciaFaltas(26.25, 28, 20)['restan']);
+check('28 faltas: llegó al máximo', ['maximo', 0.0], [CalculadoraFaltas::advertenciaFaltas(28, 28, 20)['nivel'], CalculadoraFaltas::advertenciaFaltas(28, 28, 20)['restan']]);
+check('más del máximo: nunca restan negativas', 0.0, CalculadoraFaltas::advertenciaFaltas(30.5, 28, 20)['restan']);
+check('el máximo sale de la configuración (otro valor)', 'maximo', CalculadoraFaltas::advertenciaFaltas(15, 15, 10)['nivel']);
+check('máximo desactivado (0): sin advertencia', null, CalculadoraFaltas::advertenciaFaltas(5, 0, 20));
+
 echo "\nRecálculo de resúmenes: rango de fechas\n";
 check('rango válido', [true, null], RangoFechas::validar('2026-03-01', '2026-06-30'));
 check('fecha inexistente (31/02) rechazada', false, RangoFechas::validar('2026-02-31', '2026-03-01')[0]);

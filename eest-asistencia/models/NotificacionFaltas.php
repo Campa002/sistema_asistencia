@@ -71,6 +71,16 @@ class NotificacionFaltas {
         return $u;
     }
 
+    /**
+     * Advertencia del máximo de faltas (§16) para el panel del Alumno y el
+     * del Padre/Tutor: el máximo es maximo_faltas y se destaca desde el
+     * umbral del acta (alerta_faltas_acta). Null si el máximo está en 0.
+     */
+    public static function advertencia(float $faltas): ?array {
+        $u = self::umbrales();
+        return CalculadoraFaltas::advertenciaFaltas($faltas, $u['maximo'] ?? 0.0, $u['acta'] ?? 0.0);
+    }
+
     private static function avisarUmbrales(PDO $db, array $alumno, int $creadoPor): void {
         $umbrales = self::umbrales();
         if (!$umbrales) return;

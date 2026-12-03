@@ -363,6 +363,9 @@ Matriz de alertas:
 - 20 faltas: alerta para acta formal
 - 28 faltas: notificación de máximas permitidas
 
+Al llegar al máximo de faltas (`configuracion_sistema.maximo_faltas`, 28 por defecto) el alumno tiene que pedir una **extensión** a los directivos.
+El panel del Alumno y el del Padre/Tutor (por cada hijo) muestran siempre una advertencia en rojo junto a la asistencia: "Atención: si llegás a 28 faltas vas a tener que pedir una extensión a los directivos. Llevás X faltas; te quedan Y." Desde el umbral del acta (`alerta_faltas_acta`, 20) la advertencia pasa arriba de todo y más grande, y al llegar al máximo dice "Llegaste a 28 faltas. Tenés que pedir una extensión a los directivos." (en el panel del tutor, en tercera persona).
+
 ## 17. Mensajería
 - **Mensajería privada familiar**: Solo entre Padre/Tutor y Preceptor. No canal general.
 - **Mensajería institucional**: 

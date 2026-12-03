@@ -144,6 +144,8 @@
 /* ── Mi Perfil: alumno asociado ── */
 .alumno-assoc-card { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 8px; border-radius: 10px; background: #F8F9FA; }
 
+.advertencia-faltas-hijo { margin: -8px 0 24px; }
+
 /* ── Tablet y celular ── */
 @media (max-width: 1200px) {
   .resumen-cuadricula { grid-template-columns: minmax(0, 1fr); }
