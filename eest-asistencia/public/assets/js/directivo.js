@@ -866,10 +866,9 @@ function guardarPerfilDirectivo() {
       SD.usuario = { nombre: nombre.trim(), apellido: apellido.trim(), email: email.trim(), telefono: telefono.trim() };
       var nombreCompleto = SD.usuario.apellido ? (SD.usuario.nombre + ' ' + SD.usuario.apellido) : SD.usuario.nombre;
       document.querySelectorAll('.perfil-nombre').forEach(function (el) { el.textContent = nombreCompleto; });
-      var valores = document.querySelectorAll('.cuadricula-datos-perfil .dato-perfil__valor');
-      if (valores[0]) valores[0].textContent = nombreCompleto;
-      if (valores[2]) valores[2].textContent = SD.usuario.email || '—';
-      if (valores[3]) valores[3].textContent = SD.usuario.telefono || '—';
+      document.querySelectorAll('[data-perfil]').forEach(function (el) {
+        el.textContent = SD.usuario[el.getAttribute('data-perfil')] || '—';
+      });
       showToast('Perfil actualizado correctamente.', 'success');
     })
     .catch(function () {
@@ -878,9 +877,6 @@ function guardarPerfilDirectivo() {
     });
 }
 
-// Arranca la app en la sección que estaba activa antes de un reload (si lo
-// hubo) en vez de volver siempre a Dashboard.
-restaurarSeccionActiva();
 
 
 
@@ -955,19 +951,39 @@ function actualizarContadorMensajesDirectivo() {
   if (el) { el.textContent = total; el.style.display = total > 0 ? '' : 'none'; }
 }
 
+// Texto del buscador de la bandeja (filtra por nombre o último mensaje).
+var filtroBandejaDirectivo = '';
+function filtrarBandejaDirectivo(q) {
+  filtroBandejaDirectivo = String(q || '').trim().toLowerCase();
+  renderBandejaDirectivo();
+}
+
 function renderBandejaDirectivo() {
   var lista = document.getElementById('bandeja-lista');
   if (!lista) return;
   if (conversacionesDirectivo.length === 0) {
-    lista.innerHTML = '<div class="bandeja-directivo__vacio">No tenés conversaciones con Administración.</div>';
+    lista.innerHTML = '<div class="msg-vacio">No tenés conversaciones con Administración.</div>';
     return;
   }
-  lista.innerHTML = conversacionesDirectivo.map(function (c) {
-    var ultimo = c.mensajes.length ? c.mensajes[c.mensajes.length - 1].texto : '(sin mensajes)';
-    return '<div class="bandeja-directivo__item' + (c.id === conversacionActivaDirectivo ? ' bandeja-directivo__item--activo' : '') + '" onclick="abrirConversacionDirectivo(' + c.id + ')">'
-      + '<div class="bandeja-directivo__nombre">' + esc(c.nombre)
-      + (c.noLeidos > 0 ? ' <span class="nav__contador">' + c.noLeidos + '</span>' : '') + '</div>'
-      + '<div class="bandeja-directivo__preview">' + esc(ultimo) + '</div></div>';
+  var visibles = conversacionesDirectivo.filter(function (c) {
+    if (!filtroBandejaDirectivo) return true;
+    var ultimo = c.mensajes.length ? c.mensajes[c.mensajes.length - 1].texto : '';
+    return (c.nombre + ' ' + ultimo).toLowerCase().indexOf(filtroBandejaDirectivo) !== -1;
+  });
+  if (visibles.length === 0) {
+    lista.innerHTML = '<div class="msg-vacio">Ninguna conversación coincide con la búsqueda.</div>';
+    return;
+  }
+  var avatar = '<div class="msg-avatar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>';
+  lista.innerHTML = visibles.map(function (c) {
+    var ultimoMsg = c.mensajes.length ? c.mensajes[c.mensajes.length - 1] : null;
+    return '<div class="msg-item' + (c.id === conversacionActivaDirectivo ? ' active' : '') + '" onclick="abrirConversacionDirectivo(' + c.id + ')">'
+      + avatar
+      + '<div class="msg-info"><div class="msg-from">' + esc(c.nombre) + '</div>'
+      + (c.rol ? '<div class="msg-alumno">' + esc(c.rol) + '</div>' : '')
+      + '<div class="msg-preview">' + esc(ultimoMsg ? ultimoMsg.texto : '(sin mensajes)') + '</div></div>'
+      + '<div class="msg-meta"><div class="msg-time">' + esc(ultimoMsg ? ultimoMsg.hora : '') + '</div>'
+      + (c.noLeidos > 0 ? '<div class="msg-unread">' + c.noLeidos + '</div>' : '') + '</div></div>';
   }).join('');
 }
 
@@ -975,14 +991,21 @@ function renderMensajesConversacionDirectivo() {
   var c = conversacionesDirectivo.find(function (x) { return x.id === conversacionActivaDirectivo; });
   if (!c) return;
   document.getElementById('bandeja-vacio').style.display = 'none';
-  document.getElementById('bandeja-chat').style.display = 'block';
-  document.getElementById('bandeja-cabecera').textContent = c.nombre + (c.rol ? ' — ' + c.rol : '');
+  document.getElementById('bandeja-chat').style.display = 'flex';
+  document.getElementById('bandeja-cabecera').textContent = c.nombre;
+  document.getElementById('bandeja-subtitulo').textContent = c.rol || '';
   var cont = document.getElementById('bandeja-mensajes');
   cont.innerHTML = c.mensajes.map(function (m) {
-    return '<div class="bandeja-directivo__msg' + (m.propio ? ' bandeja-directivo__msg--propio' : '') + '">'
-      + '<div>' + esc(m.texto) + '</div><div class="bandeja-directivo__hora">' + esc(m.hora) + '</div></div>';
+    return '<div class="bubble ' + (m.propio ? 'bubble-out' : 'bubble-in') + '">'
+      + '<div>' + esc(m.texto) + '</div><div class="bubble-time">' + esc(m.hora) + '</div></div>';
   }).join('');
   cont.scrollTop = cont.scrollHeight;
+}
+
+// En celular la bandeja y el chat se muestran de a uno (igual que en el Preceptor).
+function cerrarChatDirectivo() {
+  var layout = document.getElementById('bandeja-layout');
+  if (layout) layout.classList.remove('chat-abierto');
 }
 
 function abrirConversacionDirectivo(id) {
@@ -1000,6 +1023,8 @@ function abrirConversacionDirectivo(id) {
   }
   renderBandejaDirectivo();
   renderMensajesConversacionDirectivo();
+  var layout = document.getElementById('bandeja-layout');
+  if (layout) layout.classList.add('chat-abierto');
 }
 
 function postMensajeDirectivo(datos) {
@@ -1264,3 +1289,9 @@ document.addEventListener('keydown', function (ev) {
   if (ev.key !== 'Escape') return;
   ['modal-correccion-overlay', 'modal-anulacion-overlay'].forEach(cerrarModalDirectivo);
 });
+
+// Arranca la app en la sección que estaba activa antes de un reload (si lo
+// hubo) en vez de volver siempre a Dashboard. Va al final del archivo para
+// que ya estén cargados los datos de todas las secciones (por ejemplo, las
+// conversaciones de Mensajes).
+restaurarSeccionActiva();

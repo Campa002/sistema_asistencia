@@ -338,7 +338,7 @@ function openConv(id){
   chatEmpty.style.display='none';
 
   document.getElementById('chat-name-head').textContent = conv.from;
-  document.getElementById('chat-status-head').textContent = 'En línea ahora';
+  document.getElementById('chat-status-head').textContent = SD.alumnoNombre ? 'Alumno: ' + SD.alumnoNombre : '';
 
   renderChat(conv);
 
@@ -377,16 +377,10 @@ function renderChat(conv){
     }
     if(msg.dir==='out'){
       return `
-      <div class="bubble-wrap out">
-        <div class="bubble bubble-out">${esc(msg.text)}</div>
-        <div class="bubble-check">${esc(msg.time)} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/><polyline points="20 6 9 17 4 12" transform="translate(4,0)"/></svg></div>
-      </div>`;
+      <div class="bubble bubble-out"><div>${esc(msg.text)}</div><div class="bubble-time">${esc(msg.time)}</div></div>`;
     }
     return `
-    <div class="bubble-wrap in">
-      <div class="bubble bubble-in">${esc(msg.text)}</div>
-      <div class="bubble-time">${esc(msg.time)}</div>
-    </div>`;
+    <div class="bubble bubble-in"><div>${esc(msg.text)}</div><div class="bubble-time">${esc(msg.time)}</div></div>`;
   }).join('');
   body.scrollTop = body.scrollHeight;
 }

@@ -1138,6 +1138,13 @@ function alumnosPage(direction) {
 }
 
 // ─── MENSAJES ───
+// Texto del buscador de la bandeja (filtra por tutor, alumno o mensaje).
+let filtroMsgs = '';
+function filtrarMsgs(q) {
+  filtroMsgs = String(q || '').trim();
+  renderMsgs();
+}
+
 function renderMsgs() {
   const list = document.getElementById(
     'msg-list'
@@ -1148,10 +1155,18 @@ function renderMsgs() {
   }
 
   if (!msgsData.length) {
-    list.innerHTML = '<div class="msg-vacio">Todavía no tenés conversaciones.<br>Con el botón + le escribís a la familia de un alumno.</div>';
+    list.innerHTML = '<div class="msg-vacio">Todavía no tenés conversaciones.<br>Con "Nuevo mensaje" le escribís a la familia de un alumno.</div>';
     return;
   }
-  list.innerHTML = msgsData
+  const filtro = filtroMsgs.toLowerCase();
+  const visibles = msgsData.filter(function (m) {
+    return !filtro || [m.from, m.alumno, m.preview].some(function (t) { return String(t || '').toLowerCase().includes(filtro); });
+  });
+  if (!visibles.length) {
+    list.innerHTML = '<div class="msg-vacio">Ninguna conversación coincide con la búsqueda.</div>';
+    return;
+  }
+  list.innerHTML = visibles
     .map(function (message) {
       return `
         <div
@@ -1183,10 +1198,7 @@ function renderMsgs() {
               ${esc(message.from)}
             </div>
 
-            <div class="msg-alumno">
-              Alumno:
-              ${esc(message.alumno)}
-            </div>
+            ${message.alumno ? `<div class="msg-alumno">Alumno: ${esc(message.alumno)}</div>` : ''}
 
             <div class="msg-preview">
               ${esc(message.preview)}
@@ -1268,8 +1280,7 @@ function openMsg(id) {
   }
 
   if (sub) {
-    sub.textContent =
-      'Alumno: ' + message.alumno;
+    sub.textContent = message.alumno ? 'Alumno: ' + message.alumno : '';
   }
 
   const body = document.getElementById(
@@ -1277,34 +1288,13 @@ function openMsg(id) {
   );
 
   if (body) {
+    // Misma burbuja que el Directivo y el Administrador: la hora va adentro
+    // y la burbuja se alinea sola (propia a la derecha, recibida a la izquierda).
     body.innerHTML = message.conversation
       .map(function (conversation) {
-        return `
-          <div>
-            <div
-              class="
-                bubble
-                bubble-${conversation.dir === 'out' ? 'out' : 'in'}
-              "
-            >
-              ${esc(conversation.text)}
-            </div>
-
-            <div
-              class="bubble-time"
-              style="
-                text-align:
-                ${
-                  conversation.dir === 'out'
-                    ? 'right'
-                    : 'left'
-                };
-              "
-            >
-              ${esc(conversation.time)}
-            </div>
-          </div>
-        `;
+        return '<div class="bubble bubble-' + (conversation.dir === 'out' ? 'out' : 'in') + '">'
+          + '<div>' + esc(conversation.text) + '</div>'
+          + '<div class="bubble-time">' + esc(conversation.time) + '</div></div>';
       })
       .join('');
 
@@ -1379,17 +1369,16 @@ function sendMsg() {
 
       const body = document.getElementById('chat-body');
       if (body) {
-        const div = document.createElement('div');
         const bubble = document.createElement('div');
         bubble.className = 'bubble bubble-out';
-        bubble.textContent = text;
+        const texto = document.createElement('div');
+        texto.textContent = text;
         const time = document.createElement('div');
         time.className = 'bubble-time';
-        time.style.textAlign = 'right';
         time.textContent = data.hora || 'Ahora';
-        div.appendChild(bubble);
-        div.appendChild(time);
-        body.appendChild(div);
+        bubble.appendChild(texto);
+        bubble.appendChild(time);
+        body.appendChild(bubble);
         body.scrollTop = body.scrollHeight;
       }
     })

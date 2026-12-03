@@ -22,14 +22,14 @@
  * aunque alguien se olvide de subir el ?v= o CACHE_VERSION.
  */
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const CACHE_NAME = `eest-asistencia-static-${CACHE_VERSION}`;
 
 // Shell estático mínimo y seguro (nada de HTML dinámico ni datos privados).
 const PRECACHE_URLS = [
   'manifest.webmanifest',
   'offline.html',
-  'assets/css/styles.css?v=3',
+  'assets/css/styles.css?v=4',
   'assets/img/logo.webp',
   'assets/img/icons/icon-192.png',
   'assets/img/icons/icon-512.png',

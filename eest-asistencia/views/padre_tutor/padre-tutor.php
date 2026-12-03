@@ -44,7 +44,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn notif-wrap"
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=3">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=4">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -288,15 +288,13 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
           </div>
           <div id="chat-panel" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
             <div class="chat-header">
-              <div class="chat-header-left">
-                <button type="button" class="btn-outline btn-sm chat-back" onclick="closeChatMobile()" aria-label="Volver a la bandeja">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg> Volver
-                </button>
-                <div>
-                  <div class="chat-name" id="chat-name-head">—</div>
-                  <div class="chat-status" id="chat-status-head">En línea ahora</div>
-                </div>
+              <div>
+                <div class="chat-name" id="chat-name-head">—</div>
+                <div class="chat-status" id="chat-status-head"></div>
               </div>
+              <button type="button" class="btn-outline btn-sm chat-back" onclick="closeChatMobile()" aria-label="Volver a la bandeja">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg> Volver
+              </button>
             </div>
             <div class="chat-body" id="chat-body"></div>
             <div class="chat-input-row">
@@ -307,7 +305,9 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
               <textarea class="chat-input" id="chat-input" rows="1" placeholder="Escribí un mensaje..."
                 onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"
                 oninput="autoGrow(this)"></textarea>
-              <button type="button" class="btn-primary-sm" onclick="sendMsg()">Enviar</button>
+              <button type="button" class="btn-primary-sm" onclick="sendMsg()" aria-label="Enviar">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
             </div>
           </div>
         </div>
@@ -434,7 +434,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
     </div>
     <p class="nota-gris">Si ya tenés una conversación con ese preceptor, el mensaje se agrega a esa.</p>
     <div class="modal-actions">
-      <button type="button" class="btn-secondary" onclick="cerrarModalNuevoMensajePT()">Cancelar</button>
+      <button type="button" class="btn-outline" onclick="cerrarModalNuevoMensajePT()">Cancelar</button>
       <button type="button" class="btn-primary" id="btn-nuevo-msg-pt" onclick="enviarNuevoMensajePT()">Enviar</button>
     </div>
   </div>
@@ -462,7 +462,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       <textarea id="just-motivo" rows="3" placeholder="Ej: certificado médico adjunto..."></textarea>
     </div>
     <div class="modal-actions">
-      <button type="button" class="btn-secondary" onclick="cerrarModalJustificar()">Cancelar</button>
+      <button type="button" class="btn-outline" onclick="cerrarModalJustificar()">Cancelar</button>
       <button type="button" class="btn-primary" id="btn-enviar-justificacion" onclick="enviarJustificacion()">Enviar</button>
     </div>
   </div>
@@ -476,6 +476,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'anioInicial' => $sinAlumno ? (int) date('Y') : $portal['anioInicial'],
       'mesInicial' => $sinAlumno ? (int) date('n') : $portal['mesInicial'],
       'msgs' => $portal['msgs'],
+      'alumnoNombre' => $nombreAlumno ?? '',
       'ausenciasJustificables' => $sinAlumno ? [] : array_map(fn($a) => [
         'detalleId' => (int) $a['detalle_id'],
         'fecha' => $a['fecha'],
@@ -498,6 +499,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 </script>
 <script src="../public/assets/js/toast.js?v=2"></script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/padretutor.js?v=12"></script>
+<script src="../public/assets/js/padretutor.js?v=13"></script>
 
 </div>

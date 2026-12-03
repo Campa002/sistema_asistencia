@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=6">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=7">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -387,14 +387,11 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       <div class="msg-layout">
         <div class="msg-sidebar">
           <div class="msg-sidebar-header">
-            <div class="msg-sidebar-title">Bandeja de Entrada</div>
-            <div style="display:flex;gap:8px">
-              <input class="filter-input" style="padding:7px 12px;font-size:12px" placeholder="🔍  Buscar tutor o alumno...">
-              <button class="btn btn-primary-sm btn-sm">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-                Filtrar
-              </button>
+            <div class="msg-sidebar-fila">
+              <div class="msg-sidebar-title">Bandeja de Entrada</div>
+              <button type="button" class="btn-primary-sm btn-sm" onclick="newMsg()">Nuevo mensaje</button>
             </div>
+            <input type="text" class="filter-input msg-buscar" placeholder="Buscar tutor o alumno..." oninput="filtrarMsgs(this.value)">
           </div>
           <div id="msg-list"></div>
         </div>
@@ -423,11 +420,17 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
           </div>
         </div>
       </div>
-      <button class="fab" onclick="newMsg()" title="Nuevo mensaje">+</button>
     </section>
 
     <!-- ══════════ PERFIL ══════════ -->
     <section class="view" id="view-perfil">
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Mi Perfil</h1>
+          <p>Tus datos de usuario y los cursos a tu cargo.</p>
+        </div>
+      </div>
+
       <div class="tarjeta-comun">
         <div class="profile-top">
           <div class="profile-avatar">
@@ -507,7 +510,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         <div class="modal-titulo" id="detalle-curso">—</div>
         <div class="modal-sub" id="detalle-sub">—</div>
       </div>
-      <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalDetalle()">Cerrar</button>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalDetalle()" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-body">
       <div id="detalle-solo-lectura-aviso" class="modal-aviso" style="display:none">
@@ -535,7 +538,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         <div class="modal-titulo">Retiro anticipado</div>
         <div class="modal-sub" id="retiro-sub">—</div>
       </div>
-      <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalRetiro()">Cerrar</button>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalRetiro()" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-body">
       <div class="retiro-campos">
@@ -576,14 +579,18 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <div class="modal" id="modal-nuevo-msg-overlay" style="display:none" onclick="if(event.target===this) cerrarModalNuevoMensaje()">
   <div class="modal-content modal-medium">
     <div class="modal-header">
-      <div class="modal-titulo">Nuevo Mensaje</div>
-      <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalNuevoMensaje()">Cerrar</button>
+      <div class="modal-titulo">Nuevo mensaje</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalNuevoMensaje()" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-body">
-      <div style="font-size:11px;color:var(--gray-400);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">DESTINATARIO</div>
-      <select class="attend-select filter-input" id="nuevo-msg-destinatario" style="width:100%;margin-bottom:14px"></select>
-      <div style="font-size:11px;color:var(--gray-400);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">MENSAJE</div>
-      <textarea class="msg-input" style="width:100%" rows="4" id="nuevo-msg-texto" placeholder="Escribí tu mensaje..."></textarea>
+      <div class="form-group">
+        <label for="nuevo-msg-destinatario">Destinatario</label>
+        <select class="form-control" id="nuevo-msg-destinatario"></select>
+      </div>
+      <div class="form-group">
+        <label for="nuevo-msg-texto">Mensaje</label>
+        <textarea class="form-control" rows="4" id="nuevo-msg-texto" placeholder="Escribí tu mensaje..."></textarea>
+      </div>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-outline" onclick="cerrarModalNuevoMensaje()">Cancelar</button>
@@ -600,13 +607,17 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         <div class="modal-titulo">Indicar Ausencia</div>
         <div class="modal-sub">Genera pedidos de reemplazo para el Directivo en los cursos/materias sin cubrir ese día.</div>
       </div>
-      <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalAusencia()">Cerrar</button>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalAusencia()" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-body">
-      <div style="font-size:11px;color:var(--gray-400);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">FECHA DE LA AUSENCIA</div>
-      <input type="date" class="attend-select filter-input" id="ausencia-fecha" style="width:100%;margin-bottom:14px">
-      <div style="font-size:11px;color:var(--gray-400);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">MOTIVO (OPCIONAL)</div>
-      <textarea class="msg-input" style="width:100%" rows="3" id="ausencia-motivo" placeholder="Ej: motivos de salud..."></textarea>
+      <div class="form-group">
+        <label for="ausencia-fecha">Fecha de la ausencia</label>
+        <input type="date" class="form-control" id="ausencia-fecha">
+      </div>
+      <div class="form-group">
+        <label for="ausencia-motivo">Motivo (opcional)</label>
+        <textarea class="form-control" rows="3" id="ausencia-motivo" placeholder="Ej: motivos de salud..."></textarea>
+      </div>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-outline" onclick="cerrarModalAusencia()">Cancelar</button>
@@ -623,10 +634,13 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         <div class="modal-titulo">Rechazar justificación</div>
         <div class="modal-sub">Explicá brevemente por qué se rechaza.</div>
       </div>
-      <button type="button" class="btn btn-outline btn-sm" onclick="cerrarModalRechazoJustificacion()">Cerrar</button>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalRechazoJustificacion()" aria-label="Cerrar">&times;</button>
     </div>
     <div class="modal-body">
-      <textarea class="msg-input" style="width:100%" rows="3" id="rechazo-just-comentario" placeholder="Ej: falta certificado médico..."></textarea>
+      <div class="form-group">
+        <label for="rechazo-just-comentario">Motivo del rechazo</label>
+        <textarea class="form-control" rows="3" id="rechazo-just-comentario" placeholder="Ej: falta certificado médico..."></textarea>
+      </div>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-outline" onclick="cerrarModalRechazoJustificacion()">Cancelar</button>
@@ -712,6 +726,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/preceptor.js?v=13"></script>
+<script src="../public/assets/js/preceptor.js?v=14"></script>
 
 </div>

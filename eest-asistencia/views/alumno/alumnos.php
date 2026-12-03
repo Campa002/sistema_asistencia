@@ -49,7 +49,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 $insigniaAsistencia = ['presente' => 'active', 'tarde' => 'pending', 'ausente' => 'danger', 'justificado' => 'info'];
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=8">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=9">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">

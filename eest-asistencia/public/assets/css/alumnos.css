@@ -165,6 +165,4 @@
   .dia-celda { width: 32px; height: 32px; font-size: 13px; }
   .tarjeta-calificaciones .th-tabla,
   .tarjeta-calificaciones .data-table td.celda { padding: 12px 14px; }
-  .profile-top { flex-direction: column; text-align: center; }
-  .profile-tags { justify-content: center; }
 }

@@ -21,7 +21,7 @@ header('Pragma: no-cache');
 ?>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css?v=3">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=4">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 
@@ -31,7 +31,10 @@ header('Pragma: no-cache');
 <!-- Modal: motivo de rechazo de una solicitud -->
 <div class="modal" id="modal-rechazo-overlay" style="display:none;">
   <div class="modal-content">
-    <div class="modal-titulo">Rechazar solicitud</div>
+    <div class="modal-header">
+      <div class="modal-titulo">Rechazar solicitud</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalRechazo()" aria-label="Cerrar">&times;</button>
+    </div>
     <div class="form-group">
       <label for="rechazo-motivo">Motivo del rechazo</label>
       <textarea id="rechazo-motivo" rows="3" placeholder="Explicá brevemente por qué se rechaza..."></textarea>
@@ -46,7 +49,10 @@ header('Pragma: no-cache');
 <!-- Modal: aprobar solicitud (alumno: confirmar/corregir curso) -->
 <div class="modal" id="modal-aprobar-overlay" style="display:none;">
   <div class="modal-content">
-    <div class="modal-titulo" id="aprobar-titulo">Aprobar solicitud</div>
+    <div class="modal-header">
+      <div class="modal-titulo" id="aprobar-titulo">Aprobar solicitud</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalAprobar()" aria-label="Cerrar">&times;</button>
+    </div>
     <div id="aprobar-texto" style="font-size:14px;color:var(--gris-texto);margin-bottom:12px;"></div>
     <div class="form-group" id="aprobar-campo-curso">
       <label for="aprobar-curso">Curso en el que se matricula</label>
@@ -84,7 +90,10 @@ header('Pragma: no-cache');
 <!-- Modal: acta de inasistencias realizada -->
 <div class="modal" id="modal-acta-overlay" style="display:none;">
   <div class="modal-content">
-    <div class="modal-titulo">Acta de inasistencias</div>
+    <div class="modal-header">
+      <div class="modal-titulo">Acta de inasistencias</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalActa()" aria-label="Cerrar">&times;</button>
+    </div>
     <div id="acta-texto" style="font-size:14px;color:var(--gris-texto);margin-bottom:12px;"></div>
     <div class="form-group">
       <label for="acta-observaciones">Observaciones (opcional)</label>
@@ -100,7 +109,10 @@ header('Pragma: no-cache');
 <!-- Modal: nuevo mensaje institucional -->
 <div class="modal" id="modal-nuevo-msg-overlay" style="display:none;">
   <div class="modal-content">
-    <div class="modal-titulo">Nuevo mensaje a Administración</div>
+    <div class="modal-header">
+      <div class="modal-titulo">Nuevo mensaje a Administración</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalNuevoMensajeDirectivo()" aria-label="Cerrar">&times;</button>
+    </div>
     <div class="form-group">
       <label for="nuevo-msg-admin">Destinatario</label>
       <select id="nuevo-msg-admin">
@@ -123,7 +135,10 @@ header('Pragma: no-cache');
 <!-- Modal: asignar preceptor a un reemplazo -->
 <div class="modal" id="modal-asignar-overlay" style="display:none;">
   <div class="modal-content">
-    <div class="modal-titulo">Asignar reemplazo</div>
+    <div class="modal-header">
+      <div class="modal-titulo">Asignar reemplazo</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalAsignar()" aria-label="Cerrar">&times;</button>
+    </div>
     <div class="form-group">
       <label for="asignar-preceptor-select">Preceptor disponible</label>
       <select id="asignar-preceptor-select"><option value="">Cargando...</option></select>
@@ -138,7 +153,10 @@ header('Pragma: no-cache');
 <!-- Modal: corregir un registro (mes cerrado) -->
 <div class="modal" id="modal-correccion-overlay" style="display:none;">
   <div class="modal-content" style="max-width:640px;">
-    <div class="modal-titulo" id="correccion-titulo">Corregir registro</div>
+    <div class="modal-header">
+      <div class="modal-titulo" id="correccion-titulo">Corregir registro</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalDirectivo('modal-correccion-overlay')" aria-label="Cerrar">&times;</button>
+    </div>
     <div style="max-height:45vh; overflow-y:auto; margin-bottom:12px;" id="correccion-alumnos"></div>
     <div class="form-group">
       <label for="correccion-motivo">Motivo de la corrección (obligatorio)</label>
@@ -154,7 +172,10 @@ header('Pragma: no-cache');
 <!-- Modal: anular un registro -->
 <div class="modal" id="modal-anulacion-overlay" style="display:none;">
   <div class="modal-content">
-    <div class="modal-titulo">Anular registro</div>
+    <div class="modal-header">
+      <div class="modal-titulo">Anular registro</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalDirectivo('modal-anulacion-overlay')" aria-label="Cerrar">&times;</button>
+    </div>
     <p style="font-size:13px; color:var(--gris-texto); margin:0 0 12px;">El registro deja de contar para las faltas. Queda en la auditoría con el motivo.</p>
     <div class="form-group">
       <label for="anulacion-motivo">Motivo (obligatorio)</label>
@@ -170,7 +191,10 @@ header('Pragma: no-cache');
 <!-- Modal: editar perfil -->
 <div class="modal" id="modal-perfil-overlay" style="display:none;">
   <div class="modal-content">
-    <div class="modal-titulo">Editar perfil</div>
+    <div class="modal-header">
+      <div class="modal-titulo">Editar perfil</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalPerfil()" aria-label="Cerrar">&times;</button>
+    </div>
     <div class="form-group">
       <label for="perfil-nombre">Nombre</label>
       <input type="text" id="perfil-nombre">
@@ -197,7 +221,10 @@ header('Pragma: no-cache');
 <!-- Modal: nuevo reemplazo -->
 <div class="modal" id="modal-nuevo-reemplazo-overlay" style="display:none;">
   <div class="modal-content">
-    <div class="modal-titulo">Nuevo reemplazo</div>
+    <div class="modal-header">
+      <div class="modal-titulo">Nuevo reemplazo</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalNuevoReemplazo()" aria-label="Cerrar">&times;</button>
+    </div>
     <div class="form-group">
       <label for="nr-fecha">Fecha</label>
       <input type="date" id="nr-fecha" value="<?= e(date('Y-m-d')) ?>" onchange="onCambioFechaOCursoNuevoReemplazo()">
@@ -256,7 +283,7 @@ $menu_lateral = [
     $opcionMenu('alertas', 'alertas', 'Alertas'),
     $opcionMenu('notificaciones', 'notificaciones', 'Notificaciones', ['id' => 'nav-contador-notificaciones', 'valor' => $portal['notifNoLeidas'] ?? 0]),
     $opcionMenu('mensajes', 'mensajes', 'Mensajes', ['id' => 'nav-contador-mensajes', 'valor' => $portal['msgsNoLeidos'] ?? 0]),
-    $opcionMenu('perfil', 'perfil', 'Perfil'),
+    $opcionMenu('perfil', 'perfil', 'Mi Perfil'),
 ];
 $encabezado_acciones = '<button type="button" class="header-icon-btn" title="Notificaciones" aria-label="Notificaciones" onclick="mostrarSeccion(\'notificaciones\', null)">'
     . icono('notificaciones', 22) . '</button>';
@@ -1001,21 +1028,42 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
           <h1>Mensajes Institucionales</h1>
           <p>Conversaciones con Administración.</p>
         </div>
-        <?php if (!empty($portal['adminsContacto'])): ?>
-          <button class="btn-primary-sm" onclick="abrirModalNuevoMensajeDirectivo()">Nuevo mensaje</button>
-        <?php endif; ?>
       </div>
 
-      <div class="data-table-container bandeja-directivo">
-        <div class="bandeja-directivo__lista" id="bandeja-lista"></div>
-        <div class="bandeja-directivo__chat">
-          <div class="bandeja-directivo__vacio" id="bandeja-vacio">Elegí una conversación para leerla.</div>
-          <div id="bandeja-chat" style="display:none;">
-            <div class="bandeja-directivo__cabecera" id="bandeja-cabecera"></div>
-            <div class="bandeja-directivo__mensajes" id="bandeja-mensajes"></div>
-            <div class="bandeja-directivo__responder">
-              <textarea id="bandeja-texto" rows="2" maxlength="5000" placeholder="Escribí tu respuesta..."></textarea>
-              <button class="btn-primary-sm" id="btn-bandeja-enviar" onclick="enviarMensajeDirectivo()">Enviar</button>
+      <div class="msg-layout" id="bandeja-layout">
+        <div class="msg-sidebar">
+          <div class="msg-sidebar-header">
+            <div class="msg-sidebar-fila">
+              <div class="msg-sidebar-title">Bandeja de Entrada</div>
+              <?php if (!empty($portal['adminsContacto'])): ?>
+                <button type="button" class="btn-primary-sm btn-sm" onclick="abrirModalNuevoMensajeDirectivo()">Nuevo mensaje</button>
+              <?php endif; ?>
+            </div>
+            <input type="text" class="filter-input msg-buscar" placeholder="Buscar conversación..." oninput="filtrarBandejaDirectivo(this.value)">
+          </div>
+          <div class="msg-lista" id="bandeja-lista"></div>
+        </div>
+        <div class="msg-panel">
+          <div class="msg-no-selection" id="bandeja-vacio">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Seleccioná una conversación
+          </div>
+          <div class="msg-chat" id="bandeja-chat" style="display:none;">
+            <div class="msg-panel-header">
+              <div>
+                <div class="msg-panel-from" id="bandeja-cabecera"></div>
+                <div class="msg-panel-sub" id="bandeja-subtitulo"></div>
+              </div>
+              <button type="button" class="btn-outline btn-sm msg-volver" onclick="cerrarChatDirectivo()" aria-label="Volver a la bandeja">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> Volver
+              </button>
+            </div>
+            <div class="msg-panel-body" id="bandeja-mensajes"></div>
+            <div class="msg-input-row">
+              <textarea class="msg-input" id="bandeja-texto" rows="2" maxlength="5000" placeholder="Escribí un mensaje..."></textarea>
+              <button type="button" class="btn-primary-sm" id="btn-bandeja-enviar" onclick="enviarMensajeDirectivo()" aria-label="Enviar">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
             </div>
           </div>
         </div>
@@ -1024,86 +1072,48 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
 
     <!-- ===== PERFIL ===== -->
     <section class="seccion" id="seccion-perfil">
-      <div class="encabezado-perfil">
-        <div class="perfil-foto">
-          <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-          <button class="perfil-foto__editar">
-            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-          </button>
-        </div>
-        <div>
-          <div class="perfil-nombre"><?= e($nombre_completo) ?></div>
-          <div class="perfil-cargo">
-            <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4c1.4 0 2.8 1.1 2.8 2.5V9c.6 0 1.2.6 1.2 1.2v3.5c0 .7-.6 1.3-1.2 1.3H9.2c-.7 0-1.2-.6-1.2-1.2v-3.5C8 9.6 8.6 9 9.2 9V7.5C9.2 6.1 10.6 5 12 5z"/></svg>
-            Cargo: Directivo Institucional
-          </div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Mi Perfil</h1>
+          <p>Tus datos de usuario y el acceso al sistema.</p>
         </div>
       </div>
 
-      <div class="cuadricula-perfil">
-        <div class="tarjeta-perfil-info">
-          <div class="tarjeta-perfil-info__encabezado">
-            <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
-            <div class="tarjeta-perfil-info__titulo">Informacion Personal</div>
+      <div class="tarjeta-comun">
+        <div class="profile-top">
+          <div class="profile-avatar">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
           </div>
-          <div class="tarjeta-perfil-info__cuerpo">
-            <div class="cuadricula-datos-perfil">
-              <div>
-                <div class="dato-perfil__etiqueta">Nombre Completo</div>
-                <div class="dato-perfil__valor"><?php echo e($nombre_completo); ?></div>
-              </div>
-              <div>
-                <div class="dato-perfil__etiqueta">Documento (DNI)</div>
-                <div class="dato-perfil__valor"><?php echo e($dni !== "" ? $dni : "No informado"); ?></div>
-              </div>
-              <div>
-                <div class="dato-perfil__etiqueta">Correo Electronico</div>
-                <div class="dato-perfil__valor"><?= e($email ?: '—') ?></div>
-              </div>
-              <div>
-                <div class="dato-perfil__etiqueta">Telefono de Contacto</div>
-                <div class="dato-perfil__valor"><?= e($usuario['telefono'] ?? '—') ?></div>
-              </div>
-            </div>
-            <div class="botones-perfil">
-              <button class="btn-primary-sm" onclick="abrirModalPerfil()">
-                <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
-                Editar Perfil
-              </button>
-              <form method="POST" action="index.php" class="js-logout-form" style="display:inline;">
-              <input type="hidden" name="action" value="logout">
-              <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-              <button type="submit" class="btn-danger">
-                <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
-                Cerrar sesión
-              </button>
-            </form>
+          <div>
+            <div class="profile-name perfil-nombre"><?= e($nombre_completo) ?></div>
+            <div class="profile-tags">
+              <span class="status-badge info">Directivo Institucional</span>
+              <span class="status-badge inactive">DNI: <?= e($dni !== "" ? $dni : "No informado") ?></span>
             </div>
           </div>
         </div>
-
-        <div>
-          <div class="tarjeta-seguridad">
-            <div class="tarjeta-seguridad__titulo">
-              <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-              Seguridad
-            </div>
-            <div class="item-seguridad">
-              <svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
-              <div>
-                <div class="item-seguridad__etiqueta">Ultimo acceso</div>
-                <div class="item-seguridad__valor"><?= !empty($usuario['ultimo_acceso']) ? e(format_date_short_argentina($usuario['ultimo_acceso']) . ', ' . date('H:i', strtotime($usuario['ultimo_acceso']))) : '—' ?></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="tarjeta-soporte">
-            <div class="tarjeta-soporte__texto">Necesitas ayuda con los permisos de gestion?</div>
-            <button class="btn-soporte">
-              <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>
-              Soporte Tecnico
+        <div class="profile-actions">
+          <button type="button" class="btn-primary-sm" onclick="abrirModalPerfil()">Editar Perfil</button>
+          <form method="POST" action="index.php" class="js-logout-form">
+            <input type="hidden" name="action" value="logout">
+            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+            <button type="submit" class="btn-danger">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Cerrar Sesión
             </button>
-          </div>
+          </form>
+        </div>
+        <div class="profile-data-row">
+          <div class="profile-data-label">Correo Electrónico</div>
+          <div class="profile-data-val" data-perfil="email"><?= e($email ?: '—') ?></div>
+        </div>
+        <div class="profile-data-row">
+          <div class="profile-data-label">Teléfono de Contacto</div>
+          <div class="profile-data-val" data-perfil="telefono"><?= e(($usuario['telefono'] ?? '') !== '' ? $usuario['telefono'] : '—') ?></div>
+        </div>
+        <div class="profile-data-row">
+          <div class="profile-data-label">Último Acceso</div>
+          <div class="profile-data-val"><?= !empty($usuario['ultimo_acceso']) ? e(format_date_short_argentina($usuario['ultimo_acceso']) . ', ' . date('H:i', strtotime($usuario['ultimo_acceso']))) : '—' ?></div>
         </div>
       </div>
     </section>
@@ -1146,4 +1156,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/directivo.js?v=13"></script>
+<script src="../public/assets/js/directivo.js?v=14"></script>
