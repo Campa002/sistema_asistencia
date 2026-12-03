@@ -69,22 +69,24 @@ preceptores de la escuela). Contraseña de todos: `password`.
 
 Si un usuario olvida su contraseña, el Administrador le asigna una provisoria desde Usuarios (Editar → "Restablecer contraseña"): se muestra una sola vez y el usuario la cambia en el primer ingreso.
 
-| Email | Rol | Curso | Para probar |
-|---|---|---|---|
-| `admin@eest1.edu.ar` | Administrador | — | Todo el panel de Administración (usuarios, cursos, horarios, correcciones, reportes, cierre mensual, recálculo, backups). |
-| `directivo@eest1.edu.ar` | Directivo | — | Solicitudes de alumnos y vinculaciones, reemplazos, alertas con actas, mensajes con Administración. |
-| `directivo.demo@eest1.edu.ar`, `directivo2.demo@eest1.edu.ar`, `laura.directora@eest1.edu.ar` | Directivo | — | Otros directivos (alertas y mensajes por usuario). |
-| `preceptor.demo@eest1.edu.ar` | Preceptor | 4° 1ª y 4° 2ª | **Toma de asistencia con el horario real**, historial, retiros, justificaciones, mensajes con tutores. |
-| `preceptor@eest1.edu.ar` | Preceptor | sin cursos | Panel sin cursos; permisos (no puede ver registros de otros cursos); también figura en reemplazos demo. |
-| `sofia.pereyra@`, `martin.gomez@`, `paula.rivas@`, `diego.fernandez@`, `valeria.suarez@eest1.edu.ar` | Preceptor | sin cursos | Titulares y reemplazantes de los reemplazos demo (panel del Directivo). |
-| `mariela.basarte@eest1.edu.ar` (y los otros 15 preceptores de la escuela) | Preceptor real | sus cursos reales | Contraseña provisoria: el sistema obliga a cambiarla al entrar. |
-| `lucas.alumno@eest1.edu.ar` | Alumno | 4° 1ª (doble turno) | Panel del alumno con historial, faltas, "Sin toma", notificaciones y vincular tutor. |
-| `carlos.padre@eest1.edu.ar` | Padre/Tutor | hijo: Lucas (4° 1ª) | Asistencia del hijo, justificaciones, mensajes con el preceptor. |
-| `alumno.demo@alumnos.eest1.edu.ar` | Alumno | sin curso | Aparece en el diagnóstico de `updates.sql` (alumno activo sin curso). |
-| `alumno.pendiente.demo@alumnos.eest1.edu.ar` | Alumno pendiente | pidió 7° 2ª | No puede entrar hasta que el Directivo apruebe la solicitud. |
-| `tutor.demo@familias.eest1.edu.ar` | Padre/Tutor | sin hijos vinculados | Panel del tutor sin alumnos. |
-| `agustin.acuna1@alumnos.eest1.edu.ar` … (40 alumnos, ids 100–139) | Alumno | 14 cursos distintos | Datos para reportes y paneles (por ejemplo `agustin.acuna1@` está en 4° 1ª). |
-| `tutor.acuna1@familias.eest1.edu.ar` … (40 tutores, ids 200–239) | Padre/Tutor | 34 vinculaciones aprobadas y 6 pendientes | Vinculaciones pendientes para el Directivo; tutores con hijo. |
+| Email | Nombre | Rol | Curso | Para probar |
+|---|---|---|---|---|
+| `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, horarios, reportes, cierre mensual, recálculo, backups). |
+| `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Solicitudes de alumnos y vinculaciones, reemplazos, alertas con actas, mensajes con Administración. |
+| `directivo.demo@eest1.edu.ar` | Gabriela Romero | Directivo | — | Otra directiva; tiene una conversación con Administración. |
+| `directivo2.demo@eest1.edu.ar` | Héctor Villalba | Directivo | — | Otro directivo (alertas y mensajes por usuario). |
+| `laura.directora@eest1.edu.ar` | Laura Gutiérrez | Directivo | — | Otra directiva. |
+| `preceptor.demo@eest1.edu.ar` | Natalia Ferrari | Preceptor | 4° 1ª y 4° 2ª | **Toma de asistencia con el horario real**, historial, retiros, justificaciones, mensajes con tutores. |
+| `preceptor@eest1.edu.ar` | María Sánchez | Preceptor | sin cursos | Panel sin cursos; permisos (no puede ver registros de otros cursos); también figura en reemplazos demo. |
+| `sofia.pereyra@`, `martin.gomez@`, `paula.rivas@`, `diego.fernandez@`, `valeria.suarez@eest1.edu.ar` | Sofía Pereyra, Martín Gómez, Paula Rivas, Diego Fernández, Valeria Suárez | Preceptor | sin cursos | Titulares y reemplazantes de los reemplazos demo (panel del Directivo). |
+| `mariela.basarte@eest1.edu.ar` (y los otros 15 preceptores de la escuela) | nombres reales | Preceptor real | sus cursos reales | Contraseña provisoria: el sistema obliga a cambiarla al entrar. |
+| `lucas.alumno@eest1.edu.ar` | Lucas Morales | Alumno | 4° 1ª (doble turno) | Panel del alumno con historial, faltas, "Sin toma", notificaciones y vincular tutor. |
+| `carlos.padre@eest1.edu.ar` | Carlos Morales | Padre/Tutor | hijo: Lucas (4° 1ª) | Asistencia del hijo, justificaciones, mensajes con el preceptor. |
+| `alumno.demo@alumnos.eest1.edu.ar` | Julián Castillo | Alumno | sin curso | Aparece en el diagnóstico de `updates.sql` (alumno activo sin curso). |
+| `alumno.pendiente.demo@alumnos.eest1.edu.ar` | Valentina Ortiz | Alumno pendiente | pidió 7° 2ª | No puede entrar hasta que el Directivo apruebe la solicitud. |
+| `tutor.demo@familias.eest1.edu.ar` | Sergio Medina | Padre/Tutor | sin hijos vinculados | Panel del tutor sin alumnos. |
+| `agustin.acuna1@alumnos.eest1.edu.ar` … (40 alumnos, ids 100–139) | Agustín Acuña, … | Alumno | 14 cursos distintos | Datos para reportes y paneles (por ejemplo `agustin.acuna1@` está en 4° 1ª). |
+| `tutor.acuna1@familias.eest1.edu.ar` … (40 tutores, ids 200–239) | Carlos Acuña, … | Padre/Tutor | 34 vinculaciones aprobadas y 6 pendientes | Vinculaciones pendientes para el Directivo; tutores con hijo. |
 
 ## Tests
 
