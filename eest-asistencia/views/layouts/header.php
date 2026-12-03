@@ -17,6 +17,9 @@
  *                         a Mi Perfil.
  */
 require_once __DIR__ . '/../../includes/iconos.php';
+
+// Todo corre dentro de una función para no pisar variables de la vista.
+(static function (?string $encabezado_titulo, ?string $encabezado_nombre, ?string $encabezado_rol, ?string $encabezado_acciones, ?array $encabezado_perfil): void {
 $rolSesion = $_SESSION['rol'] ?? '';
 $titulosPorRol = [
     'admin'       => 'Administrador',
@@ -67,3 +70,4 @@ $usuarioHtml = '<div class="header-user-info"><div class="name">' . e($encabezad
         <?php endif; ?>
     </div>
 </header>
+<?php })($encabezado_titulo ?? null, $encabezado_nombre ?? null, $encabezado_rol ?? null, $encabezado_acciones ?? null, $encabezado_perfil ?? null); ?>

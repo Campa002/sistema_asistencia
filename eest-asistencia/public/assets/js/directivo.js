@@ -35,7 +35,7 @@ function showToast(message, type) {
 }
 
 // Modal de confirmación propio (reemplaza window.confirm() del navegador),
-// reutilizando las mismas clases .modal-overlay-directivo/.modal-directivo
+// reutilizando las mismas clases .modal/.modal-content
 // que ya usan los modales de Solicitudes/Reemplazos/Perfil — no se agrega
 // CSS nuevo.
 function mostrarConfirmacionDirectivo(titulo, texto, alConfirmar) {
@@ -43,24 +43,24 @@ function mostrarConfirmacionDirectivo(titulo, texto, alConfirmar) {
   if (existente) existente.remove();
 
   var overlay = document.createElement('div');
-  overlay.className = 'modal-overlay-directivo';
+  overlay.className = 'modal';
   overlay.id = 'confirm-overlay-directivo';
   overlay.style.display = 'flex';
   overlay.innerHTML =
-    '<div class="modal-directivo" style="max-width:360px;text-align:center;">' +
-    '<div class="modal-directivo__titulo"></div>' +
+    '<div class="modal-content" style="max-width:360px;text-align:center;">' +
+    '<div class="modal-titulo"></div>' +
     '<p style="color:var(--gris-texto);font-size:13.5px;margin:0 0 18px;"></p>' +
-    '<div class="modal-directivo__acciones" style="justify-content:center;">' +
-    '<button type="button" class="boton-secundario">Cancelar</button>' +
-    '<button type="button" class="boton-primario" style="background:var(--rojo)">Confirmar</button>' +
+    '<div class="modal-actions" style="justify-content:center;">' +
+    '<button type="button" class="btn-outline">Cancelar</button>' +
+    '<button type="button" class="btn-primary-sm" style="background:var(--rojo)">Confirmar</button>' +
     '</div></div>';
-  overlay.querySelector('.modal-directivo__titulo').textContent = titulo;
+  overlay.querySelector('.modal-titulo').textContent = titulo;
   overlay.querySelector('p').textContent = texto;
 
   function cerrar() { overlay.remove(); }
-  overlay.querySelector('.boton-secundario').addEventListener('click', cerrar);
+  overlay.querySelector('.btn-outline').addEventListener('click', cerrar);
   overlay.addEventListener('click', function (e) { if (e.target === overlay) cerrar(); });
-  overlay.querySelector('.boton-primario').addEventListener('click', function () {
+  overlay.querySelector('.btn-primary-sm').addEventListener('click', function () {
     cerrar();
     alConfirmar();
   });
@@ -152,16 +152,16 @@ var grafico = typeof Chart === 'undefined' ? null : new Chart(ctxGrafico, {
 
 function cambiarTurnoGrafico(turno, boton) {
   if (!grafico) return;
-  document
-    .querySelectorAll('.selector-turno__opcion')
+  boton.parentElement
+    .querySelectorAll('.pestana')
     .forEach(function (item) {
       item.classList.remove(
-        'selector-turno__opcion--activo'
+        'active'
       );
     });
 
   boton.classList.add(
-    'selector-turno__opcion--activo'
+    'active'
   );
 
   var esManana = turno === 'manana';
@@ -217,28 +217,6 @@ function mostrarSeccion(idSeccion, botonNav) {
     renderBandejaDirectivo();
   }
 
-  var titulos = {
-    dashboard: 'Sistema de Asistencia',
-    solicitudes: 'Solicitudes de Acceso',
-    vinculaciones: 'Vinculaciones de Padres/Tutores',
-    reemplazos: 'Sistema de Asistencia',
-    asistencia: 'Asistencia Institucional',
-    alertas: 'Alertas y Telecomunicados',
-    notificaciones: 'Notificaciones',
-    mensajes: 'Mensajes Institucionales',
-    perfil: 'Sistema de Asistencia'
-  };
-
-  var tituloBarra = document.getElementById(
-    'titulo-barra-superior'
-  );
-
-  if (tituloBarra) {
-    tituloBarra.textContent =
-      titulos[idSeccion] ||
-      'Sistema de Asistencia';
-  }
-
   // Recordar la sección activa: si alguna acción necesita recargar la
   // página completa, se restaura acá mismo en vez de volver siempre al
   // Dashboard (ver bloque de restauración al final del archivo).
@@ -257,16 +235,16 @@ function restaurarSeccionActiva() {
 
 // Filtros de solicitudes
 function filtrarSolicitudes(boton) {
-  document
-    .querySelectorAll('.tab-btn')
+  boton.parentElement
+    .querySelectorAll('.pestana')
     .forEach(function (item) {
       item.classList.remove(
-        'tab-btn--activo'
+        'active'
       );
     });
 
   boton.classList.add(
-    'tab-btn--activo'
+    'active'
   );
 }
 
@@ -285,49 +263,14 @@ function filtrarNotificaciones(boton) {
   );
 }
 
-// Sidebar responsive
+// Menú lateral (views/layouts/sidebar.php): en celular se abre con el
+// botón ☰ y se cierra al elegir una sección.
 function abrirSidebar() {
-  var sidebar = document.getElementById(
-    'barra-lateral'
-  );
-
-  var overlay = document.getElementById(
-    'overlay-sidebar'
-  );
-
-  if (sidebar) {
-    sidebar.classList.add(
-      'barra-lateral--visible'
-    );
-  }
-
-  if (overlay) {
-    overlay.classList.add(
-      'overlay-sidebar--visible'
-    );
-  }
+  if (typeof toggleSidebar === 'function' && !document.querySelector('.sidebar.open')) toggleSidebar();
 }
 
 function cerrarSidebar() {
-  var sidebar = document.getElementById(
-    'barra-lateral'
-  );
-
-  var overlay = document.getElementById(
-    'overlay-sidebar'
-  );
-
-  if (sidebar) {
-    sidebar.classList.remove(
-      'barra-lateral--visible'
-    );
-  }
-
-  if (overlay) {
-    overlay.classList.remove(
-      'overlay-sidebar--visible'
-    );
-  }
+  if (typeof cerrarMenuLateral === 'function') cerrarMenuLateral();
 }
 
 // Cerrar filtros activos
@@ -356,7 +299,7 @@ document
       'submit',
       function (event) {
         // Reemplaza window.confirm() ("localhost dice") por un modal propio,
-        // reutilizando las mismas clases .modal-overlay-directivo/.modal-directivo
+        // reutilizando las mismas clases .modal/.modal-content
         // que ya usan los otros modales de este módulo.
         event.preventDefault();
         mostrarConfirmacionDirectivo(
@@ -1202,8 +1145,8 @@ function filaRegistroCorreccion(r) {
   if (r.estado !== 'anulada') {
     acciones = (r.mesAbierto
         ? '<span style="font-size:12px;color:var(--gris-texto);margin-right:8px;">Mes abierto: lo corrige el preceptor</span>'
-        : '<button class="boton-secundario" style="padding:6px 12px;margin-right:6px;" onclick="abrirCorreccion(' + r.id + ')">Corregir</button>')
-      + '<button class="boton-secundario" style="padding:6px 12px;color:var(--rojo);" onclick="abrirAnulacion(' + r.id + ')">Anular</button>';
+        : '<button class="btn-outline" style="padding:6px 12px;margin-right:6px;" onclick="abrirCorreccion(' + r.id + ')">Corregir</button>')
+      + '<button class="btn-outline" style="padding:6px 12px;color:var(--rojo);" onclick="abrirAnulacion(' + r.id + ')">Anular</button>';
   }
   return '<tr id="correccion-registro-' + r.id + '">'
     + '<td>' + esc(r.fecha) + '<div style="font-size:12px;color:var(--gris-texto)">' + esc(r.horario) + '</div></td>'
@@ -1242,7 +1185,7 @@ function abrirCorreccion(registroId) {
       document.getElementById('correccion-alumnos').innerHTML = data.alumnos.map(function (a) {
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #F1F3F5;">'
           + '<span style="font-size:14px;">' + esc(a.nombre) + '</span>'
-          + '<select class="filtro-select" style="min-width:190px;" data-alumno="' + esc(a.id) + '" data-original="' + esc(a.estado) + '">'
+          + '<select class="filter-input" style="min-width:190px;" data-alumno="' + esc(a.id) + '" data-original="' + esc(a.estado) + '">'
           + opciones.map(function (o) { return '<option value="' + o + '"' + (o === a.estado ? ' selected' : '') + '>' + esc(ETIQUETAS_ESTADO_ALUMNO[o]) + '</option>'; }).join('')
           + '</select></div>';
       }).join('');

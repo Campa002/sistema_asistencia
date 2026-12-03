@@ -4,6 +4,7 @@
  */
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/iconos.php';
 
 date_default_timezone_set('America/Argentina/Buenos_Aires');
 

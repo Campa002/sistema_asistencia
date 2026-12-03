@@ -28,30 +28,27 @@ header('Pragma: no-cache');
 <!-- Notificaciones propias (reemplaza alert()/confirm() del navegador) -->
 <div id="toast-container" class="toast-container"></div>
 
-<!-- Overlay para mobile -->
-<div class="overlay-sidebar" id="overlay-sidebar" onclick="cerrarSidebar()"></div>
-
 <!-- Modal: motivo de rechazo de una solicitud -->
-<div class="modal-overlay-directivo" id="modal-rechazo-overlay" style="display:none;">
-  <div class="modal-directivo">
-    <div class="modal-directivo__titulo">Rechazar solicitud</div>
-    <div class="modal-directivo__campo">
+<div class="modal" id="modal-rechazo-overlay" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-titulo">Rechazar solicitud</div>
+    <div class="form-group">
       <label for="rechazo-motivo">Motivo del rechazo</label>
       <textarea id="rechazo-motivo" rows="3" placeholder="Explicá brevemente por qué se rechaza..."></textarea>
     </div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-secundario" onclick="cerrarModalRechazo()">Cancelar</button>
-      <button class="boton-primario" style="background:var(--rojo)" onclick="confirmarRechazoSolicitud()">Rechazar</button>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="cerrarModalRechazo()">Cancelar</button>
+      <button class="btn-primary-sm" style="background:var(--rojo)" onclick="confirmarRechazoSolicitud()">Rechazar</button>
     </div>
   </div>
 </div>
 
 <!-- Modal: aprobar solicitud (alumno: confirmar/corregir curso) -->
-<div class="modal-overlay-directivo" id="modal-aprobar-overlay" style="display:none;">
-  <div class="modal-directivo">
-    <div class="modal-directivo__titulo" id="aprobar-titulo">Aprobar solicitud</div>
+<div class="modal" id="modal-aprobar-overlay" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-titulo" id="aprobar-titulo">Aprobar solicitud</div>
     <div id="aprobar-texto" style="font-size:14px;color:var(--gris-texto);margin-bottom:12px;"></div>
-    <div class="modal-directivo__campo" id="aprobar-campo-curso">
+    <div class="form-group" id="aprobar-campo-curso">
       <label for="aprobar-curso">Curso en el que se matricula</label>
       <select id="aprobar-curso">
         <option value="">Elegí un curso...</option>
@@ -61,50 +58,50 @@ header('Pragma: no-cache');
       </select>
       <div id="aprobar-curso-pedido" style="font-size:12px;color:var(--gris-texto);margin-top:6px;"></div>
     </div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-secundario" onclick="cerrarModalAprobar()">Cancelar</button>
-      <button class="boton-primario" id="btn-confirmar-aprobar" onclick="confirmarAprobarSolicitud()">Aprobar</button>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="cerrarModalAprobar()">Cancelar</button>
+      <button class="btn-primary-sm" id="btn-confirmar-aprobar" onclick="confirmarAprobarSolicitud()">Aprobar</button>
     </div>
   </div>
 </div>
 
 <!-- Modal: código de primer acceso del Padre/Tutor (se muestra una sola vez) -->
-<div class="modal-overlay-directivo" id="modal-codigo-overlay" style="display:none;">
-  <div class="modal-directivo">
-    <div class="modal-directivo__titulo">Código de primer acceso</div>
+<div class="modal" id="modal-codigo-overlay" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-titulo">Código de primer acceso</div>
     <div style="font-size:14px;color:var(--gris-texto);margin-bottom:10px;">
       Entregale este código al Padre/Tutor (<strong id="codigo-tutor-email"></strong>). Lo usa junto con su email y su DNI en la pantalla <strong>Primer acceso</strong> para crear su contraseña.
     </div>
     <div id="codigo-tutor-valor" style="font-size:34px;font-weight:800;letter-spacing:8px;text-align:center;color:var(--azul-oscuro, #1A2B4C);padding:14px 0;border:2px dashed #dfe3e8;border-radius:10px;margin-bottom:10px;"></div>
     <div id="codigo-tutor-info" style="font-size:12px;color:var(--gris-texto);margin-bottom:6px;"></div>
     <div style="font-size:12px;color:var(--gris-texto);">Por seguridad no se vuelve a mostrar. Si se pierde, generá uno nuevo desde la solicitud aprobada.</div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-primario" onclick="cerrarModalCodigo()">Listo</button>
+    <div class="modal-actions">
+      <button class="btn-primary-sm" onclick="cerrarModalCodigo()">Listo</button>
     </div>
   </div>
 </div>
 
 <!-- Modal: acta de inasistencias realizada -->
-<div class="modal-overlay-directivo" id="modal-acta-overlay" style="display:none;">
-  <div class="modal-directivo">
-    <div class="modal-directivo__titulo">Acta de inasistencias</div>
+<div class="modal" id="modal-acta-overlay" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-titulo">Acta de inasistencias</div>
     <div id="acta-texto" style="font-size:14px;color:var(--gris-texto);margin-bottom:12px;"></div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="acta-observaciones">Observaciones (opcional)</label>
       <textarea id="acta-observaciones" rows="2" maxlength="500" placeholder="Ej: acta N° 12, firmada por el tutor"></textarea>
     </div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-secundario" onclick="cerrarModalActa()">Cancelar</button>
-      <button class="boton-primario" id="btn-confirmar-acta" onclick="confirmarActa()">Marcar realizada</button>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="cerrarModalActa()">Cancelar</button>
+      <button class="btn-primary-sm" id="btn-confirmar-acta" onclick="confirmarActa()">Marcar realizada</button>
     </div>
   </div>
 </div>
 
 <!-- Modal: nuevo mensaje institucional -->
-<div class="modal-overlay-directivo" id="modal-nuevo-msg-overlay" style="display:none;">
-  <div class="modal-directivo">
-    <div class="modal-directivo__titulo">Nuevo mensaje a Administración</div>
-    <div class="modal-directivo__campo">
+<div class="modal" id="modal-nuevo-msg-overlay" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-titulo">Nuevo mensaje a Administración</div>
+    <div class="form-group">
       <label for="nuevo-msg-admin">Destinatario</label>
       <select id="nuevo-msg-admin">
         <?php foreach ($portal['adminsContacto'] as $ad): ?>
@@ -112,100 +109,100 @@ header('Pragma: no-cache');
         <?php endforeach; ?>
       </select>
     </div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="nuevo-msg-texto">Mensaje</label>
       <textarea id="nuevo-msg-texto" rows="4" maxlength="5000"></textarea>
     </div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-secundario" onclick="cerrarModalNuevoMensajeDirectivo()">Cancelar</button>
-      <button class="boton-primario" id="btn-nuevo-msg" onclick="enviarNuevoMensajeDirectivo()">Enviar</button>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="cerrarModalNuevoMensajeDirectivo()">Cancelar</button>
+      <button class="btn-primary-sm" id="btn-nuevo-msg" onclick="enviarNuevoMensajeDirectivo()">Enviar</button>
     </div>
   </div>
 </div>
 
 <!-- Modal: asignar preceptor a un reemplazo -->
-<div class="modal-overlay-directivo" id="modal-asignar-overlay" style="display:none;">
-  <div class="modal-directivo">
-    <div class="modal-directivo__titulo">Asignar reemplazo</div>
-    <div class="modal-directivo__campo">
+<div class="modal" id="modal-asignar-overlay" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-titulo">Asignar reemplazo</div>
+    <div class="form-group">
       <label for="asignar-preceptor-select">Preceptor disponible</label>
       <select id="asignar-preceptor-select"><option value="">Cargando...</option></select>
     </div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-secundario" onclick="cerrarModalAsignar()">Cancelar</button>
-      <button class="boton-primario" id="btn-confirmar-asignar" onclick="confirmarAsignarReemplazo()">Asignar</button>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="cerrarModalAsignar()">Cancelar</button>
+      <button class="btn-primary-sm" id="btn-confirmar-asignar" onclick="confirmarAsignarReemplazo()">Asignar</button>
     </div>
   </div>
 </div>
 
 <!-- Modal: corregir un registro (mes cerrado) -->
-<div class="modal-overlay-directivo" id="modal-correccion-overlay" style="display:none;">
-  <div class="modal-directivo" style="max-width:640px;">
-    <div class="modal-directivo__titulo" id="correccion-titulo">Corregir registro</div>
+<div class="modal" id="modal-correccion-overlay" style="display:none;">
+  <div class="modal-content" style="max-width:640px;">
+    <div class="modal-titulo" id="correccion-titulo">Corregir registro</div>
     <div style="max-height:45vh; overflow-y:auto; margin-bottom:12px;" id="correccion-alumnos"></div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="correccion-motivo">Motivo de la corrección (obligatorio)</label>
       <textarea id="correccion-motivo" rows="3" placeholder="Por ejemplo: la preceptora informó que el alumno estaba presente."></textarea>
     </div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-secundario" onclick="cerrarModalDirectivo('modal-correccion-overlay')">Cancelar</button>
-      <button class="boton-primario" id="btn-guardar-correccion" onclick="guardarCorreccion()">Guardar corrección</button>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="cerrarModalDirectivo('modal-correccion-overlay')">Cancelar</button>
+      <button class="btn-primary-sm" id="btn-guardar-correccion" onclick="guardarCorreccion()">Guardar corrección</button>
     </div>
   </div>
 </div>
 
 <!-- Modal: anular un registro -->
-<div class="modal-overlay-directivo" id="modal-anulacion-overlay" style="display:none;">
-  <div class="modal-directivo">
-    <div class="modal-directivo__titulo">Anular registro</div>
+<div class="modal" id="modal-anulacion-overlay" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-titulo">Anular registro</div>
     <p style="font-size:13px; color:var(--gris-texto); margin:0 0 12px;">El registro deja de contar para las faltas. Queda en la auditoría con el motivo.</p>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="anulacion-motivo">Motivo (obligatorio)</label>
       <textarea id="anulacion-motivo" rows="3" placeholder="Por ejemplo: se tomó en el curso equivocado."></textarea>
     </div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-secundario" onclick="cerrarModalDirectivo('modal-anulacion-overlay')">Cancelar</button>
-      <button class="boton-primario" style="background:var(--rojo)" id="btn-confirmar-anulacion" onclick="confirmarAnulacion()">Anular</button>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="cerrarModalDirectivo('modal-anulacion-overlay')">Cancelar</button>
+      <button class="btn-primary-sm" style="background:var(--rojo)" id="btn-confirmar-anulacion" onclick="confirmarAnulacion()">Anular</button>
     </div>
   </div>
 </div>
 
 <!-- Modal: editar perfil -->
-<div class="modal-overlay-directivo" id="modal-perfil-overlay" style="display:none;">
-  <div class="modal-directivo">
-    <div class="modal-directivo__titulo">Editar perfil</div>
-    <div class="modal-directivo__campo">
+<div class="modal" id="modal-perfil-overlay" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-titulo">Editar perfil</div>
+    <div class="form-group">
       <label for="perfil-nombre">Nombre</label>
       <input type="text" id="perfil-nombre">
     </div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="perfil-apellido">Apellido</label>
       <input type="text" id="perfil-apellido">
     </div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="perfil-email">Correo electrónico</label>
       <input type="email" id="perfil-email">
     </div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="perfil-telefono">Teléfono de contacto</label>
       <input type="text" id="perfil-telefono">
     </div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-secundario" onclick="cerrarModalPerfil()">Cancelar</button>
-      <button class="boton-primario" id="btn-guardar-perfil" onclick="guardarPerfilDirectivo()">Guardar</button>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="cerrarModalPerfil()">Cancelar</button>
+      <button class="btn-primary-sm" id="btn-guardar-perfil" onclick="guardarPerfilDirectivo()">Guardar</button>
     </div>
   </div>
 </div>
 
 <!-- Modal: nuevo reemplazo -->
-<div class="modal-overlay-directivo" id="modal-nuevo-reemplazo-overlay" style="display:none;">
-  <div class="modal-directivo">
-    <div class="modal-directivo__titulo">Nuevo reemplazo</div>
-    <div class="modal-directivo__campo">
+<div class="modal" id="modal-nuevo-reemplazo-overlay" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-titulo">Nuevo reemplazo</div>
+    <div class="form-group">
       <label for="nr-fecha">Fecha</label>
       <input type="date" id="nr-fecha" value="<?= e(date('Y-m-d')) ?>" onchange="onCambioFechaOCursoNuevoReemplazo()">
     </div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="nr-curso">Curso</label>
       <select id="nr-curso" onchange="onCambioFechaOCursoNuevoReemplazo()">
         <option value="">Elegí un curso...</option>
@@ -214,15 +211,15 @@ header('Pragma: no-cache');
         <?php endforeach; ?>
       </select>
     </div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="nr-materia">Materia / horario agendado ese día</label>
       <select id="nr-materia"><option value="">Elegí primero fecha y curso...</option></select>
     </div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="nr-preceptor">Preceptor titular (ausente)</label>
       <select id="nr-preceptor"><option value="">Elegí primero fecha y curso...</option></select>
     </div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="nr-prioridad">Prioridad</label>
       <select id="nr-prioridad">
         <option value="normal">Normal</option>
@@ -230,166 +227,100 @@ header('Pragma: no-cache');
         <option value="urgente">Urgente</option>
       </select>
     </div>
-    <div class="modal-directivo__campo">
+    <div class="form-group">
       <label for="nr-motivo">Motivo</label>
       <textarea id="nr-motivo" rows="2" placeholder="Ej: licencia médica, capacitación..."></textarea>
     </div>
-    <div class="modal-directivo__acciones">
-      <button class="boton-secundario" onclick="cerrarModalNuevoReemplazo()">Cancelar</button>
-      <button class="boton-primario" id="btn-crear-reemplazo" onclick="confirmarNuevoReemplazo()">Crear</button>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="cerrarModalNuevoReemplazo()">Cancelar</button>
+      <button class="btn-primary-sm" id="btn-crear-reemplazo" onclick="confirmarNuevoReemplazo()">Crear</button>
     </div>
   </div>
 </div>
 
-<!-- Barra lateral -->
-<aside class="barra-lateral" id="barra-lateral">
-  <div class="barra-lateral__encabezado">
-    <img id="nav-dashboard" onclick="showView('dashboard')" class="b" src="../public/assets/img/logo.webp" alt="">
-    <div>
-      <div class="barra-lateral__titulo">EEST N°1</div>
-      <div class="barra-lateral__subtitulo">Eduardo Ader</div>
-    </div>
-  </div>
-
-  <nav class="barra-lateral__nav">
-    <button class="nav__item nav__item--activo" data-seccion="dashboard" onclick="mostrarSeccion('dashboard', this)">
-      <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
-      Dashboard
-    </button>
-    <button class="nav__item" data-seccion="solicitudes" onclick="mostrarSeccion('solicitudes', this)">
-      <svg viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-      Solicitudes de Acceso
-      <span class="nav__contador" id="nav-contador-solicitudes" style="<?= ($portal['pendientesAlumnos'] ?? 0) > 0 ? '' : 'display:none' ?>"><?= (int) ($portal['pendientesAlumnos'] ?? 0) ?></span>
-    </button>
-    <button class="nav__item" data-seccion="vinculaciones" onclick="mostrarSeccion('vinculaciones', this)">
-      <svg viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>
-      Vinculaciones
-      <span class="nav__contador" id="nav-contador-vinculaciones" style="<?= ($portal['pendientesVinculacion'] ?? 0) > 0 ? '' : 'display:none' ?>"><?= (int) ($portal['pendientesVinculacion'] ?? 0) ?></span>
-    </button>
-    <button class="nav__item" data-seccion="reemplazos" onclick="mostrarSeccion('reemplazos', this)">
-      <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
-      Reemplazos
-    </button>
-    <button class="nav__item" data-seccion="asistencia" onclick="mostrarSeccion('asistencia', this)">
-      <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
-      Asistencia Institucional
-    </button>
-    <button class="nav__item" data-seccion="correcciones" onclick="mostrarSeccion('correcciones', this)">
-      <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-      Correcciones
-      <span class="nav__contador" id="nav-contador-correcciones" style="<?= count($portal['justificacionesFueraDeTermino']) > 0 ? '' : 'display:none' ?>"><?= count($portal['justificacionesFueraDeTermino']) ?></span>
-    </button>
-    <button class="nav__item" data-seccion="alertas" onclick="mostrarSeccion('alertas', this)">
-      <svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
-      Alertas y Telecomunicados
-    </button>
-    <button class="nav__item" data-seccion="notificaciones" onclick="mostrarSeccion('notificaciones', this)">
-      <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
-      Notificaciones
-      <span class="nav__contador" id="nav-contador-notificaciones" style="<?= ($portal['notifNoLeidas'] ?? 0) > 0 ? '' : 'display:none' ?>"><?= (int) ($portal['notifNoLeidas'] ?? 0) ?></span>
-    </button>
-    <button class="nav__item" data-seccion="mensajes" onclick="mostrarSeccion('mensajes', this)">
-      <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
-      Mensajes Institucionales
-      <span class="nav__contador" id="nav-contador-mensajes" style="<?= ($portal['msgsNoLeidos'] ?? 0) > 0 ? '' : 'display:none' ?>"><?= (int) ($portal['msgsNoLeidos'] ?? 0) ?></span>
-    </button>
-    <button class="nav__item" data-seccion="perfil" onclick="mostrarSeccion('perfil', this)">
-      <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-      Perfil
-    </button>
-  </nav>
-
-  <div class="barra-lateral__cerrar-sesion">
-    <form method="POST" action="index.php" class="js-logout-form">
-      <input type="hidden" name="action" value="logout">
-      <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-      <button type="submit" class="boton-cerrar-sesion">Cerrar sesión</button>
-    </form>
-  </div>
-</aside>
-
-<!-- Contenido principal -->
-<div class="contenido-principal">
-
-  <!-- Barra superior -->
-  <header class="barra-superior">
-    <div style="display:flex; align-items:center; gap:12px;">
-      <button class="btn-menu-hamburguesa" onclick="abrirSidebar()">
-        <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-      </button>
-      <span class="barra-superior__titulo" id="titulo-barra-superior">Sistema de Asistencia</span>
-    </div>
-    <div class="barra-superior__acciones">
-      <button class="barra-superior__icono-btn">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
-      </button>
-      <button class="barra-superior__icono-btn" onclick="mostrarSeccion('notificaciones', null)">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
-        <span class="insignia-notificacion"></span>
-      </button>
-      <div class="barra-superior__separador"></div>
-      <div class="barra-superior__avatar" onclick="mostrarSeccion('perfil', null)">
-        <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-      </div>
-    </div>
-  </header>
-
-  <!-- Area de contenido -->
-  <main class="area-contenido">
+<?php
+// Menú lateral y encabezado comunes (los mismos del Administrador). Los
+// botones conservan la clase nav__item y data-seccion que usa directivo.js.
+$opcionMenu = fn(string $id, string $icono, string $texto, ?array $contador = null) => [
+    'icono' => $icono, 'texto' => $texto, 'clase' => 'nav__item', 'clase_activa' => 'nav__item--activo',
+    'activo' => $id === 'dashboard', 'contador' => $contador,
+    'atributos' => ['data-seccion' => $id, 'onclick' => "mostrarSeccion('$id', this)"],
+];
+$menu_lateral = [
+    $opcionMenu('dashboard', 'panel', 'Panel'),
+    $opcionMenu('solicitudes', 'solicitudes', 'Solicitudes', ['id' => 'nav-contador-solicitudes', 'valor' => $portal['pendientesAlumnos'] ?? 0]),
+    $opcionMenu('vinculaciones', 'vinculaciones', 'Vinculaciones', ['id' => 'nav-contador-vinculaciones', 'valor' => $portal['pendientesVinculacion'] ?? 0]),
+    $opcionMenu('reemplazos', 'reemplazos', 'Reemplazos'),
+    $opcionMenu('asistencia', 'asistencia', 'Asistencia'),
+    $opcionMenu('correcciones', 'correcciones', 'Correcciones', ['id' => 'nav-contador-correcciones', 'valor' => count($portal['justificacionesFueraDeTermino'])]),
+    $opcionMenu('alertas', 'alertas', 'Alertas'),
+    $opcionMenu('notificaciones', 'notificaciones', 'Notificaciones', ['id' => 'nav-contador-notificaciones', 'valor' => $portal['notifNoLeidas'] ?? 0]),
+    $opcionMenu('mensajes', 'mensajes', 'Mensajes', ['id' => 'nav-contador-mensajes', 'valor' => $portal['msgsNoLeidos'] ?? 0]),
+    $opcionMenu('perfil', 'perfil', 'Perfil'),
+];
+$encabezado_acciones = '<button type="button" class="header-icon-btn" title="Notificaciones" aria-label="Notificaciones" onclick="mostrarSeccion(\'notificaciones\', null)">'
+    . icono('notificaciones', 22) . '</button>';
+$encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
+?>
+<div class="dashboard-wrapper">
+<?php require __DIR__ . '/../layouts/sidebar.php'; ?>
+<main class="main-content">
+<?php require __DIR__ . '/../layouts/header.php'; ?>
+<div class="dashboard-body">
 
     <!-- ===== DASHBOARD ===== -->
     <section class="seccion seccion--activa" id="seccion-dashboard">
-      <div style="margin-bottom: 6px;">
-        <div style="font-size: 26px; font-weight: 700;">Buenos días, <?php echo e($nombre); ?></div>
-        <div style="font-size: 14px; color: var(--gris-texto);">Resumen institucional para hoy, <?php echo e($fecha_larga); ?>.</div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Buenos días, <?php echo e($nombre); ?></h1>
+          <p>Resumen institucional para hoy, <?php echo e($fecha_larga); ?>.</p>
+        </div>
       </div>
 
-      <div style="height: 20px;"></div>
-
       <div class="cuadricula-estadisticas cuadricula-estadisticas--6col">
-        <div class="tarjeta-estadistica tarjeta-estadistica--borde-azul">
-          <div class="tarjeta-estadistica__etiqueta">ASISTENCIA</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['statsGenerales']['asistencia_general']) ?>%</div>
+        <div class="stat-card">
+          <div class="stat-label">ASISTENCIA</div>
+          <div class="stat-value"><?= e($portal['statsGenerales']['asistencia_general']) ?>%</div>
           <div class="barra-progreso"><div class="barra-progreso__relleno" style="width:<?= e($portal['statsGenerales']['asistencia_general']) ?>%; background-color: var(--azul-primario);"></div></div>
         </div>
-        <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">PRESENTES</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['presentes']) ?></div>
-          <div class="tarjeta-estadistica__descripcion">Registros históricos</div>
+        <div class="stat-card">
+          <div class="stat-label">PRESENTES</div>
+          <div class="stat-value"><?= e($portal['presentes']) ?></div>
+          <div class="stat-desc">Registros históricos</div>
         </div>
-        <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">AUSENTES</div>
-          <div class="tarjeta-estadistica__valor tarjeta-estadistica__valor--rojo"><?= e($portal['ausentes']) ?></div>
-          <div class="tarjeta-estadistica__descripcion">Total inasistencias</div>
+        <div class="stat-card">
+          <div class="stat-label">AUSENTES</div>
+          <div class="stat-value texto-rojo"><?= e($portal['ausentes']) ?></div>
+          <div class="stat-desc">Total inasistencias</div>
         </div>
-        <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">LLEGADAS TARDE</div>
-          <div class="tarjeta-estadistica__valor tarjeta-estadistica__valor--naranja"><?= e($portal['llegadasTarde']) ?></div>
-          <div class="tarjeta-estadistica__descripcion">Registradas</div>
+        <div class="stat-card">
+          <div class="stat-label">LLEGADAS TARDE</div>
+          <div class="stat-value texto-naranja"><?= e($portal['llegadasTarde']) ?></div>
+          <div class="stat-desc">Registradas</div>
         </div>
-        <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">SOLICITUDES</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['solicitudesPendientes']) ?></div>
-          <div class="tarjeta-estadistica__descripcion" style="color: var(--naranja); font-weight: 600;">Pendientes</div>
+        <div class="stat-card">
+          <div class="stat-label">SOLICITUDES</div>
+          <div class="stat-value"><?= e($portal['solicitudesPendientes']) ?></div>
+          <div class="stat-desc" style="color: var(--naranja); font-weight: 600;">Pendientes</div>
         </div>
-        <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">REEMPLAZOS</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['reemplazosSinAsignar']) ?></div>
-          <div class="tarjeta-estadistica__descripcion">Por asignar</div>
+        <div class="stat-card">
+          <div class="stat-label">REEMPLAZOS</div>
+          <div class="stat-value"><?= e($portal['reemplazosSinAsignar']) ?></div>
+          <div class="stat-desc">Por asignar</div>
         </div>
       </div>
 
       <div class="cuadricula-dos-columnas">
         <!-- Grafico -->
-        <div class="tarjeta-contenedor">
-          <div class="tarjeta-contenedor__encabezado">
-            <div class="tarjeta-contenedor__titulo">Asistencia por Curso</div>
-            <div class="selector-turno">
-              <button class="selector-turno__opcion selector-turno__opcion--activo" onclick="cambiarTurnoGrafico('manana', this)">Manana</button>
-              <button class="selector-turno__opcion" onclick="cambiarTurnoGrafico('tarde', this)">Tarde</button>
+        <div class="data-table-container">
+          <div class="table-header tarjeta-encabezado">
+            <div class="tarjeta-comun-titulo">Asistencia por Curso</div>
+            <div class="pestanas">
+              <button class="pestana active" onclick="cambiarTurnoGrafico('manana', this)">Mañana</button>
+              <button class="pestana" onclick="cambiarTurnoGrafico('tarde', this)">Tarde</button>
             </div>
           </div>
-          <div class="tarjeta-contenedor__cuerpo">
+          <div class="tarjeta-cuerpo">
             <canvas id="grafico-asistencia" height="200"></canvas>
           </div>
         </div>
@@ -397,11 +328,11 @@ header('Pragma: no-cache');
         <!-- Columna derecha -->
         <div style="display: flex; flex-direction: column; gap: 14px;">
           <!-- Accesos rapidos -->
-          <div class="tarjeta-contenedor">
-            <div class="tarjeta-contenedor__encabezado">
-              <div class="tarjeta-contenedor__titulo">Accesos Rapidos</div>
+          <div class="data-table-container">
+            <div class="table-header tarjeta-encabezado">
+              <div class="tarjeta-comun-titulo">Accesos Rapidos</div>
             </div>
-            <div class="tarjeta-contenedor__cuerpo">
+            <div class="tarjeta-cuerpo">
               <div class="cuadricula-accesos">
                 <div class="acceso-rapido">
                   <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
@@ -446,12 +377,12 @@ header('Pragma: no-cache');
       <div style="height: 20px;"></div>
 
       <!-- Avisos recientes -->
-      <div class="tarjeta-contenedor">
-        <div class="tarjeta-contenedor__encabezado">
-          <div class="tarjeta-contenedor__titulo">Avisos Recientes</div>
-          <button class="enlace-ver-todos" onclick="mostrarSeccion('notificaciones', null)">Ver todos</button>
+      <div class="data-table-container">
+        <div class="table-header tarjeta-encabezado">
+          <div class="tarjeta-comun-titulo">Avisos Recientes</div>
+          <button class="card-action-btn" onclick="mostrarSeccion('notificaciones', null)">Ver todos</button>
         </div>
-        <div class="tarjeta-contenedor__cuerpo" style="padding: 4px 20px 8px;">
+        <div class="tarjeta-cuerpo" style="padding: 4px 20px 8px;">
           <?php if (empty($portal['avisos'])): ?>
             <div style="padding:16px 0;color:var(--gris-texto);font-size:13px">Sin avisos recientes.</div>
           <?php else: foreach ($portal['avisos'] as $aviso):
@@ -477,28 +408,27 @@ header('Pragma: no-cache');
 
     <!-- ===== SOLICITUDES DE ACCESO (ALUMNOS) ===== -->
     <section class="seccion" id="seccion-solicitudes">
-      <div class="migaja-pan">Panel / <span>Solicitudes de Acceso</span></div>
-      <div class="encabezado-seccion">
-        <div>
-          <div class="seccion__titulo">Solicitudes de Acceso</div>
-          <div class="seccion__subtitulo">Alumnos que se registraron y esperan aprobación. Al aprobar, quedan matriculados en su curso.</div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Solicitudes de Acceso</h1>
+          <p>Alumnos que se registraron y esperan aprobación. Al aprobar, quedan matriculados en su curso.</p>
         </div>
       </div>
 
       <div class="cuadricula-solicitudes">
-        <div class="tarjeta-estadistica tarjeta-estadistica--borde-azul">
-          <div class="tarjeta-estadistica__etiqueta">PENDIENTES</div>
-          <div class="tarjeta-estadistica__valor"><?= e((string) $portal['pendientesAlumnos']) ?></div>
+        <div class="stat-card">
+          <div class="stat-label">PENDIENTES</div>
+          <div class="stat-value"><?= e((string) $portal['pendientesAlumnos']) ?></div>
         </div>
-        <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">MOSTRADAS</div>
-          <div class="tarjeta-estadistica__valor"><?= e((string) count($portal['solicitudesAlumnos'])) ?></div>
+        <div class="stat-card">
+          <div class="stat-label">MOSTRADAS</div>
+          <div class="stat-value"><?= e((string) count($portal['solicitudesAlumnos'])) ?></div>
         </div>
       </div>
 
-      <div class="tarjeta-contenedor">
-          <div class="tabla-contenedor">
-            <table class="tabla">
+      <div class="data-table-container">
+          <div class="data-table-scroll">
+            <table class="data-table">
               <thead>
                 <tr>
                   <th>NOMBRE</th>
@@ -525,10 +455,10 @@ header('Pragma: no-cache');
                     <td><div><?= e($s['email']) ?></div><div style="font-size:12px; color:var(--gris-texto);"><?= e($s['telefono'] ?? '—') ?></div></td>
                     <td>
                       <?php if ($s['tipo'] === 'alumno'): ?>
-                        <span class="insignia insignia--azul">Estudiante</span>
+                        <span class="status-badge info">Estudiante</span>
                         <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e($s['curso_solicitado_label'] ?? 'Sin curso válido') ?></div>
                       <?php else: ?>
-                        <span class="insignia insignia--gris">Padre/Tutor</span>
+                        <span class="status-badge inactive">Padre/Tutor</span>
                         <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(ucfirst($s['relacion'] ?? 'tutor')) ?> de <?= e($s['alumno_nombre'] ?? 'alumno no encontrado') ?></div>
                       <?php endif; ?>
                     </td>
@@ -546,7 +476,7 @@ header('Pragma: no-cache');
                           <?php endif; ?>
                         </span>
                         <?php if (!empty($s['tutor_pendiente_password']) && $s['estado'] === 'aprobado'): ?>
-                          <div><button class="boton-secundario" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="regenerarCodigoTutor(<?= (int) $s['id'] ?>)">Nuevo código</button></div>
+                          <div><button class="btn-outline" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="regenerarCodigoTutor(<?= (int) $s['id'] ?>)">Nuevo código</button></div>
                         <?php endif; ?>
                       <?php endif; ?>
                     </td>
@@ -560,28 +490,27 @@ header('Pragma: no-cache');
 
     <!-- ===== VINCULACIONES DE PADRES/TUTORES ===== -->
     <section class="seccion" id="seccion-vinculaciones">
-      <div class="migaja-pan">Panel / <span>Vinculaciones de Padres/Tutores</span></div>
-      <div class="encabezado-seccion">
-        <div>
-          <div class="seccion__titulo">Vinculaciones de Padres/Tutores</div>
-          <div class="seccion__subtitulo">Pedidos de los alumnos para vincular a su padre, madre o tutor. Al aprobar se genera el código de primer acceso.</div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Vinculaciones de Padres/Tutores</h1>
+          <p>Pedidos de los alumnos para vincular a su padre, madre o tutor. Al aprobar se genera el código de primer acceso.</p>
         </div>
       </div>
 
       <div class="cuadricula-solicitudes">
-        <div class="tarjeta-estadistica tarjeta-estadistica--borde-azul">
-          <div class="tarjeta-estadistica__etiqueta">PENDIENTES</div>
-          <div class="tarjeta-estadistica__valor"><?= e((string) $portal['pendientesVinculacion']) ?></div>
+        <div class="stat-card">
+          <div class="stat-label">PENDIENTES</div>
+          <div class="stat-value"><?= e((string) $portal['pendientesVinculacion']) ?></div>
         </div>
-        <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">MOSTRADAS</div>
-          <div class="tarjeta-estadistica__valor"><?= e((string) count($portal['solicitudesVinculacion'])) ?></div>
+        <div class="stat-card">
+          <div class="stat-label">MOSTRADAS</div>
+          <div class="stat-value"><?= e((string) count($portal['solicitudesVinculacion'])) ?></div>
         </div>
       </div>
 
-      <div class="tarjeta-contenedor">
-          <div class="tabla-contenedor">
-            <table class="tabla">
+      <div class="data-table-container">
+          <div class="data-table-scroll">
+            <table class="data-table">
               <thead>
                 <tr>
                   <th>NOMBRE</th>
@@ -608,10 +537,10 @@ header('Pragma: no-cache');
                     <td><div><?= e($s['email']) ?></div><div style="font-size:12px; color:var(--gris-texto);"><?= e($s['telefono'] ?? '—') ?></div></td>
                     <td>
                       <?php if ($s['tipo'] === 'alumno'): ?>
-                        <span class="insignia insignia--azul">Estudiante</span>
+                        <span class="status-badge info">Estudiante</span>
                         <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e($s['curso_solicitado_label'] ?? 'Sin curso válido') ?></div>
                       <?php else: ?>
-                        <span class="insignia insignia--gris">Padre/Tutor</span>
+                        <span class="status-badge inactive">Padre/Tutor</span>
                         <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(ucfirst($s['relacion'] ?? 'tutor')) ?> de <?= e($s['alumno_nombre'] ?? 'alumno no encontrado') ?></div>
                       <?php endif; ?>
                     </td>
@@ -629,7 +558,7 @@ header('Pragma: no-cache');
                           <?php endif; ?>
                         </span>
                         <?php if (!empty($s['tutor_pendiente_password']) && $s['estado'] === 'aprobado'): ?>
-                          <div><button class="boton-secundario" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="regenerarCodigoTutor(<?= (int) $s['id'] ?>)">Nuevo código</button></div>
+                          <div><button class="btn-outline" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="regenerarCodigoTutor(<?= (int) $s['id'] ?>)">Nuevo código</button></div>
                         <?php endif; ?>
                       <?php endif; ?>
                     </td>
@@ -643,15 +572,14 @@ header('Pragma: no-cache');
 
     <!-- ===== ALERTAS Y TELECOMUNICADOS ===== -->
     <section class="seccion" id="seccion-alertas">
-      <div class="migaja-pan">Panel / <span>Alertas y Telecomunicados</span></div>
-      <div class="encabezado-seccion">
-        <div>
-          <div class="seccion__titulo">Alertas y Telecomunicados</div>
-          <div class="seccion__subtitulo">Alumnos que alcanzaron los umbrales de inasistencias del ciclo lectivo (aviso, acta formal y máximo permitido).</div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Alertas y Telecomunicados</h1>
+          <p>Alumnos que alcanzaron los umbrales de inasistencias del ciclo lectivo (aviso, acta formal y máximo permitido).</p>
         </div>
       </div>
 
-      <div class="tarjeta-contenedor">
+      <div class="data-table-container">
         <div class="filtros-alertas">
           <select id="filtro-alerta-curso" onchange="filtrarAlertas()">
             <option value="">Todos los cursos</option>
@@ -671,8 +599,8 @@ header('Pragma: no-cache');
           </select>
           <label class="filtro-alerta-check"><input type="checkbox" id="filtro-alerta-pendientes" onchange="filtrarAlertas()"> Solo actas pendientes</label>
         </div>
-        <div class="tabla-contenedor">
-          <table class="tabla">
+        <div class="data-table-scroll">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>ALUMNO</th>
@@ -704,7 +632,7 @@ header('Pragma: no-cache');
                       <span class="indicador-estado indicador-estado--completo">Realizada</span>
                       <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(format_date_short_argentina($al['acta']['realizada_en'])) ?> — <?= e($al['acta']['apellido'] . ', ' . $al['acta']['nombre']) ?><?= $al['acta']['observaciones'] ? ' — ' . e($al['acta']['observaciones']) : '' ?></div>
                     <?php else: ?>
-                      <button class="boton-secundario" style="padding:4px 10px;font-size:12px;" onclick="abrirModalActa(<?= (int) $al['alumno_id'] ?>, <?= e(json_encode($al['umbral'])) ?>, <?= e(json_encode($al['alumno'], JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)">Marcar acta realizada</button>
+                      <button class="btn-outline" style="padding:4px 10px;font-size:12px;" onclick="abrirModalActa(<?= (int) $al['alumno_id'] ?>, <?= e(json_encode($al['umbral'])) ?>, <?= e(json_encode($al['alumno'], JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)">Marcar acta realizada</button>
                     <?php endif; ?>
                   </td>
                 </tr>
@@ -717,50 +645,49 @@ header('Pragma: no-cache');
 
     <!-- ===== REEMPLAZOS ===== -->
     <section class="seccion" id="seccion-reemplazos">
-      <div class="migaja-pan">Panel / <span>Reemplazos de Preceptores</span></div>
 
-      <div class="encabezado-seccion">
-        <div>
-          <div class="seccion__titulo">Gestion de Reemplazos</div>
-          <div class="seccion__subtitulo">Supervise y asigne coberturas para las ausencias del personal.</div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Gestion de Reemplazos</h1>
+          <p>Supervise y asigne coberturas para las ausencias del personal.</p>
         </div>
-        <button class="boton-primario" onclick="abrirModalNuevoReemplazo()">
+        <button class="btn-primary-sm" onclick="abrirModalNuevoReemplazo()">
           <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
           Nuevo Reemplazo
         </button>
       </div>
 
       <div class="cuadricula-estadisticas cuadricula-estadisticas--4col">
-        <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">Total Sin Asignar</div>
+        <div class="stat-card">
+          <div class="stat-label">Total Sin Asignar</div>
           <div style="display:flex; align-items:baseline; gap:10px;">
-            <div class="tarjeta-estadistica__valor"><?= e($portal['reemplazosSinAsignar']) ?></div>
+            <div class="stat-value"><?= e($portal['reemplazosSinAsignar']) ?></div>
           </div>
         </div>
-        <div class="tarjeta-estadistica tarjeta-estadistica--borde-azul">
-          <div class="tarjeta-estadistica__etiqueta">Asignados hoy</div>
+        <div class="stat-card">
+          <div class="stat-label">Asignados hoy</div>
           <div style="display:flex; align-items:baseline; gap:10px;">
-            <div class="tarjeta-estadistica__valor"><?= e(str_pad((string) $portal['reemplazosAsignadosHoy'], 2, '0', STR_PAD_LEFT)) ?></div>
+            <div class="stat-value"><?= e(str_pad((string) $portal['reemplazosAsignadosHoy'], 2, '0', STR_PAD_LEFT)) ?></div>
           </div>
         </div>
-        <div class="tarjeta-estadistica tarjeta-estadistica--borde-gris">
-          <div class="tarjeta-estadistica__etiqueta">Efectividad Cobertura</div>
+        <div class="stat-card">
+          <div class="stat-label">Efectividad Cobertura</div>
           <div style="display:flex; align-items:baseline; gap:10px;">
-            <div class="tarjeta-estadistica__valor"><?= e($portal['efectividadCobertura']) ?>%</div>
+            <div class="stat-value"><?= e($portal['efectividadCobertura']) ?>%</div>
           </div>
         </div>
-        <div class="tarjeta-estadistica">
-          <div class="tarjeta-estadistica__etiqueta">Preceptores Disponibles</div>
+        <div class="stat-card">
+          <div class="stat-label">Preceptores Disponibles</div>
           <div style="display:flex; align-items:center; justify-content:space-between;">
-            <div class="tarjeta-estadistica__valor"><?= e(str_pad((string) $portal['preceptoresDisponibles'], 2, '0', STR_PAD_LEFT)) ?></div>
+            <div class="stat-value"><?= e(str_pad((string) $portal['preceptoresDisponibles'], 2, '0', STR_PAD_LEFT)) ?></div>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--gris-texto)"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
           </div>
         </div>
       </div>
 
-      <div class="tarjeta-contenedor">
-        <div class="barra-filtros">
-          <select class="filtro-select" id="filtro-reemplazos-turno" onchange="filtrarReemplazosPorTurno(this)">
+      <div class="data-table-container">
+        <div class="table-header barra-filtros">
+          <select class="filter-input" id="filtro-reemplazos-turno" onchange="filtrarReemplazosPorTurno(this)">
             <option value="">Turno: Todos</option>
             <option value="mañana">Mañana</option>
             <option value="tarde">Tarde</option>
@@ -768,8 +695,8 @@ header('Pragma: no-cache');
           </select>
         </div>
 
-        <div class="tabla-contenedor">
-          <table class="tabla">
+        <div class="data-table-scroll">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>PRECEPTOR TITULAR</th>
@@ -816,7 +743,7 @@ header('Pragma: no-cache');
                   <td id="reemplazo-estado-<?= (int) $r['id'] ?>"><span class="indicador-estado indicador-estado--<?= e($estadoClase) ?>"><?= e($estadoLabel) ?></span></td>
                   <td id="reemplazo-acciones-<?= (int) $r['id'] ?>">
                     <?php if ($r['estado'] === 'sin_asignar'): ?>
-                      <button class="boton-secundario" style="padding:6px 12px;font-size:12px"
+                      <button class="btn-outline" style="padding:6px 12px;font-size:12px"
                         onclick="abrirModalAsignar(<?= (int) $r['id'] ?>)">
                         Asignar
                       </button>
@@ -827,7 +754,7 @@ header('Pragma: no-cache');
                       <div style="font-size:12px;color:var(--gris-texto); margin-bottom:6px;">
                         Cubre: <?= e($r['reemplazante_apellido'] . ', ' . $r['reemplazante_nombre']) ?>
                       </div>
-                      <button class="boton-secundario" style="padding:6px 12px;font-size:12px;margin-right:6px;" title="Marcar como realizado" onclick="marcarRealizadoReemplazo(<?= (int) $r['id'] ?>)">
+                      <button class="btn-outline" style="padding:6px 12px;font-size:12px;margin-right:6px;" title="Marcar como realizado" onclick="marcarRealizadoReemplazo(<?= (int) $r['id'] ?>)">
                         Realizado
                       </button>
                       <button class="btn-accion btn-accion--rechazar" title="Cancelar reemplazo" onclick="cancelarReemplazo(<?= (int) $r['id'] ?>)">
@@ -843,69 +770,74 @@ header('Pragma: no-cache');
           </table>
         </div>
 
-        <div class="paginacion">
-          <span class="paginacion__texto">Mostrando <?= e(count($portal['reemplazos'])) ?> de <?= e($portal['reemplazosTotal']) ?> reemplazos</span>
+        <div class="pagination-bar">
+          <span class="pagination-summary">Mostrando <?= e(count($portal['reemplazos'])) ?> de <?= e($portal['reemplazosTotal']) ?> reemplazos</span>
         </div>
       </div>
     </section>
 
     <!-- ===== ASISTENCIA INSTITUCIONAL ===== -->
     <section class="seccion" id="seccion-asistencia">
-      <div style="font-size: 16px; font-weight: 700; margin-bottom: 20px;">Asistencia Institucional</div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Asistencia Institucional</h1>
+          <p>Presentismo de toda la escuela por curso y por día.</p>
+        </div>
+      </div>
 
       <div class="cuadricula-5col">
-        <div class="tarjeta-estadistica tarjeta-estadistica--borde-azul">
-          <div class="tarjeta-estadistica__etiqueta">PRESENTES</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['presentes']) ?></div>
-          <div class="tarjeta-estadistica__descripcion">Total histórico</div>
+        <div class="stat-card">
+          <div class="stat-label">PRESENTES</div>
+          <div class="stat-value"><?= e($portal['presentes']) ?></div>
+          <div class="stat-desc">Total histórico</div>
         </div>
-        <div class="tarjeta-estadistica tarjeta-estadistica--borde-rojo">
-          <div class="tarjeta-estadistica__etiqueta">AUSENTES</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['ausentes']) ?></div>
-          <div class="tarjeta-estadistica__descripcion">Sin justificar</div>
+        <div class="stat-card">
+          <div class="stat-label">AUSENTES</div>
+          <div class="stat-value"><?= e($portal['ausentes']) ?></div>
+          <div class="stat-desc">Sin justificar</div>
         </div>
-        <div class="tarjeta-estadistica tarjeta-estadistica--borde-gris">
-          <div class="tarjeta-estadistica__etiqueta">TARDE</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['llegadasTarde']) ?></div>
-          <div class="tarjeta-estadistica__descripcion">Ingresos fuera de hora</div>
+        <div class="stat-card">
+          <div class="stat-label">TARDE</div>
+          <div class="stat-value"><?= e($portal['llegadasTarde']) ?></div>
+          <div class="stat-desc">Ingresos fuera de hora</div>
         </div>
-        <div class="tarjeta-estadistica tarjeta-estadistica--borde-gris">
-          <div class="tarjeta-estadistica__etiqueta">JUSTIFICADOS</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['justificaciones']) ?></div>
-          <div class="tarjeta-estadistica__descripcion">Con certificacion</div>
+        <div class="stat-card">
+          <div class="stat-label">JUSTIFICADOS</div>
+          <div class="stat-value"><?= e($portal['justificaciones']) ?></div>
+          <div class="stat-desc">Con certificacion</div>
         </div>
-        <div class="tarjeta-estadistica tarjeta-estadistica--fondo-oscuro">
-          <div class="tarjeta-estadistica__etiqueta">ASISTENCIA GRAL.</div>
-          <div class="tarjeta-estadistica__valor"><?= e($portal['statsGenerales']['asistencia_general']) ?>%</div>
+        <div class="stat-card accent">
+          <div class="stat-label">ASISTENCIA GRAL.</div>
+          <div class="stat-value"><?= e($portal['statsGenerales']['asistencia_general']) ?>%</div>
           <div class="barra-progreso"><div class="barra-progreso__relleno" style="width:<?= e($portal['statsGenerales']['asistencia_general']) ?>%;"></div></div>
         </div>
       </div>
 
-      <div class="tarjeta-contenedor">
-        <div class="barra-filtros">
-          <select class="filtro-select" id="filtro-asistencia-anio">
+      <div class="data-table-container">
+        <div class="table-header barra-filtros">
+          <select class="filter-input" id="filtro-asistencia-anio">
             <option value="">Todos los Cursos</option>
             <?php foreach (array_unique(array_column($portal['cursosTodos'], 'anio')) as $anioOpt): ?>
               <option value="<?= e($anioOpt) ?>"><?= e($anioOpt) ?>°</option>
             <?php endforeach; ?>
           </select>
-          <select class="filtro-select" id="filtro-asistencia-division">
+          <select class="filter-input" id="filtro-asistencia-division">
             <option value="">Todas las Divisiones</option>
             <?php foreach (array_unique(array_column($portal['cursosTodos'], 'division')) as $divOpt): ?>
               <option value="<?= e($divOpt) ?>"><?= e($divOpt) ?>°</option>
             <?php endforeach; ?>
           </select>
-          <input type="date" class="filtro-select" id="filtro-asistencia-fecha" style="padding-right: 12px; appearance: auto;">
+          <input type="date" class="filter-input" id="filtro-asistencia-fecha" style="padding-right: 12px; appearance: auto;">
           <div class="barra-filtros__acciones-derecha">
-            <button class="boton-primario" onclick="actualizarAsistenciaInstitucional()">
+            <button class="btn-primary-sm" onclick="actualizarAsistenciaInstitucional()">
               <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
               ACTUALIZAR
             </button>
           </div>
         </div>
 
-        <div class="tabla-contenedor">
-          <table class="tabla">
+        <div class="data-table-scroll">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>CURSO / DIV</th>
@@ -922,19 +854,19 @@ header('Pragma: no-cache');
           </table>
         </div>
 
-        <div class="paginacion">
-          <span class="paginacion__texto">Mostrando <?= e(count($portal['registrosAsistencia'])) ?> registros recientes</span>
+        <div class="pagination-bar">
+          <span class="pagination-summary">Mostrando <?= e(count($portal['registrosAsistencia'])) ?> registros recientes</span>
         </div>
       </div>
     
-      <div class="tarjeta-contenedor" style="margin-top:20px; padding:16px 20px;">
+      <div class="data-table-container" style="margin-top:20px; padding:16px 20px;">
         <div style="font-weight:700; margin-bottom:6px;">Turnos sin toma de asistencia (últimos 30 días)</div>
         <div style="font-size:12px; color:var(--gris-texto); margin-bottom:10px;">Bloques (turno principal o contraturno) con clases según el horario pero sin asistencia tomada. Se muestran como "Sin toma", no como presentes ni como 0 faltas.</div>
         <?php if (empty($portal['bloquesSinToma'])): ?>
           <div style="font-size:13px; color:var(--gris-texto);">No hay turnos sin toma.</div>
         <?php else: ?>
-          <div class="tabla-contenedor">
-            <table class="tabla">
+          <div class="data-table-scroll">
+            <table class="data-table">
               <thead><tr><th>CURSO</th><th>FECHA</th><th>TURNO</th><th>ALUMNOS</th><th>ESTADO</th></tr></thead>
               <tbody>
                 <?php foreach ($portal['bloquesSinToma'] as $b): ?>
@@ -955,22 +887,21 @@ header('Pragma: no-cache');
 
     <!-- ===== CORRECCIONES (meses cerrados y justificaciones fuera de término) ===== -->
     <section class="seccion" id="seccion-correcciones">
-      <div class="migaja-pan">Panel / <span>Correcciones</span></div>
-      <div class="encabezado-seccion">
-        <div>
-          <div class="seccion__titulo">Correcciones de asistencia</div>
-          <div class="seccion__subtitulo">La Dirección corrige los registros de meses cerrados, anula registros mal tomados y resuelve las justificaciones fuera de término. Todo queda en la auditoría.</div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Correcciones de asistencia</h1>
+          <p>La Dirección corrige los registros de meses cerrados, anula registros mal tomados y resuelve las justificaciones fuera de término. Todo queda en la auditoría.</p>
         </div>
       </div>
 
-      <div class="tarjeta-contenedor" style="padding:16px 20px; margin-bottom:20px;" id="bandeja-justificaciones-fuera-termino">
+      <div class="data-table-container" style="padding:16px 20px; margin-bottom:20px;" id="bandeja-justificaciones-fuera-termino">
         <div style="font-weight:700; margin-bottom:4px;">Justificaciones fuera de término</div>
         <div style="font-size:12px; color:var(--gris-texto); margin-bottom:12px;">Quedaron pendientes cuando se cerró el mes de la ausencia: el preceptor ya no puede resolverlas. Al aprobar, la ausencia pasa a "justificado".</div>
         <?php if (empty($portal['justificacionesFueraDeTermino'])): ?>
           <div style="font-size:13px; color:var(--gris-texto);" id="justificaciones-ft-vacio">No hay justificaciones fuera de término.</div>
         <?php else: ?>
-          <div class="tabla-contenedor">
-            <table class="tabla">
+          <div class="data-table-scroll">
+            <table class="data-table">
               <thead><tr><th>FECHA</th><th>ALUMNO</th><th>CURSO / MATERIA</th><th>MOTIVO</th><th>ENVIADA POR</th><th>ACCIONES</th></tr></thead>
               <tbody>
                 <?php $tiposJust = ['medica' => 'Médica', 'personal' => 'Personal', 'academica' => 'Académica', 'otro' => 'Otro'];
@@ -982,8 +913,8 @@ header('Pragma: no-cache');
                     <td><?= e($tiposJust[$j['tipo']] ?? (string) $j['tipo']) ?>: <?= e($j['motivo']) ?></td>
                     <td><?= e($j['enviado_apellido'] . ', ' . $j['enviado_nombre']) ?></td>
                     <td class="acciones-justificacion-ft" style="white-space:nowrap;">
-                      <button class="boton-primario" style="padding:6px 12px;" onclick="resolverJustificacionFT(<?= (int) $j['id'] ?>, 'aprobar')">Aprobar</button>
-                      <button class="boton-secundario" style="padding:6px 12px;" onclick="resolverJustificacionFT(<?= (int) $j['id'] ?>, 'rechazar')">Rechazar</button>
+                      <button class="btn-primary-sm" style="padding:6px 12px;" onclick="resolverJustificacionFT(<?= (int) $j['id'] ?>, 'aprobar')">Aprobar</button>
+                      <button class="btn-outline" style="padding:6px 12px;" onclick="resolverJustificacionFT(<?= (int) $j['id'] ?>, 'rechazar')">Rechazar</button>
                     </td>
                   </tr>
                 <?php endforeach; ?>
@@ -993,25 +924,25 @@ header('Pragma: no-cache');
         <?php endif; ?>
       </div>
 
-      <div class="tarjeta-contenedor">
+      <div class="data-table-container">
         <div style="padding:16px 20px 0;">
           <div style="font-weight:700; margin-bottom:4px;">Registros de asistencia</div>
           <div style="font-size:12px; color:var(--gris-texto);">Elegí el curso y, si querés, la fecha. Los registros de meses abiertos los corrige el preceptor; acá se corrigen los de meses cerrados. Se puede anular cualquier registro.</div>
         </div>
-        <div class="barra-filtros">
-          <select class="filtro-select" id="correcciones-curso">
+        <div class="table-header barra-filtros">
+          <select class="filter-input" id="correcciones-curso">
             <option value="">Elegí un curso</option>
             <?php foreach ($portal['cursosTodos'] as $c): ?>
               <option value="<?= (int) $c['id'] ?>"><?= e($c['anio'] . '° ' . $c['division'] . '°') ?></option>
             <?php endforeach; ?>
           </select>
-          <input type="date" class="filtro-select" id="correcciones-fecha" style="padding-right: 12px; appearance: auto;">
+          <input type="date" class="filter-input" id="correcciones-fecha" style="padding-right: 12px; appearance: auto;">
           <div class="barra-filtros__acciones-derecha">
-            <button class="boton-primario" id="btn-buscar-correcciones" onclick="buscarRegistrosCorreccion()">BUSCAR</button>
+            <button class="btn-primary-sm" id="btn-buscar-correcciones" onclick="buscarRegistrosCorreccion()">BUSCAR</button>
           </div>
         </div>
-        <div class="tabla-contenedor">
-          <table class="tabla">
+        <div class="data-table-scroll">
+          <table class="data-table">
             <thead><tr><th>FECHA</th><th>MATERIA</th><th>PRECEPTOR</th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
             <tbody id="correcciones-tbody">
               <tr><td colspan="5" style="text-align:center;color:var(--gris-texto)">Elegí un curso para ver sus registros.</td></tr>
@@ -1023,9 +954,14 @@ header('Pragma: no-cache');
 
     <!-- ===== NOTIFICACIONES ===== -->
     <section class="seccion" id="seccion-notificaciones">
-      <div style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">Notificaciones</div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Notificaciones</h1>
+          <p>Avisos del sistema para la Dirección.</p>
+        </div>
+      </div>
 
-      <div class="tarjeta-contenedor">
+      <div class="data-table-container">
         <div class="tabs-notificaciones">
           <button class="tab-notif tab-notif--activo">Todas <span class="tab-notif__conteo"><?= e(count($portal['notificaciones'])) ?></span></button>
         </div>
@@ -1060,18 +996,17 @@ header('Pragma: no-cache');
 
     <!-- ===== MENSAJES INSTITUCIONALES ===== -->
     <section class="seccion" id="seccion-mensajes">
-      <div class="migaja-pan">Panel / <span>Mensajes Institucionales</span></div>
-      <div class="encabezado-seccion">
-        <div>
-          <div class="seccion__titulo">Mensajes Institucionales</div>
-          <div class="seccion__subtitulo">Conversaciones con Administración.</div>
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Mensajes Institucionales</h1>
+          <p>Conversaciones con Administración.</p>
         </div>
         <?php if (!empty($portal['adminsContacto'])): ?>
-          <button class="boton-primario" onclick="abrirModalNuevoMensajeDirectivo()">Nuevo mensaje</button>
+          <button class="btn-primary-sm" onclick="abrirModalNuevoMensajeDirectivo()">Nuevo mensaje</button>
         <?php endif; ?>
       </div>
 
-      <div class="tarjeta-contenedor bandeja-directivo">
+      <div class="data-table-container bandeja-directivo">
         <div class="bandeja-directivo__lista" id="bandeja-lista"></div>
         <div class="bandeja-directivo__chat">
           <div class="bandeja-directivo__vacio" id="bandeja-vacio">Elegí una conversación para leerla.</div>
@@ -1080,7 +1015,7 @@ header('Pragma: no-cache');
             <div class="bandeja-directivo__mensajes" id="bandeja-mensajes"></div>
             <div class="bandeja-directivo__responder">
               <textarea id="bandeja-texto" rows="2" maxlength="5000" placeholder="Escribí tu respuesta..."></textarea>
-              <button class="boton-primario" id="btn-bandeja-enviar" onclick="enviarMensajeDirectivo()">Enviar</button>
+              <button class="btn-primary-sm" id="btn-bandeja-enviar" onclick="enviarMensajeDirectivo()">Enviar</button>
             </div>
           </div>
         </div>
@@ -1131,14 +1066,14 @@ header('Pragma: no-cache');
               </div>
             </div>
             <div class="botones-perfil">
-              <button class="btn-editar-perfil" onclick="abrirModalPerfil()">
+              <button class="btn-primary-sm" onclick="abrirModalPerfil()">
                 <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
                 Editar Perfil
               </button>
               <form method="POST" action="index.php" class="js-logout-form" style="display:inline;">
               <input type="hidden" name="action" value="logout">
               <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-              <button type="submit" class="btn-cerrar-sesion-rojo">
+              <button type="submit" class="btn-danger">
                 <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
                 Cerrar sesión
               </button>
@@ -1173,7 +1108,8 @@ header('Pragma: no-cache');
       </div>
     </section>
 
-  </main>
+</div>
+</main>
 </div>
 
 

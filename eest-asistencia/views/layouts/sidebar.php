@@ -16,8 +16,10 @@
  */
 require_once __DIR__ . '/../../includes/iconos.php';
 
+// Todo corre dentro de una función para no pisar variables de la vista.
+(static function (?array $menu_lateral): void {
 $current_page = $GLOBALS['page'] ?? '';
-if (!isset($menu_lateral)) {
+if ($menu_lateral === null) {
     $menu_lateral = [
         ['page' => 'admin/dashboard', 'icono' => 'panel', 'texto' => 'Panel'],
         ['page' => 'admin/cursos', 'icono' => 'cursos', 'texto' => 'Gestión de Cursos'],
@@ -95,3 +97,4 @@ document.querySelectorAll('.sidebar-nav > a, .sidebar-nav > button').forEach(fun
     });
 });
 </script>
+<?php })($menu_lateral ?? null); ?>
