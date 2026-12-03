@@ -122,6 +122,24 @@
 /* ── Filtros sobre las tablas ── */
 .barra-filtros { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .barra-filtros__acciones-derecha { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+/* ── Panel: tarjeta "Alumnos con muchas faltas" ── */
+.tarjeta-faltas__resumen { margin: 0 0 16px; font-size: 15px; color: var(--primary-dark); line-height: 1.5; }
+.tarjeta-faltas__niveles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tarjeta-faltas__nivel { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px; border: 1px solid #E9ECEF; border-radius: 10px; background: #F8F9FA; }
+.tarjeta-faltas__nivel strong { font-size: 26px; font-weight: 800; color: var(--primary-dark); }
+
+/* ── Comunicados ── */
+.comunicados-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 24px; }
+.filtros-comunicados { display: flex; flex-wrap: wrap; gap: 12px; padding: 20px 24px; border-bottom: 1px solid #E9ECEF; background: #F8F9FA; }
+.filtros-comunicados__buscar { flex: 1; min-width: 200px; }
+.comunicado-titulo { font-weight: 700; color: var(--primary-dark); }
+.comunicado-texto { font-size: 13px; color: var(--support-gray); margin-top: 4px; max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.comunicado-vigencia { font-size: 13px; white-space: nowrap; }
+.acciones-fila { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.check-grupo { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.check-opcion { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--primary-dark); cursor: pointer; }
+.check-opcion--todos { font-weight: 700; }
+
 .filtros-alertas {
   display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
   padding: 20px 24px; border-bottom: 1px solid #E9ECEF; background: #F8F9FA;
@@ -180,6 +198,8 @@
   .cuadricula-estadisticas--4col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
+  .tarjeta-faltas__niveles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .comunicado-texto { max-width: 220px; }
   .cuadricula-estadisticas--6col, .cuadricula-estadisticas--4col, .cuadricula-5col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cuadricula-solicitudes { grid-template-columns: 1fr; }
   .barra-filtros__acciones-derecha { margin-left: 0; }

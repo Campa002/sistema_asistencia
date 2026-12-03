@@ -2,7 +2,8 @@
 require_once __DIR__ . '/../config/database.php';
 
 /**
- * Comunicados Globales del Administrador.
+ * Comunicados globales. Los publica el Directivo (sección Comunicados de su
+ * panel); el resto de los roles solo los lee.
  *
  * No existe una tabla "comunicados" separada en la BD real (sql/eest_asistencia.sql).
  * El diseño real usa la tabla "notificaciones", con la columna `tipo` ENUM que
@@ -40,8 +41,36 @@ class Comunicado {
             $params[] = $search;
         }
 
-        $sql .= " ORDER BY n.created_at DESC";
+        $sql .= " ORDER BY n.created_at DESC, n.id DESC";
 
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Comunicados que hoy tiene que ver un rol: activos, no vencidos
+     * (fecha_expiracion vacía o desde hoy en adelante) y dirigidos a ese rol
+     * o a "todos". rol_destino es un SET, así que se busca con FIND_IN_SET
+     * (un comunicado para "alumno,padre_tutor" lo ven los dos roles).
+     * Con $rol = null devuelve todos los vigentes (lectura del Admin).
+     */
+    public static function vigentesPara(?string $rol, int $limite = 0): array {
+        $db = Database::getConnection();
+        $sql = "SELECT n.*, u.nombre AS creador_nombre, u.apellido AS creador_apellido
+                FROM notificaciones n
+                JOIN usuarios u ON n.creado_por = u.id
+                WHERE n.tipo = 'comunicado' AND n.activo = 1
+                  AND (n.fecha_expiracion IS NULL OR n.fecha_expiracion >= CURDATE())";
+        $params = [];
+        if ($rol !== null) {
+            $sql .= " AND (FIND_IN_SET('todos', n.rol_destino) > 0 OR FIND_IN_SET(?, n.rol_destino) > 0)";
+            $params[] = $rol;
+        }
+        $sql .= " ORDER BY n.created_at DESC, n.id DESC";
+        if ($limite > 0) {
+            $sql .= " LIMIT " . (int) $limite;
+        }
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

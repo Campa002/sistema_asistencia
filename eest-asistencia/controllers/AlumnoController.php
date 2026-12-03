@@ -90,8 +90,7 @@ class AlumnoController {
         $historialReciente = array_slice($historial, 0, 6);
 
         // Avisos / Notificaciones (dirigidos a alumno o a todos)
-        $comunicados = Comunicado::getAll(['estado' => 'activo']);
-        $avisos = array_values(array_filter($comunicados, fn($c) => in_array($c['rol_destino'], ['todos', 'alumno'], true)));
+        $avisos = Comunicado::vigentesPara('alumno');
 
         require_once __DIR__ . '/../models/Notificacion.php';
         $notificaciones = Notificacion::visiblesPara($alumnoId, 'alumno', null, 30);

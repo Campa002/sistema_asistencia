@@ -107,11 +107,7 @@ class PadreTutorController {
         [$anioInicial, $mesNumInicial] = array_map('intval', explode('-', $mesInicial));
 
         // Aviso importante: el comunicado activo más reciente dirigido a padres/todos
-        $comunicados = Comunicado::getAll(['estado' => 'activo']);
-        $avisoImportante = null;
-        foreach ($comunicados as $c) {
-            if (in_array($c['rol_destino'], ['todos', 'padre_tutor'], true)) { $avisoImportante = $c; break; }
-        }
+        $avisoImportante = Comunicado::vigentesPara('padre_tutor', 1)[0] ?? null;
 
         // Mensajes reales
         $conversaciones = Mensaje::getAllConversations($padreTutorId);

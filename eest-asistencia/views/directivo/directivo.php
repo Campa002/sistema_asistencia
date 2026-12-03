@@ -21,7 +21,7 @@ header('Pragma: no-cache');
 ?>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css?v=4">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=5">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 
@@ -84,6 +84,56 @@ header('Pragma: no-cache');
     <div class="modal-actions">
       <button class="btn-primary-sm" onclick="cerrarModalCodigo()">Listo</button>
     </div>
+  </div>
+</div>
+
+<!-- Modal: crear / editar comunicado -->
+<div class="modal" id="modal-comunicado" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-titulo" id="modal-comunicado-titulo">Nuevo comunicado</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarModalComunicado()" aria-label="Cerrar">&times;</button>
+    </div>
+    <form id="form-comunicado" onsubmit="guardarComunicado(event)">
+      <input type="hidden" name="id" id="com-id" value="">
+      <div class="form-group">
+        <label class="form-label" for="com-titulo">Título</label>
+        <input type="text" class="form-control" name="titulo" id="com-titulo" maxlength="255" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="com-contenido">Mensaje</label>
+        <textarea class="form-control" name="contenido" id="com-contenido" rows="4" maxlength="5000" required></textarea>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="com-prioridad">Prioridad</label>
+          <select class="form-control" name="prioridad" id="com-prioridad">
+            <option value="normal">Normal</option>
+            <option value="alta">Alta</option>
+            <option value="urgente">Urgente</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="com-vence">Vigente hasta (opcional)</label>
+          <input type="date" class="form-control" name="fecha_expiracion" id="com-vence" min="<?= e(date('Y-m-d')) ?>">
+        </div>
+      </div>
+      <div class="form-group">
+        <span class="form-label">Destinatarios</span>
+        <div class="check-grupo" id="com-destinatarios">
+        <label class="check-opcion"><input type="checkbox" name="destinatarios[]" value="admin"> Administrador</label>
+        <label class="check-opcion"><input type="checkbox" name="destinatarios[]" value="directivo"> Directivo</label>
+        <label class="check-opcion"><input type="checkbox" name="destinatarios[]" value="preceptor"> Preceptor</label>
+        <label class="check-opcion"><input type="checkbox" name="destinatarios[]" value="alumno"> Alumno</label>
+        <label class="check-opcion"><input type="checkbox" name="destinatarios[]" value="padre_tutor"> Padre/Tutor</label>
+        <label class="check-opcion check-opcion--todos"><input type="checkbox" name="destinatarios[]" value="todos"> Toda la comunidad</label>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" onclick="cerrarModalComunicado()">Cancelar</button>
+        <button type="submit" class="btn-primary-sm" id="btn-guardar-comunicado">Publicar</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -280,7 +330,7 @@ $menu_lateral = [
     $opcionMenu('reemplazos', 'reemplazos', 'Reemplazos'),
     $opcionMenu('asistencia', 'asistencia', 'Asistencia'),
     $opcionMenu('correcciones', 'correcciones', 'Correcciones', ['id' => 'nav-contador-correcciones', 'valor' => count($portal['justificacionesFueraDeTermino'])]),
-    $opcionMenu('alertas', 'alertas', 'Alertas'),
+    $opcionMenu('comunicados', 'comunicados', 'Comunicados'),
     $opcionMenu('notificaciones', 'notificaciones', 'Notificaciones', ['id' => 'nav-contador-notificaciones', 'valor' => $portal['notifNoLeidas'] ?? 0]),
     $opcionMenu('mensajes', 'mensajes', 'Mensajes', ['id' => 'nav-contador-mensajes', 'valor' => $portal['msgsNoLeidos'] ?? 0]),
     $opcionMenu('perfil', 'perfil', 'Mi Perfil'),
@@ -336,6 +386,46 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
           <div class="stat-desc">Por asignar</div>
         </div>
       </div>
+
+      <?php
+        // Resumen de "Alumnos con muchas faltas" (reglas §16): cada alumno se
+        // cuenta una vez, en el umbral más alto que alcanzó.
+        $ordenNivel = ['aviso' => 1, 'acta' => 2, 'maximo' => 3];
+        $nivelPorAlumno = [];
+        $actasPendientes = 0;
+        foreach ($portal['alertas'] as $al) {
+            $actual = $nivelPorAlumno[$al['alumno_id']] ?? null;
+            if ($actual === null || $ordenNivel[$al['nivel']] > $ordenNivel[$actual]) $nivelPorAlumno[$al['alumno_id']] = $al['nivel'];
+            if ($al['nivel'] === 'acta' && !$al['acta']) $actasPendientes++;
+        }
+        $cuentaNivel = array_count_values($nivelPorAlumno) + ['aviso' => 0, 'acta' => 0, 'maximo' => 0];
+        $umbralesAlerta = NotificacionFaltas::umbrales() + ['aviso' => 0, 'acta' => 0, 'maximo' => 0];
+        $numeroUmbral = fn($v) => rtrim(rtrim(number_format((float) $v, 2, ',', ''), '0'), ',');
+      ?>
+      <div class="data-table-container tarjeta-faltas" id="tarjeta-muchas-faltas">
+        <div class="table-header tarjeta-encabezado">
+          <div class="tarjeta-comun-titulo">Alumnos con muchas faltas</div>
+          <button type="button" class="card-action-btn" onclick="verAlumnosConFaltas()">Ver todos</button>
+        </div>
+        <div class="tarjeta-cuerpo">
+          <?php if (empty($nivelPorAlumno)): ?>
+            <div class="estado-vacio">Ningún alumno llegó a <?= e($numeroUmbral($umbralesAlerta['aviso'])) ?> faltas en este ciclo lectivo.</div>
+          <?php else: ?>
+            <p class="tarjeta-faltas__resumen" id="resumen-muchas-faltas">
+              <strong><?= count($nivelPorAlumno) ?></strong> <?= count($nivelPorAlumno) === 1 ? 'alumno llegó' : 'alumnos llegaron' ?> a <?= e($numeroUmbral($umbralesAlerta['aviso'])) ?> faltas o más<?= ($cuentaNivel['acta'] + $cuentaNivel['maximo']) > 0 ? ', ' . ($cuentaNivel['acta'] + $cuentaNivel['maximo']) . ' con ' . e($numeroUmbral($umbralesAlerta['acta'])) . ' o más' : '' ?>.
+              <span id="resumen-actas-pendientes"><?= $actasPendientes === 0 ? 'Sin actas pendientes.' : ($actasPendientes === 1 ? '1 acta pendiente.' : $actasPendientes . ' actas pendientes.') ?></span>
+            </p>
+            <div class="tarjeta-faltas__niveles">
+              <div class="tarjeta-faltas__nivel"><span class="status-badge pending">Aviso (<?= e($numeroUmbral($umbralesAlerta['aviso'])) ?>)</span><strong><?= (int) $cuentaNivel['aviso'] ?></strong></div>
+              <div class="tarjeta-faltas__nivel"><span class="status-badge danger">Acta formal (<?= e($numeroUmbral($umbralesAlerta['acta'])) ?>)</span><strong><?= (int) $cuentaNivel['acta'] ?></strong></div>
+              <div class="tarjeta-faltas__nivel"><span class="status-badge danger">Máximo (<?= e($numeroUmbral($umbralesAlerta['maximo'])) ?>)</span><strong><?= (int) $cuentaNivel['maximo'] ?></strong></div>
+              <div class="tarjeta-faltas__nivel"><span class="status-badge info">Actas pendientes</span><strong id="contador-actas-pendientes"><?= $actasPendientes ?></strong></div>
+            </div>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <div style="height: 20px;"></div>
 
       <div class="cuadricula-dos-columnas">
         <!-- Grafico -->
@@ -597,13 +687,14 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
       </div>
     </section>
 
-    <!-- ===== ALERTAS Y TELECOMUNICADOS ===== -->
+    <!-- ===== ALUMNOS CON MUCHAS FALTAS (se abre desde "Ver todos" del Panel) ===== -->
     <section class="seccion" id="seccion-alertas">
       <div class="page-header">
         <div class="page-title">
-          <h1>Alertas y Telecomunicados</h1>
+          <h1>Alumnos con muchas faltas</h1>
           <p>Alumnos que alcanzaron los umbrales de inasistencias del ciclo lectivo (aviso, acta formal y máximo permitido).</p>
         </div>
+        <button type="button" class="btn-outline" onclick="mostrarSeccion('dashboard', null)">Volver al Panel</button>
       </div>
 
       <div class="data-table-container">
@@ -979,6 +1070,56 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
       </div>
     </section>
 
+    <!-- ===== COMUNICADOS (los publica el Directivo) ===== -->
+    <section class="seccion" id="seccion-comunicados">
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Comunicados</h1>
+          <p>Avisos institucionales para la comunidad: los ven los roles que elijas mientras estén activos y vigentes.</p>
+        </div>
+        <button type="button" class="btn-primary-sm" onclick="abrirModalComunicado(null)">Nuevo comunicado</button>
+      </div>
+
+      <div class="stats-grid comunicados-stats">
+        <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value" id="com-total">0</div></div>
+        <div class="stat-card"><div class="stat-label">Activos y vigentes</div><div class="stat-value texto-verde" id="com-activos">0</div></div>
+        <div class="stat-card"><div class="stat-label">Inactivos o vencidos</div><div class="stat-value texto-gris" id="com-inactivos">0</div></div>
+      </div>
+
+      <div class="data-table-container">
+        <div class="filtros-comunicados">
+          <select id="filtro-com-estado" class="filter-input" onchange="renderComunicados()" aria-label="Estado">
+            <option value="">Todos los estados</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Inactivos</option>
+            <option value="vencido">Vencidos</option>
+          </select>
+          <select id="filtro-com-prioridad" class="filter-input" onchange="renderComunicados()" aria-label="Prioridad">
+            <option value="">Todas las prioridades</option>
+            <option value="normal">Normal</option>
+            <option value="alta">Alta</option>
+            <option value="urgente">Urgente</option>
+          </select>
+          <input type="text" id="filtro-com-texto" class="filter-input filtros-comunicados__buscar" placeholder="Buscar por título o mensaje" oninput="renderComunicados()">
+        </div>
+        <div class="data-table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="th-tabla">Comunicado</th>
+                <th class="th-tabla">Destinatarios</th>
+                <th class="th-tabla">Prioridad</th>
+                <th class="th-tabla">Vigencia</th>
+                <th class="th-tabla">Estado</th>
+                <th class="th-tabla al-derecha">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-comunicados"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== NOTIFICACIONES ===== -->
     <section class="seccion" id="seccion-notificaciones">
       <div class="page-header">
@@ -1145,6 +1286,8 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
       'ausentesTarde' => $ausentesTarde,
       'csrfToken' => csrf_token(),
       'conversaciones' => $portal['conversaciones'],
+      'comunicados' => $portal['comunicados'],
+      'hoy' => date('Y-m-d'),
       'ultimaNotifId' => !empty($portal['notificaciones']) ? max(array_map(fn($n) => (int) $n['id'], $portal['notificaciones'])) : 0,
       'usuario' => [
         'nombre' => $nombre,
@@ -1156,4 +1299,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/directivo.js?v=14"></script>
+<script src="../public/assets/js/directivo.js?v=15"></script>

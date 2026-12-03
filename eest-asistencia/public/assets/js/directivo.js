@@ -204,9 +204,12 @@ function mostrarSeccion(idSeccion, botonNav) {
 
   // El botón del menú se busca por data-seccion (antes por índice fijo,
   // que se rompía al agregar secciones).
+  // "Alumnos con muchas faltas" no está en el menú: se abre desde el Panel,
+  // así que queda marcado Panel.
+  var seccionMenu = idSeccion === 'alertas' ? 'dashboard' : idSeccion;
   var botonMenu = (botonNav && botonNav.classList && botonNav.classList.contains('nav__item'))
     ? botonNav
-    : document.querySelector('.nav__item[data-seccion="' + idSeccion + '"]');
+    : document.querySelector('.nav__item[data-seccion="' + seccionMenu + '"]');
   if (botonMenu) {
     botonMenu.classList.add(
       'nav__item--activo'
@@ -215,6 +218,9 @@ function mostrarSeccion(idSeccion, botonNav) {
 
   if (idSeccion === 'mensajes') {
     renderBandejaDirectivo();
+  }
+  if (idSeccion === 'comunicados') {
+    renderComunicados();
   }
 
   // Recordar la sección activa: si alguna acción necesita recargar la
@@ -880,7 +886,14 @@ function guardarPerfilDirectivo() {
 
 
 
-// ─── ALERTAS Y TELECOMUNICADOS ───
+// ─── ALUMNOS CON MUCHAS FALTAS (reglas §16) ───
+// La tarjeta del Panel muestra el resumen; "Ver todos" abre la tabla completa
+// con los filtros y el botón "Marcar acta realizada".
+function verAlumnosConFaltas() {
+  mostrarSeccion('alertas', null);
+  window.scrollTo(0, 0);
+}
+
 function filtrarAlertas() {
   var curso = document.getElementById('filtro-alerta-curso').value;
   var nivel = document.getElementById('filtro-alerta-nivel').value;
@@ -932,6 +945,7 @@ function confirmarActa() {
         var fila = celda.closest('.fila-alerta');
         if (fila) fila.dataset.actaPendiente = '0';
       }
+      actualizarResumenActas();
       cerrarModalActa();
       showToast('Acta registrada.', 'success');
     })
@@ -940,6 +954,137 @@ function confirmarActa() {
       showToast('No se pudo registrar el acta. Verificá tu conexión.', 'error');
     });
 }
+
+// Recalcula las actas pendientes de la tarjeta del Panel después de registrar una.
+function actualizarResumenActas() {
+  var pendientes = document.querySelectorAll('.fila-alerta[data-acta-pendiente="1"]').length;
+  var contador = document.getElementById('contador-actas-pendientes');
+  if (contador) contador.textContent = pendientes;
+  var texto = document.getElementById('resumen-actas-pendientes');
+  if (texto) texto.textContent = pendientes === 0 ? 'Sin actas pendientes.' : (pendientes === 1 ? '1 acta pendiente.' : pendientes + ' actas pendientes.');
+}
+
+// ─── COMUNICADOS (los publica el Directivo; los demás roles solo los leen) ───
+var comunicadosDirectivo = SD.comunicados || [];
+var PRIORIDAD_BADGE = { normal: 'inactive', alta: 'pending', urgente: 'danger' };
+
+function fechaCorta(iso) {
+  if (!iso) return '';
+  var p = iso.split('-');
+  return p[2] + '/' + p[1] + '/' + p[0];
+}
+
+function estadoComunicado(c) {
+  if (!c.activo) return 'inactivo';
+  return c.vencido ? 'vencido' : 'activo';
+}
+
+function renderComunicados() {
+  var tbody = document.getElementById('tabla-comunicados');
+  if (!tbody) return;
+  var vigentes = comunicadosDirectivo.filter(function (c) { return estadoComunicado(c) === 'activo'; }).length;
+  document.getElementById('com-total').textContent = comunicadosDirectivo.length;
+  document.getElementById('com-activos').textContent = vigentes;
+  document.getElementById('com-inactivos').textContent = comunicadosDirectivo.length - vigentes;
+
+  var estado = document.getElementById('filtro-com-estado').value;
+  var prioridad = document.getElementById('filtro-com-prioridad').value;
+  var texto = document.getElementById('filtro-com-texto').value.trim().toLowerCase();
+  var lista = comunicadosDirectivo.filter(function (c) {
+    return (!estado || estadoComunicado(c) === estado)
+      && (!prioridad || c.prioridad === prioridad)
+      && (!texto || (c.titulo + ' ' + c.contenido).toLowerCase().indexOf(texto) !== -1);
+  });
+  if (!lista.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="estado-vacio">' + (comunicadosDirectivo.length ? 'Ningún comunicado coincide con los filtros.' : 'Todavía no hay comunicados. Publicá el primero con "Nuevo comunicado".') + '</td></tr>';
+    return;
+  }
+  var etiquetaEstado = { activo: '<span class="status-badge active">Activo</span>', inactivo: '<span class="status-badge inactive">Inactivo</span>', vencido: '<span class="status-badge pending">Vencido</span>' };
+  tbody.innerHTML = lista.map(function (c) {
+    var est = estadoComunicado(c);
+    return '<tr data-comunicado="' + c.id + '">'
+      + '<td class="celda"><div class="comunicado-titulo">' + esc(c.titulo) + '</div><div class="comunicado-texto">' + esc(c.contenido) + '</div></td>'
+      + '<td class="celda">' + esc(c.destinatarios) + '</td>'
+      + '<td class="celda"><span class="status-badge ' + (PRIORIDAD_BADGE[c.prioridad] || 'inactive') + '">' + esc(c.prioridad.charAt(0).toUpperCase() + c.prioridad.slice(1)) + '</span></td>'
+      + '<td class="celda comunicado-vigencia">Desde ' + fechaCorta(c.publicado) + '<br>' + (c.vence ? 'Hasta ' + fechaCorta(c.vence) : 'Sin vencimiento') + '</td>'
+      + '<td class="celda">' + etiquetaEstado[est] + '</td>'
+      + '<td class="celda al-derecha"><div class="acciones-fila">'
+      + '<button type="button" class="btn-outline btn-sm" onclick="abrirModalComunicado(' + c.id + ')">Editar</button>'
+      + '<button type="button" class="' + (c.activo ? 'btn-danger' : 'btn-primary-sm') + ' btn-sm" onclick="cambiarEstadoComunicado(' + c.id + ')">' + (c.activo ? 'Desactivar' : 'Activar') + '</button>'
+      + '</div></td></tr>';
+  }).join('');
+}
+
+function abrirModalComunicado(id) {
+  var c = id ? comunicadosDirectivo.find(function (x) { return x.id === id; }) : null;
+  document.getElementById('modal-comunicado-titulo').textContent = c ? 'Editar comunicado' : 'Nuevo comunicado';
+  document.getElementById('btn-guardar-comunicado').textContent = c ? 'Guardar cambios' : 'Publicar';
+  document.getElementById('com-id').value = c ? c.id : '';
+  document.getElementById('com-titulo').value = c ? c.titulo : '';
+  document.getElementById('com-contenido').value = c ? c.contenido : '';
+  document.getElementById('com-prioridad').value = c ? c.prioridad : 'normal';
+  var vence = document.getElementById('com-vence');
+  vence.value = c ? c.vence : '';
+  // Al editar uno ya vencido se puede dejar su fecha tal cual o extenderla.
+  vence.min = c && c.vence && c.vence < SD.hoy ? c.vence : SD.hoy;
+  var roles = c ? c.roles : ['todos'];
+  document.querySelectorAll('#com-destinatarios input').forEach(function (cb) { cb.checked = roles.indexOf(cb.value) !== -1; });
+  document.getElementById('modal-comunicado').style.display = 'flex';
+  document.getElementById('com-titulo').focus();
+}
+
+function cerrarModalComunicado() {
+  document.getElementById('modal-comunicado').style.display = 'none';
+}
+
+function enviarComunicado(ruta, datos, boton) {
+  if (boton) boton.disabled = true;
+  datos.append('csrf_token', SD.csrfToken);
+  return fetch('index.php?page=' + ruta, { method: 'POST', body: datos })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (boton) boton.disabled = false;
+      if (!data.ok) { showToast(data.error || 'No se pudo guardar el comunicado.', 'error'); return false; }
+      comunicadosDirectivo = data.comunicados || comunicadosDirectivo;
+      renderComunicados();
+      showToast(data.mensaje, 'success');
+      return true;
+    })
+    .catch(function () {
+      if (boton) boton.disabled = false;
+      showToast('No se pudo guardar el comunicado. Verificá tu conexión.', 'error');
+      return false;
+    });
+}
+
+function guardarComunicado(ev) {
+  ev.preventDefault();
+  var form = document.getElementById('form-comunicado');
+  if (!form.querySelector('#com-destinatarios input:checked')) {
+    showToast('Elegí al menos un destinatario.', 'error');
+    return;
+  }
+  enviarComunicado('directivo/guardar_comunicado_ajax', new FormData(form), document.getElementById('btn-guardar-comunicado'))
+    .then(function (ok) { if (ok) cerrarModalComunicado(); });
+}
+
+function cambiarEstadoComunicado(id) {
+  var c = comunicadosDirectivo.find(function (x) { return x.id === id; });
+  if (!c) return;
+  if (c.activo && !confirm('¿Desactivar "' + c.titulo + '"? Deja de mostrarse a los destinatarios.')) return;
+  var datos = new FormData();
+  datos.append('id', id);
+  enviarComunicado('directivo/estado_comunicado_ajax', datos, null);
+}
+
+// "Toda la comunidad" y los roles sueltos se excluyen entre sí.
+document.addEventListener('change', function (ev) {
+  var cb = ev.target;
+  if (!cb.closest || !cb.closest('#com-destinatarios') || !cb.checked) return;
+  document.querySelectorAll('#com-destinatarios input').forEach(function (otro) {
+    if (otro !== cb && (cb.value === 'todos' || otro.value === 'todos')) otro.checked = false;
+  });
+});
 
 // ─── MENSAJES INSTITUCIONALES (Directivo ↔ Administración) ───
 var conversacionesDirectivo = SD.conversaciones || [];

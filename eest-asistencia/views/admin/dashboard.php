@@ -41,7 +41,7 @@ $mensajes_pendientes = array_sum(array_column($conversacionesAdmin, 'no_leidos')
 $ultimaConversacion = $conversacionesAdmin[0] ?? null;
 
 // Comunicado global más reciente (activo).
-$comunicadosRecientes = Comunicado::getAll(['estado' => 'activo']);
+$comunicadosRecientes = Comunicado::vigentesPara(null, 1);
 $ultimoComunicado = $comunicadosRecientes[0] ?? null;
 
 // Tendencia: últimas fechas reales con asistencia tomada (hasta 7). No

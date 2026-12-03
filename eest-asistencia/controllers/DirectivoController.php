@@ -6,6 +6,7 @@ require_once __DIR__ . '/../models/Asistencia.php';
 require_once __DIR__ . '/../models/Matricula.php';
 require_once __DIR__ . '/../models/Notificacion.php';
 require_once __DIR__ . '/../models/NotificacionFaltas.php';
+require_once __DIR__ . '/../controllers/ComunicadosController.php';
 require_once __DIR__ . '/../models/Mensaje.php';
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../models/LogActividad.php';
@@ -155,6 +156,7 @@ class DirectivoController {
             'pendientesAlumnos' => (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso WHERE estado = 'pendiente' AND tipo = 'alumno'")->fetchColumn(),
             'pendientesVinculacion' => (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso WHERE estado = 'pendiente' AND tipo = 'vinculacion_padre'")->fetchColumn(),
             'alertas' => self::alertasInasistencia($db),
+            'comunicados' => ComunicadosController::listar(),
             'umbralActa' => (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20),
             'conversaciones' => $conversaciones = self::conversacionesInstitucionales($directivoId),
             'msgsNoLeidos' => array_sum(array_column($conversaciones, 'noLeidos')),

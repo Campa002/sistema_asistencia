@@ -22,7 +22,7 @@
  * aunque alguien se olvide de subir el ?v= o CACHE_VERSION.
  */
 
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE_NAME = `eest-asistencia-static-${CACHE_VERSION}`;
 
 // Shell estático mínimo y seguro (nada de HTML dinámico ni datos privados).

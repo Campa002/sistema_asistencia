@@ -200,9 +200,8 @@ class PreceptorController {
             ];
         }
 
-        // Avisos de directivos/admin (comunicados reales dirigidos a "todos" o "preceptor")
-        $comunicados = Comunicado::getAll(['estado' => 'activo']);
-        $avisos = array_values(array_filter($comunicados, fn($c) => in_array($c['rol_destino'], ['todos', 'preceptor'], true)));
+        // Comunicados de la Dirección vigentes para preceptores (o para todos)
+        $avisos = Comunicado::vigentesPara('preceptor');
 
         // Datos del propio preceptor
         $stmtU = $db->prepare("SELECT * FROM usuarios WHERE id = ?");

@@ -154,6 +154,18 @@ if ($page === 'directivo/aprobar_solicitud_ajax' && is_post()) {
     exit;
 }
 
+if ($page === 'directivo/guardar_comunicado_ajax' && is_post()) {
+    require_once __DIR__ . '/../controllers/ComunicadosController.php';
+    ComunicadosController::guardarAjax();
+    exit;
+}
+
+if ($page === 'directivo/estado_comunicado_ajax' && is_post()) {
+    require_once __DIR__ . '/../controllers/ComunicadosController.php';
+    ComunicadosController::cambiarEstadoAjax();
+    exit;
+}
+
 if ($page === 'directivo/marcar_acta_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/DirectivoController.php';
     DirectivoController::marcarActaAjax();
