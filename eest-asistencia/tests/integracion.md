@@ -41,7 +41,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 
 ## 4. Toma de asistencia (preceptor.demo@eest1.edu.ar, curso 4° 1ª)
 - [ ] La toma muestra las materias y horarios reales de 4° 1ª para el día
-  de hoy (los mismos que Admin → Horarios).
+  de hoy (los mismos que ve el alumno en Horarios).
 - [ ] Marcar P, A, T (llega 10 min tarde), T (llega 20 min tarde → pasa a
   AP al guardar) y guardar.
 - [ ] En Retiros, registrar un retiro con motivo, menor de edad y adulto
@@ -89,6 +89,9 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Admin ↔ Directivo y Admin ↔ Preceptor: idem.
 - [ ] El Admin no ve las conversaciones Tutor–Preceptor.
 - [ ] El alumno no tiene chat. El preceptor no puede escribir a un directivo.
+- [ ] Directivo, Preceptor y Padre/Tutor tienen la misma bandeja: "Nuevo
+  mensaje" y el buscador arriba de la lista, las burbujas propias a la
+  derecha con la hora adentro, y en celular "Volver" para regresar a la lista.
 
 ## 9. Permisos
 - [ ] Con sesión de alumno, abrir `index.php?page=admin/usuarios` →
@@ -97,7 +100,9 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Llamar un endpoint `*_ajax` de otro rol → JSON 403.
 
 ## 10. Responsive y PWA
-- [ ] Paneles de Preceptor y Alumno en un celular (o DevTools a 390 px).
+- [ ] Los cinco paneles en un celular (o DevTools a 390 × 844): el menú se
+  abre con el botón de menú, se cierra al elegir una opción, no hay barra
+  inferior ni desplazamiento horizontal.
 - [ ] Instalar como app (Chrome → Instalar).
 
 ## 11. Despliegue en GEdeCon
@@ -119,3 +124,28 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] `C:\xampp\php\php.exe tests\run.php` → "Todo OK".
 - [ ] Repetir los puntos 1 a 8 de esta lista.
 - [ ] Gestión Técnica → generar un backup (usa `mysqldump.exe` de XAMPP).
+
+## 13. Diseño común y menú de cada rol
+- [ ] El encabezado dice "Administrador", "Directivo", "Preceptor", "Alumno"
+  o "Padre/Tutor" según quién entra.
+- [ ] Menú del Administrador: Panel, Gestión de Cursos, Materias, Usuarios,
+  Mensajes, Reportes, Gestión Técnica. Sin Horarios ni Asistencia:
+  `index.php?page=admin/horarios` vuelve al Panel.
+- [ ] Menú del Directivo: Panel, Solicitudes, Vinculaciones, Reemplazos,
+  Asistencia, Correcciones, Alertas, Notificaciones, Mensajes, Mi Perfil.
+- [ ] Menú del Preceptor: Panel, Asistencia, Historial, Alumnos,
+  Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil.
+- [ ] Menú del Alumno: Panel, Asistencia, Horarios, Notificaciones,
+  Padre/Tutor, Mi Perfil.
+- [ ] Menú del Padre/Tutor: Resumen, Registro, Mensajes, Justificaciones,
+  Mi Perfil (sin alumno vinculado: Resumen, Mensajes y Mi Perfil).
+- [ ] lucas.alumno@eest1.edu.ar → Horarios: "4° 1ª — Electrónica · Mañana",
+  cinco días con sus materias, horas y preceptor, el día de hoy resaltado.
+  Con `&curso_id=` de otro curso en la URL sigue viendo solo el suyo.
+- [ ] alumno.demo@alumnos.eest1.edu.ar → Horarios: "Todavía no tenés un
+  curso asignado. Cuando el Directivo apruebe tu inscripción vas a ver tu
+  horario acá."
+- [ ] En cada rol: cambiar de sección desde el menú, abrir y cerrar un modal
+  (con la ×, con Esc y con clic afuera) y mandar un mensaje.
+- [ ] Mi Perfil se ve igual en todos los roles: título, tarjeta con avatar,
+  nombre, insignias, botones y datos.

@@ -20,11 +20,41 @@ reportes.
 
 | Rol | Qué hace |
 |---|---|
-| **Administrador** | Usuarios (incluido restablecer contraseñas), cursos, materias, horarios, cierre mensual, reportes CSV/PDF, comunicados, configuración, backups, mensajes institucionales. |
+| **Administrador** | Usuarios (incluido restablecer contraseñas), cursos, materias, cierre mensual, reportes CSV/PDF, comunicados, configuración, backups, mensajes institucionales. |
 | **Directivo** | Aprueba alumnos (y los matricula) y vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional, corrige meses cerrados y resuelve justificaciones fuera de término (Correcciones, con auditoría), alertas de 10/20/28 faltas con registro de actas, mensajes con Administración. |
 | **Preceptor** | Toma asistencia por materia (con regla de 15 minutos), edita dentro del mes abierto, registra retiros anticipados, aprueba/rechaza justificaciones, mensajes con tutores y Administración. |
-| **Alumno** | Consulta su asistencia, faltas, notificaciones y vincula a su padre/madre/tutor. No chatea. |
+| **Alumno** | Consulta su asistencia, faltas, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |
 | **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados, envía justificaciones y conversa con el preceptor. Crea su contraseña en "Primer acceso" con un código que le entrega la Dirección. |
+
+## Menú de cada rol
+
+Los cinco paneles usan el diseño del Administrador: el mismo menú lateral, el
+mismo encabezado (con el nombre del rol: "Administrador", "Directivo",
+"Preceptor", "Alumno", "Padre/Tutor") y los mismos títulos, tarjetas, tablas,
+botones, insignias, modales y chat, definidos una sola vez en
+`public/assets/css/styles.css`. Cada panel solo agrega en su CSS lo que es
+propio de esa pantalla.
+
+| Rol | Menú lateral |
+|---|---|
+| **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Gestión Técnica. Mi Perfil y Comunicado Global, desde el encabezado. |
+| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Correcciones, Alertas, Notificaciones, Mensajes, Mi Perfil. |
+| **Preceptor** | Panel, Asistencia, Historial, Alumnos, Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil. |
+| **Alumno** | Panel, Asistencia, Horarios, Notificaciones, Padre/Tutor, Mi Perfil. |
+| **Padre/Tutor** | Resumen, Registro, Mensajes, Justificaciones, Mi Perfil. Registro y Justificaciones aparecen cuando tiene un alumno vinculado. |
+
+- **Horarios (Alumno):** muestra la semana de su propio curso con la grilla
+  que antes tenía el Administrador (un bloque por día, el día de hoy
+  resaltado). Solo ve su curso, aunque se cambie la URL. Si todavía no tiene
+  curso asignado, ve el aviso "Todavía no tenés un curso asignado".
+- **El Administrador ya no tiene Horarios:** `index.php?page=admin/horarios`
+  redirige al Panel. El horario se sigue cargando en `asignaciones_materias`
+  (ver [`docs/DEPLOY.md`](eest-asistencia/docs/DEPLOY.md)).
+- **Celular:** en todos los roles el menú lateral se abre con el botón de
+  menú del encabezado y se cierra al elegir una opción. No hay barra
+  inferior.
+- Si después de actualizar el sistema se ve el diseño viejo, ver
+  [`guia_instalacion.md`](eest-asistencia/guia_instalacion.md) (borrar los datos del sitio y recargar).
 
 ## Instalación en XAMPP
 
@@ -71,7 +101,7 @@ Si un usuario olvida su contraseña, el Administrador le asigna una provisoria d
 
 | Email | Nombre | Rol | Curso | Para probar |
 |---|---|---|---|---|
-| `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, horarios, reportes, cierre mensual, recálculo, backups). |
+| `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, materias, reportes, cierre mensual, recálculo, backups). |
 | `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Solicitudes de alumnos y vinculaciones, reemplazos, alertas con actas, correcciones de meses cerrados y justificaciones fuera de término, mensajes con Administración. |
 | `directivo.demo@eest1.edu.ar` | Gabriela Romero | Directivo | — | Otra directiva; tiene una conversación con Administración. |
 | `directivo2.demo@eest1.edu.ar` | Héctor Villalba | Directivo | — | Otro directivo (alertas y mensajes por usuario). |
@@ -80,9 +110,9 @@ Si un usuario olvida su contraseña, el Administrador le asigna una provisoria d
 | `preceptor@eest1.edu.ar` | María Sánchez | Preceptor | sin cursos | Panel sin cursos; permisos (no puede ver registros de otros cursos); también figura en reemplazos demo. |
 | `sofia.pereyra@`, `martin.gomez@`, `paula.rivas@`, `diego.fernandez@`, `valeria.suarez@eest1.edu.ar` | Sofía Pereyra, Martín Gómez, Paula Rivas, Diego Fernández, Valeria Suárez | Preceptor | sin cursos | Titulares y reemplazantes de los reemplazos demo (panel del Directivo). |
 | `mariela.basarte@eest1.edu.ar` (y los otros 15 preceptores de la escuela) | nombres reales | Preceptor real | sus cursos reales | Contraseña provisoria: el sistema obliga a cambiarla al entrar. |
-| `lucas.alumno@eest1.edu.ar` | Lucas Morales | Alumno | 4° 1ª (doble turno) | Panel del alumno con historial, faltas, "Sin toma", notificaciones y vincular tutor. |
+| `lucas.alumno@eest1.edu.ar` | Lucas Morales | Alumno | 4° 1ª (doble turno) | Panel del alumno con historial, faltas, "Sin toma", el horario de 4° 1ª, notificaciones y vincular tutor. |
 | `carlos.padre@eest1.edu.ar` | Carlos Morales | Padre/Tutor | hijo: Lucas (4° 1ª) | Asistencia del hijo, justificaciones, mensajes con el preceptor. |
-| `alumno.demo@alumnos.eest1.edu.ar` | Julián Castillo | Alumno | sin curso | Aparece en el diagnóstico de `updates.sql` (alumno activo sin curso). |
+| `alumno.demo@alumnos.eest1.edu.ar` | Julián Castillo | Alumno | sin curso | Aparece en el diagnóstico de `updates.sql` (alumno activo sin curso); en Horarios ve el aviso de que todavía no tiene curso. |
 | `alumno.pendiente.demo@alumnos.eest1.edu.ar` | Valentina Ortiz | Alumno pendiente | pidió 7° 2ª | No puede entrar hasta que el Directivo apruebe la solicitud. |
 | `tutor.demo@familias.eest1.edu.ar` | Sergio Medina | Padre/Tutor | sin hijos vinculados | Panel del tutor sin alumnos. |
 | `agustin.acuna1@alumnos.eest1.edu.ar` … (40 alumnos, ids 100–139) | Agustín Acuña, … | Alumno | 14 cursos distintos | Datos para reportes y paneles (por ejemplo `agustin.acuna1@` está en 4° 1ª). |
