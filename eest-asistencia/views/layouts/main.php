@@ -8,7 +8,7 @@ $isAuthPage = in_array($page, ['home', 'login', 'register_alumno', 'primer_acces
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Gestión de Asistencia - EEST N°1</title>
-    <link rel="stylesheet" href="<?= url('assets/css/styles.css?v=2') ?>">
+    <link rel="stylesheet" href="<?= url('assets/css/styles.css?v=3') ?>">
     <!-- Utilidades comunes (esc, csrfToken, postJSON): antes del JS de cada panel. -->
     <script src="<?= url('assets/js/app.js?v=2') ?>"></script>
 
@@ -27,7 +27,7 @@ $isAuthPage = in_array($page, ['home', 'login', 'register_alumno', 'primer_acces
       // y cache de assets estáticos (CSS/JS/íconos).
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('<?= url('service-worker.js') ?>').catch(function () {
+          navigator.serviceWorker.register('<?= url('service-worker.js') ?>', { updateViaCache: 'none' }).catch(function () {
             // Silencioso: si falla el registro (ej. navegador sin soporte
             // o entorno sin HTTPS/localhost), el sitio sigue funcionando
             // normalmente sin PWA.

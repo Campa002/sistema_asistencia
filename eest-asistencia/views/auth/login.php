@@ -1,5 +1,5 @@
 <?php
-$css_path = url('assets/css/styles.css?v=2');
+$css_path = url('assets/css/styles.css?v=3');
 ?>
 <!DOCTYPE html>
 <html lang="es">

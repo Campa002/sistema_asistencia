@@ -44,7 +44,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn notif-wrap"
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=2">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=3">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -496,8 +496,8 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/toast.js"></script>
+<script src="../public/assets/js/toast.js?v=2"></script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/padretutor.js?v=11"></script>
+<script src="../public/assets/js/padretutor.js?v=12"></script>
 
 </div>

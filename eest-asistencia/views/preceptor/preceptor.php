@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=5">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=6">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -712,6 +712,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/preceptor.js?v=12"></script>
+<script src="../public/assets/js/preceptor.js?v=13"></script>
 
 </div>

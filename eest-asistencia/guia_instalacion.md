@@ -132,4 +132,5 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
 - **"Table ... doesn't exist" (retiros_anticipados, actas_inasistencia):**
   la base es de una versión anterior: importar `sql/updates.sql`.
 - **CSS o JS viejos:** recargar con `Ctrl + F5`.
+- Si después de actualizar el sistema se ve igual que antes: F12 → Application → Clear site data, y recargar con Ctrl+F5.
 - **El backup de Gestión Técnica falla:** ver `docs/DEPLOY.md`, sección backups.

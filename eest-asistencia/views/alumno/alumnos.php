@@ -49,7 +49,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 $insigniaAsistencia = ['presente' => 'active', 'tarde' => 'pending', 'ausente' => 'danger', 'justificado' => 'info'];
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=7">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=8">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -596,6 +596,6 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/toast.js"></script>
+<script src="../public/assets/js/toast.js?v=2"></script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/alumnos.js?v=13"></script>
+<script src="../public/assets/js/alumnos.js?v=14"></script>

@@ -16,17 +16,20 @@
  *
  * Actualización de cache: el nombre de cache incluye una versión (CACHE_VERSION).
  * Al cambiar assets estáticos de forma relevante, subir CACHE_VERSION fuerza
- * que 'activate' borre el cache viejo y 'install' precargue el nuevo.
+ * que 'activate' borre el cache viejo y 'install' precargue el nuevo. Además,
+ * los CSS y JS se piden siempre primero a la red (la caché queda solo para
+ * cuando no hay conexión), así un estilo o script nuevo se ve enseguida
+ * aunque alguien se olvide de subir el ?v= o CACHE_VERSION.
  */
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_NAME = `eest-asistencia-static-${CACHE_VERSION}`;
 
 // Shell estático mínimo y seguro (nada de HTML dinámico ni datos privados).
 const PRECACHE_URLS = [
   'manifest.webmanifest',
   'offline.html',
-  'assets/css/styles.css',
+  'assets/css/styles.css?v=3',
   'assets/img/logo.webp',
   'assets/img/icons/icon-192.png',
   'assets/img/icons/icon-512.png',
@@ -85,8 +88,25 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (esEstaticoCacheable(url)) {
-    // Stale-while-revalidate: responde rápido desde cache si existe, y en
-    // paralelo pide la versión actual a la red para mantener el cache al día.
+    // CSS y JS: primero la red (nunca un estilo o script viejo si hay
+    // conexión); la copia en caché se usa solo sin conexión.
+    if (/\.(css|js)$/.test(url.pathname)) {
+      event.respondWith(
+        caches.open(CACHE_NAME).then((cache) =>
+          fetch(req)
+            .then((res) => {
+              if (res && res.ok) cache.put(req, res.clone());
+              return res;
+            })
+            .catch(() => cache.match(req).then((cached) => cached || cache.match(req, { ignoreSearch: true })))
+        )
+      );
+      return;
+    }
+
+    // Imágenes, íconos, manifest y librerías: stale-while-revalidate.
+    // Responde rápido desde cache si existe, y en paralelo pide la versión
+    // actual a la red para mantener el cache al día.
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match(req).then((cached) => {
