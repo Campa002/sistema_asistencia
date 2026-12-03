@@ -2011,6 +2011,19 @@ textarea.form-control { resize: vertical; }
 }
 .toast-container > * { pointer-events: auto; }
 
+/* ── Perfil de usuario (Preceptor, Alumno, Padre/Tutor) ── */
+.profile-top { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
+.profile-avatar { width: 88px; height: 88px; border-radius: 50%; background: #DEE2E6; display: flex; align-items: center; justify-content: center; color: var(--support-gray); position: relative; flex-shrink: 0; }
+.profile-edit-btn { display: none; }
+.profile-name { font-size: 26px; font-weight: 800; color: var(--primary-dark); margin-bottom: 4px; }
+.profile-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.profile-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+.profile-actions:last-child { margin-bottom: 0; }
+.profile-data-row { display: flex; flex-direction: column; gap: 3px; padding: 12px 0; border-bottom: 1px solid #F1F3F5; }
+.profile-data-row:last-child { border-bottom: none; }
+.profile-data-label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--support-gray); font-weight: 700; }
+.profile-data-val { font-size: 15px; font-weight: 600; color: var(--primary-dark); word-break: break-word; }
+
 /* ── Estado vacío ── */
 .estado-vacio {
     padding: 40px 24px;
@@ -2044,6 +2057,7 @@ textarea.form-control { resize: vertical; }
 .texto-rojo { color: var(--danger) !important; }
 .texto-verde { color: var(--success) !important; }
 .texto-naranja { color: #E67E22 !important; }
+.texto-azul { color: var(--accent) !important; }
 .texto-gris { color: var(--support-gray) !important; }
 .btn-primary-sm.btn-sm { padding: 7px 14px; font-size: 13px; }
 .btn-primary-sm:disabled { opacity: .6; cursor: not-allowed; }

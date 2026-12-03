@@ -30,52 +30,17 @@
     return document.getElementById(id);
   }
 
-  function actualizarEstadoMenu(abierto) {
-    const sidebar = byId('alumno-sidebar');
-    const overlay = byId('alumno-sidebar-overlay');
-    const toggle = byId('alumno-menu-toggle');
-
-    if (!sidebar || !overlay || !toggle) {
-      return;
-    }
-
-    sidebar.classList.toggle('abierta', abierto);
-    overlay.classList.toggle('abierto', abierto);
-
-    toggle.setAttribute(
-      'aria-expanded',
-      abierto ? 'true' : 'false'
-    );
-
-    toggle.setAttribute(
-      'aria-label',
-      abierto ? 'Cerrar menú' : 'Abrir menú'
-    );
-
-    document.body.classList.toggle(
-      'alumno-menu-abierto',
-      abierto
-    );
-  }
-
+  // El menú lateral es el común (views/layouts/sidebar.php).
   window.abrirSidebarAlumno = function () {
-    actualizarEstadoMenu(true);
+    if (!document.querySelector('.sidebar.open')) window.toggleSidebar();
   };
 
   window.cerrarSidebarAlumno = function () {
-    actualizarEstadoMenu(false);
+    window.cerrarMenuLateral();
   };
 
   window.toggleSidebarAlumno = function () {
-    const sidebar = byId('alumno-sidebar');
-
-    if (!sidebar) {
-      return;
-    }
-
-    actualizarEstadoMenu(
-      !sidebar.classList.contains('abierta')
-    );
+    window.toggleSidebar();
   };
 
   window.mostrarPantalla = function (id) {
@@ -113,21 +78,7 @@
 
     window.cerrarSidebarAlumno();
 
-    const contenido = document.querySelector(
-      '#alumno-portal-root .contenido'
-    );
-
-    if (contenido) {
-      contenido.scrollTo({
-        top: 0,
-        behavior: 'auto'
-      });
-    } else {
-      window.scrollTo({
-        top: 0,
-        behavior: 'auto'
-      });
-    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
 
@@ -135,17 +86,19 @@
   let notificacionesAlumno = SD.notificaciones || [];
 
   function actualizarContadorNotif(valor) {
-    const el = byId('nav-notif-count');
-    if (!el) return;
-    el.textContent = valor;
-    el.style.display = valor > 0 ? '' : 'none';
+    ['nav-notif-count', 'notif-badge-count'].forEach(function (id) {
+      const el = byId(id);
+      if (!el) return;
+      el.textContent = valor;
+      el.style.display = valor > 0 ? '' : 'none';
+    });
   }
 
   function renderNotificacionesAlumno() {
     const cont = byId('lista-notificaciones-alumno');
     if (!cont) return;
     if (notificacionesAlumno.length === 0) {
-      cont.innerHTML = '<div class="solicitud-tutor-vacia">No tenés notificaciones.</div>';
+      cont.innerHTML = '<div class="estado-vacio">No tenés notificaciones.</div>';
       return;
     }
     const colores = { alerta: 'rojo', aviso: 'verde', recordatorio: 'amarillo' };
@@ -156,7 +109,7 @@
         '<div class="notificacion-texto">' + esc(n.titulo) + '</div>' +
         '<div class="notif-alumno-contenido">' + esc(n.contenido) + '</div>' +
         '<div class="notificacion-tiempo">' + esc(n.fecha) + '</div>' +
-        (n.leida ? '' : '<button type="button" class="notif-alumno-btn" onclick="marcarNotificacionLeidaAlumno(' + n.id + ')">Marcar como leída</button>') +
+        (n.leida ? '' : '<button type="button" class="btn-outline btn-sm notif-alumno-btn" onclick="marcarNotificacionLeidaAlumno(' + n.id + ')">Marcar como leída</button>') +
         '</div></div>';
     }).join('');
   }
@@ -176,6 +129,7 @@
 
   // ─── Asignar Padre/Tutor ───
   const ETIQUETAS_ESTADO_TUTOR = { pendiente: 'Pendiente', aprobado: 'Aprobada', rechazado: 'Rechazada' };
+  const INSIGNIA_ESTADO_TUTOR = { pendiente: 'pending', aprobado: 'active', rechazado: 'danger' };
 
   function agregarSolicitudTutorEnLista(sol) {
     const lista = byId('lista-solicitudes-tutor');
@@ -187,7 +141,7 @@
     item.className = 'solicitud-tutor';
     item.innerHTML =
       '<div class="solicitud-tutor-cabecera"><strong>' + esc(sol.nombre) + '</strong>' +
-      '<span class="solicitud-tutor-estado solicitud-tutor-estado--' + esc(sol.estado) + '">' +
+      '<span class="status-badge ' + (INSIGNIA_ESTADO_TUTOR[sol.estado] || 'inactive') + '">' +
       esc(ETIQUETAS_ESTADO_TUTOR[sol.estado] || sol.estado) + '</span></div>' +
       '<div class="solicitud-tutor-detalle">' + esc(relacion) + ' · ' + esc(sol.email) + ' · recién enviada</div>';
     lista.insertBefore(item, lista.firstChild);
@@ -391,7 +345,7 @@
   }
 
   function manejarResize() {
-    if (window.innerWidth > 850) {
+    if (window.innerWidth > 768) {
       window.cerrarSidebarAlumno();
     }
   }
