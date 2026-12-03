@@ -1891,7 +1891,7 @@ button.header-user {
 }
 .tarjeta-comun-header h3,
 .tarjeta-comun-titulo { font-size: 19px; font-weight: 700; color: var(--primary-dark); margin: 0; }
-@media (max-width: 768px) { .tarjeta-comun { padding: 20px 16px; } }
+@media (max-width: 768px) { .tarjeta-comun { padding: 20px 16px; overflow-x: auto; } }
 
 /* ── Tablas: encabezados y celdas ── */
 .th-tabla {

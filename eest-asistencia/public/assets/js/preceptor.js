@@ -39,55 +39,18 @@ function showToast(message, type) {
   setTimeout(cerrar, 4500);
 }
 
-// ─── SIDEBAR RESPONSIVE ───
-function setPreceptorSidebarState(open) {
-  const sidebar = document.getElementById('preceptor-sidebar');
-  const overlay = document.getElementById('preceptor-sidebar-overlay');
-  const toggle = document.getElementById('preceptor-menu-toggle');
-
-  if (!sidebar || !overlay || !toggle) {
-    return;
-  }
-
-  sidebar.classList.toggle('open', open);
-  overlay.classList.toggle('open', open);
-
-  toggle.setAttribute(
-    'aria-expanded',
-    open ? 'true' : 'false'
-  );
-
-  toggle.setAttribute(
-    'aria-label',
-    open ? 'Cerrar menú' : 'Abrir menú'
-  );
-
-  document.body.classList.toggle(
-    'preceptor-menu-open',
-    open
-  );
-}
-
+// ─── MENÚ LATERAL (views/layouts/sidebar.php) ───
+// En celular se abre con el botón ☰ y se cierra al elegir una sección.
 function abrirSidebarPreceptor() {
-  setPreceptorSidebarState(true);
+  if (typeof toggleSidebar === 'function' && !document.querySelector('.sidebar.open')) toggleSidebar();
 }
 
 function cerrarSidebarPreceptor() {
-  setPreceptorSidebarState(false);
+  if (typeof cerrarMenuLateral === 'function') cerrarMenuLateral();
 }
 
 function toggleSidebarPreceptor() {
-  const sidebar = document.getElementById(
-    'preceptor-sidebar'
-  );
-
-  if (!sidebar) {
-    return;
-  }
-
-  setPreceptorSidebarState(
-    !sidebar.classList.contains('open')
-  );
+  if (typeof toggleSidebar === 'function') toggleSidebar();
 }
 
 document.addEventListener('keydown', function (event) {
@@ -306,12 +269,12 @@ function renderCourses(filter = '') {
       const modulos = course.modulosHoy || [];
 
       const badge = modulos.length === 0
-        ? '<span class="badge badge-gray">Sin clases hoy</span>'
+        ? '<span class="status-badge inactive">Sin clases hoy</span>'
         : course.status === 'completa'
-          ? '<span class="badge badge-green">● Completa</span>'
+          ? '<span class="status-badge active">● Completa</span>'
           : course.status === 'parcial'
-            ? '<span class="badge badge-yellow">● Parcial</span>'
-            : '<span class="badge badge-red">● Pendiente</span>';
+            ? '<span class="status-badge pending">● Parcial</span>'
+            : '<span class="status-badge danger">● Pendiente</span>';
 
       // Una fila por CADA materia/módulo agendado hoy, con su propio estado
       // y su propia acción — antes había un único estado/acción para todo
@@ -321,16 +284,16 @@ function renderCourses(filter = '') {
         ? '<div class="course-modulo-row" style="color:var(--gray-400);font-size:12px">No hay materias agendadas hoy para este curso.</div>'
         : modulos.map(function (m) {
             const badgeModulo = m.status === 'completa'
-              ? '<span class="badge badge-green">Completa</span>'
+              ? '<span class="status-badge active">Completa</span>'
               : m.status === 'no_habilitado'
-                ? '<span class="badge badge-gray">Aún no habilitada</span>'
-                : '<span class="badge badge-yellow">Pendiente</span>';
+                ? '<span class="status-badge inactive">Aún no habilitada</span>'
+                : '<span class="status-badge pending">Pendiente</span>';
 
             const accionModulo = m.status === 'completa'
-              ? `<span class="action-link" onclick="editarAsistenciaRegistro(${m.registroId})">Editar / Ver</span>`
+              ? `<span class="card-action-btn" onclick="editarAsistenciaRegistro(${m.registroId})">Editar / Ver</span>`
               : m.status === 'no_habilitado'
                 ? `<span style="color:var(--gray-400);font-size:12px">Se habilita a las ${esc(m.horario.split(' - ')[0])}</span>`
-                : `<span class="action-link" onclick="openTomarAsistencia(${course.id}, ${m.materiaId})">Tomar →</span>`;
+                : `<span class="card-action-btn" onclick="openTomarAsistencia(${course.id}, ${m.materiaId})">Tomar →</span>`;
 
             return `
               <div class="course-modulo-row">
@@ -785,14 +748,14 @@ function renderHistorial() {
             </div>
 
             <div class="hist-badges">
-              <span class="badge badge-green">
+              <span class="status-badge active">
                 Completa
               </span>
 
               ${
                 history.modified
                   ? `
-                    <span class="badge badge-blue">
+                    <span class="status-badge info">
                       Modificada
                     </span>
                   `
@@ -802,7 +765,7 @@ function renderHistorial() {
               ${
                 !history.editable
                   ? `
-                    <span class="badge badge-gray">
+                    <span class="status-badge inactive">
                       Solo lectura
                     </span>
                   `
@@ -835,7 +798,7 @@ function renderHistorial() {
 
           <div class="hist-card-footer">
             <span
-              class="action-link"
+              class="card-action-btn"
               onclick="verDetalleAsistencia(${history.registroId})"
             >
               Ver Detalle
@@ -845,7 +808,7 @@ function renderHistorial() {
               history.editable
                 ? `
                   <span
-                    class="action-link"
+                    class="card-action-btn"
                     onclick="editarAsistenciaRegistro(${history.registroId})"
                   >
                     Editar
@@ -862,7 +825,7 @@ function renderHistorial() {
 
 function filterChip(element) {
   document
-    .querySelectorAll('.filter-chip')
+    .querySelectorAll('.filter-chip pestana')
     .forEach(function (chip) {
       chip.classList.remove('active');
     });
@@ -1086,7 +1049,7 @@ function renderAlumnos() {
           <td>${esc(student.course)}</td>
 
           <td>
-            <span class="badge badge-blue">
+            <span class="status-badge info">
               Activo
             </span>
           </td>
@@ -1133,7 +1096,7 @@ function filterByDivision(
   element
 ) {
   document
-    .querySelectorAll('.chip-btn')
+    .querySelectorAll('.chip-btn pestana')
     .forEach(function (button) {
       button.classList.remove('active');
     });
@@ -1584,25 +1547,25 @@ function renderJustificaciones() {
   if (!cont) return;
 
   if (justificacionesData.length === 0) {
-    cont.innerHTML = '<div class="card" style="padding:24px;text-align:center;color:var(--gray-400)">No hay justificaciones para tus cursos todavía.</div>';
+    cont.innerHTML = '<div class="tarjeta-comun" style="padding:24px;text-align:center;color:var(--gray-400)">No hay justificaciones para tus cursos todavía.</div>';
     return;
   }
 
   var etiquetasTipo = { medica: 'Médica', personal: 'Personal', academica: 'Académica', otro: 'Otro' };
-  var etiquetasEstado = { pendiente: ['Pendiente', 'badge-yellow'], aprobada: ['Aprobada', 'badge-green'], rechazada: ['Rechazada', 'badge-red'] };
+  var etiquetasEstado = { pendiente: ['Pendiente', 'pending'], aprobada: ['Aprobada', 'active'], rechazada: ['Rechazada', 'danger'] };
 
   cont.innerHTML = justificacionesData.map(function (j) {
-    var estadoInfo = etiquetasEstado[j.estado] || ['—', 'badge-gray'];
+    var estadoInfo = etiquetasEstado[j.estado] || ['—', 'inactive'];
     var acciones = j.estado === 'pendiente'
-      ? '<button class="btn btn-dark btn-sm" onclick="aprobarJustificacion(' + j.id + ')" style="margin-right:8px">Aprobar</button>'
-        + '<button class="btn btn-ghost btn-sm" onclick="abrirModalRechazoJustificacion(' + j.id + ')">Rechazar</button>'
+      ? '<button class="btn btn-primary-sm btn-sm" onclick="aprobarJustificacion(' + j.id + ')" style="margin-right:8px">Aprobar</button>'
+        + '<button class="btn btn-outline btn-sm" onclick="abrirModalRechazoJustificacion(' + j.id + ')">Rechazar</button>'
       : (j.comentarioRevisor ? '<div style="font-size:12px;color:var(--gray-500)">' + esc(j.comentarioRevisor) + '</div>' : '');
 
-    return '<div class="card" id="just-card-' + j.id + '" style="margin-bottom:12px;padding:16px 18px">'
+    return '<div class="tarjeta-comun" id="just-card-' + j.id + '" style="margin-bottom:12px;padding:16px 18px">'
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px">'
       + '<div><div class="student-name">' + esc(j.alumno) + '</div>'
       + '<div style="font-size:12px;color:var(--gray-500)">' + esc(j.curso + ' — ' + j.materia + ' — ' + j.fecha) + '</div></div>'
-      + '<span class="badge ' + estadoInfo[1] + '" id="just-badge-' + j.id + '">' + estadoInfo[0] + '</span>'
+      + '<span class="status-badge ' + estadoInfo[1] + '" id="just-badge-' + j.id + '">' + estadoInfo[0] + '</span>'
       + '</div>'
       + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + esc(etiquetasTipo[j.tipo] || j.tipo) + ':</b> ' + esc(j.motivo) + '</div>'
       + '<div style="font-size:11px;color:var(--gray-400);margin-bottom:10px">Enviado por ' + esc(j.enviadoPor) + '</div>'
@@ -1638,7 +1601,7 @@ function aprobarJustificacion(id) {
       var j = justificacionesData.find(function (x) { return x.id === id; });
       if (j) j.estado = 'aprobada';
       var badge = document.getElementById('just-badge-' + id);
-      if (badge) { badge.textContent = 'Aprobada'; badge.className = 'badge badge-green'; }
+      if (badge) { badge.textContent = 'Aprobada'; badge.className = 'status-badge active'; }
       var acc = document.getElementById('just-acciones-' + id);
       if (acc) acc.innerHTML = '';
       showToast('Justificación aprobada. La falta queda marcada como justificada.', 'success');
@@ -1669,7 +1632,7 @@ function confirmarRechazoJustificacion() {
       var j = justificacionesData.find(function (x) { return x.id === id; });
       if (j) j.estado = 'rechazada';
       var badge = document.getElementById('just-badge-' + id);
-      if (badge) { badge.textContent = 'Rechazada'; badge.className = 'badge badge-red'; }
+      if (badge) { badge.textContent = 'Rechazada'; badge.className = 'status-badge danger'; }
       var acc = document.getElementById('just-acciones-' + id);
       if (acc) acc.innerHTML = '<div style="font-size:12px;color:var(--gray-500)">' + esc(comentario.trim()) + '</div>';
       showToast('Justificación rechazada.', 'success');
@@ -1686,12 +1649,12 @@ function renderRetiros() {
   if (!cont) return;
 
   if (retirosData.length === 0) {
-    cont.innerHTML = '<div class="card" style="padding:24px;text-align:center;color:var(--gray-400)">Todavía no se tomó ninguna asistencia hoy en tus cursos.</div>';
+    cont.innerHTML = '<div class="tarjeta-comun" style="padding:24px;text-align:center;color:var(--gray-400)">Todavía no se tomó ninguna asistencia hoy en tus cursos.</div>';
     return;
   }
 
   cont.innerHTML = retirosData.map(function (r) {
-    return '<div class="card" id="retiro-card-' + r.detalleId + '" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;padding:14px 18px">'
+    return '<div class="tarjeta-comun" id="retiro-card-' + r.detalleId + '" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;padding:14px 18px">'
       + '<div><div class="student-name">' + esc(r.alumno) + '</div>'
       + '<div style="font-size:12px;color:var(--gray-500)">' + esc(r.curso + ' — ' + r.materia + ' (' + r.horario + ')') + '</div>'
       + (r.retiroResumen ? '<div style="font-size:12px;color:var(--gray-600);margin-top:4px">' + esc(r.retiroResumen) + '</div>' : '')
@@ -1703,7 +1666,7 @@ function renderRetiros() {
 
 function accionRetiro(r) {
   if (r.estado === 'retirado_anticipado') {
-    return '<span class="badge badge-blue">Retirado' + (r.horaRetiro ? ' a las ' + esc(r.horaRetiro) : '') + '</span>';
+    return '<span class="status-badge info">Retirado' + (r.horaRetiro ? ' a las ' + esc(r.horaRetiro) : '') + '</span>';
   }
   if (!r.editable) {
     return '<span style="font-size:12px;color:var(--gray-400)">Mes cerrado</span>';
@@ -1711,7 +1674,7 @@ function accionRetiro(r) {
   if (r.estado === 'ausente' || r.estado === 'ausente_con_presente' || r.estado === 'justificado') {
     return '<span style="font-size:12px;color:var(--gray-400)">No estaba presente</span>';
   }
-  return '<button class="btn btn-ghost btn-sm" onclick="marcarRetiro(' + r.detalleId + ')">Registrar retiro</button>';
+  return '<button class="btn btn-outline btn-sm" onclick="marcarRetiro(' + r.detalleId + ')">Registrar retiro</button>';
 }
 
 // Modal con los datos obligatorios del retiro (reglas_del_sistema.md §13).
@@ -1819,17 +1782,17 @@ function renderNotificaciones() {
   const cont = document.getElementById('notificaciones-list');
   if (!cont) return;
   if (notificacionesData.length === 0) {
-    cont.innerHTML = '<div class="card" style="padding:24px;text-align:center;color:var(--gray-400)">No tenés notificaciones.</div>';
+    cont.innerHTML = '<div class="tarjeta-comun" style="padding:24px;text-align:center;color:var(--gray-400)">No tenés notificaciones.</div>';
     return;
   }
-  const claseTipo = { alerta: 'badge-red', recordatorio: 'badge-yellow', aviso: 'badge-blue', comunicado: 'badge-gray' };
+  const claseTipo = { alerta: 'danger', recordatorio: 'pending', aviso: 'info', comunicado: 'inactive' };
   cont.innerHTML = notificacionesData.map(function (n) {
-    return '<div class="card notif-card' + (n.leida ? ' notif-leida' : '') + '" id="notif-card-' + n.id + '">'
-      + '<div class="notif-card-cabecera"><span class="badge ' + (claseTipo[n.tipo] || 'badge-gray') + '">' + esc(n.tipo) + '</span>'
+    return '<div class="tarjeta-comun notif-card' + (n.leida ? ' notif-leida' : '') + '" id="notif-card-' + n.id + '">'
+      + '<div class="notif-card-cabecera"><span class="status-badge ' + (claseTipo[n.tipo] || 'inactive') + '">' + esc(n.tipo) + '</span>'
       + '<span class="notif-card-fecha">' + esc(n.fecha) + '</span></div>'
       + '<div class="notif-card-titulo">' + esc(n.titulo) + '</div>'
       + '<div class="notif-card-texto">' + esc(n.contenido) + '</div>'
-      + (n.leida ? '' : '<button class="btn btn-ghost btn-sm" onclick="marcarNotificacionLeida(' + n.id + ')">Marcar como leída</button>')
+      + (n.leida ? '' : '<button class="btn btn-outline btn-sm" onclick="marcarNotificacionLeida(' + n.id + ')">Marcar como leída</button>')
       + '</div>';
   }).join('');
 }
