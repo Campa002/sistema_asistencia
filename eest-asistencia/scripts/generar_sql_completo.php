@@ -9,9 +9,10 @@
  * En XAMPP (Windows):
  *   C:\xampp\php\php.exe scripts\generar_sql_completo.php
  *
- * Antes de exportar revisa que la base no tenga datos personales: se niega
- * (y no escribe nada) si encuentra emails fuera de los dominios de la
- * escuela o filas en log_actividad o backups_registro.
+ * Antes de exportar revisa la base y se niega (sin escribir nada) si
+ * encuentra emails fuera de los dominios de la escuela, filas en
+ * log_actividad o backups_registro, o acentos rotos ("Ã", texto guardado
+ * con la codificación equivocada) en datos o comentarios.
  *
  * Usa las mismas opciones de mysqldump con las que se generó el archivo y
  * le agrega el mismo encabezado. Ver docs/DEPLOY.md, "Regenerar
@@ -85,8 +86,8 @@ function salir(string $mensaje, int $codigo = 1): void {
 
 /**
  * Problemas que impiden exportar: emails fuera de los dominios de la
- * escuela (en cualquier columna de texto) y filas en log_actividad o
- * backups_registro.
+ * escuela (en cualquier columna de texto), filas en log_actividad o
+ * backups_registro y acentos rotos ("Ã") en datos o comentarios.
  */
 function buscarProblemas(PDO $db): array {
     $problemas = [];
@@ -105,6 +106,10 @@ function buscarProblemas(PDO $db): array {
     foreach ($columnas as $col) {
         $t = $col['t'];
         $c = $col['c'];
+        $rotos = (int) $db->query("SELECT COUNT(*) FROM `$t` WHERE `$c` LIKE BINARY '%Ã%'")->fetchColumn();
+        if ($rotos > 0) {
+            $problemas[] = "$t.$c tiene $rotos valor(es) con acentos rotos (\"Ã\"): se guardaron con la codificación equivocada. Ver sql/updates.sql (SET NAMES utf8mb4).";
+        }
         $stmt = $db->query("SELECT `$c` FROM `$t` WHERE `$c` LIKE '%@%'");
         foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $valor) {
             if (!preg_match_all($patron, (string) $valor, $m, PREG_SET_ORDER)) {
@@ -116,6 +121,11 @@ function buscarProblemas(PDO $db): array {
                 }
             }
         }
+    }
+    $comentarios = $db->query("SELECT table_name AS t, column_name AS c FROM information_schema.columns
+                               WHERE table_schema = DATABASE() AND column_comment LIKE BINARY '%Ã%'")->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($comentarios as $col) {
+        $problemas[] = "El comentario de la columna {$col['t']}.{$col['c']} tiene acentos rotos (\"Ã\").";
     }
     return array_values(array_unique($problemas));
 }

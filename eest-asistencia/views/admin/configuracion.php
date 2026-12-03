@@ -41,17 +41,60 @@ $estado_backup_colores = [
     'fallido' => ['bg' => '#DC3545', 'color' => 'white']
 ];
 
-// El envío de emails ahora se hace por API externa (ver models/EmailService.php),
-// no por SMTP propio. Estas 4 claves quedan obsoletas para la edición desde acá,
-// pero NO se borran de configuracion_sistema (se conservan como histórico).
-$claves_smtp_obsoletas = ['email_smtp_host', 'email_smtp_pass', 'email_smtp_port', 'email_smtp_user'];
-// Claves de uso interno que no se editan a mano.
-$claves_smtp_obsoletas[] = 'alertas_tarde_desde';
-$configuraciones_editables = array_filter($configuraciones, function ($c) use ($claves_smtp_obsoletas) {
-    return !in_array($c['clave'], $claves_smtp_obsoletas, true);
-});
+// Ajustes en lenguaje simple (ConfiguracionSistema::AJUSTES): los internos u
+// obsoletos no se muestran; los técnicos van en "Opciones avanzadas".
+$orden = array_keys(ConfiguracionSistema::AJUSTES);
+$visibles = array_values(array_filter($configuraciones, fn($c) => !ConfiguracionSistema::esInterno($c['clave'])));
+usort($visibles, fn($a, $b) => (array_search($a['clave'], $orden, true) === false ? 999 : array_search($a['clave'], $orden, true))
+                            <=> (array_search($b['clave'], $orden, true) === false ? 999 : array_search($b['clave'], $orden, true)));
+$ajustes_principales = array_filter($visibles, fn($c) => !ConfiguracionSistema::esAvanzado($c['clave']));
+$ajustes_avanzados = array_filter($visibles, fn($c) => ConfiguracionSistema::esAvanzado($c['clave']));
+$ultimo_backup_fallido = null;
+foreach ($backups as $b) {
+    if ($b['estado'] === 'fallido') { $ultimo_backup_fallido = $b; break; }
+}
+$nombres_estado_backup = ['completado' => 'Lista', 'en_proceso' => 'En curso', 'fallido' => 'Falló'];
+$nombres_tabla = ['usuarios' => 'Usuarios', 'registros_asistencia' => 'Asistencia', 'detalles_asistencia' => 'Asistencia',
+    'justificaciones' => 'Justificaciones', 'cursos' => 'Cursos', 'materias' => 'Materias', 'asignaciones_materias' => 'Horarios',
+    'notificaciones' => 'Comunicados', 'mensajes' => 'Mensajes', 'conversaciones' => 'Mensajes', 'configuracion_sistema' => 'Ajustes',
+    'backups_registro' => 'Copias de seguridad', 'cierres_mensuales' => 'Cierre mensual', 'resumen_asistencia_diaria' => 'Asistencia',
+    'alumno_cursos' => 'Inscripciones', 'vinculaciones' => 'Familias', 'solicitudes_acceso' => 'Solicitudes',
+    'reemplazos_preceptores' => 'Reemplazos', 'retiros_anticipados' => 'Retiros', 'actas_inasistencia' => 'Actas'];
+$nombre_accion = fn(string $a) => ucfirst(mb_strtolower(str_replace('_', ' ', $a)));
+
+/** Un campo de ajuste (etiqueta, control y ayuda). */
+function campoAjuste(array $conf): void {
+    $clave = $conf['clave'];
+    $ayuda = ConfiguracionSistema::AJUSTES[$clave]['ayuda'] ?? '';
+    ?>
+    <div class="ajuste">
+        <label class="ajuste__etiqueta" for="conf_<?= e($clave) ?>"><?= e(ConfiguracionSistema::etiqueta($clave, $conf['descripcion'])) ?></label>
+        <?php if ($conf['tipo'] === 'booleano'): ?>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input type="checkbox" id="conf_<?= e($clave) ?>" name="conf_<?= e($clave) ?>" value="1" <?= $conf['valor'] == '1' ? 'checked' : '' ?>>
+                <span style="color: #6C757D; font-size: 13px;">Activado</span>
+            </label>
+        <?php elseif ($conf['tipo'] === 'numero'): ?>
+            <input type="number" step="any" id="conf_<?= e($clave) ?>" name="conf_<?= e($clave) ?>" value="<?= e($conf['valor']) ?>" class="filter-input" style="width: 100%;">
+        <?php else: ?>
+            <input type="text" id="conf_<?= e($clave) ?>" name="conf_<?= e($clave) ?>" value="<?= e($conf['valor']) ?>" class="filter-input" style="width: 100%;">
+        <?php endif; ?>
+        <?php if ($ayuda !== ''): ?><div class="ajuste__ayuda"><?= e($ayuda) ?></div><?php endif; ?>
+    </div>
+    <?php
+}
 ?>
 
+<style>
+    .ajustes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 16px 0; }
+    .ajuste__etiqueta { display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 14px; }
+    .ajuste__ayuda { font-size: 12px; color: #6C757D; margin-top: 6px; line-height: 1.4; }
+    .opciones-avanzadas { margin-top: 8px; border: 1px solid #E9ECEF; border-radius: 10px; padding: 0 16px; }
+    .opciones-avanzadas > summary { cursor: pointer; padding: 14px 0; font-weight: 700; color: #071D3A; list-style: revert; }
+    .opciones-avanzadas[open] > summary { border-bottom: 1px solid #E9ECEF; }
+    .opciones-avanzadas__detalle { font-size: 12px; color: #6C757D; background: #F8F9FA; border-radius: 8px; padding: 10px 12px; margin: 0 0 16px; white-space: pre-wrap; word-break: break-word; }
+    @media (max-width: 900px) { .ajustes-grid { grid-template-columns: 1fr; } }
+</style>
 <div class="dashboard-wrapper">
     <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
 
@@ -95,7 +138,7 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
             <div class="page-header">
                 <div class="page-title">
                     <h1>Gestión Técnica</h1>
-                    <p>Parámetros del sistema, auditoría de actividad y backups</p>
+                    <p>Ajustes de la escuela, registro de actividad, cierre mensual y copias de seguridad</p>
                 </div>
             </div>
 
@@ -116,33 +159,27 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                 <!-- Parámetros del Sistema -->
                 <div class="dashboard-card" style="border: 2px solid #DEE2E6;">
                     <div class="dashboard-card-header">
-                        <h3>Parámetros del Sistema</h3>
+                        <h3>Ajustes de la escuela</h3>
                     </div>
                     <form method="POST" action="index.php">
                         <input type="hidden" name="action" value="admin_actualizar_configuracion">
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 0;">
-                            <?php foreach ($configuraciones_editables as $conf): ?>
-                                <div>
-                                    <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 14px;">
-                                        <?= e($conf['descripcion'] ?: $conf['clave']) ?>
-                                    </label>
-                                    <?php if ($conf['tipo'] === 'booleano'): ?>
-                                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                                            <input type="checkbox" name="conf_<?= e($conf['clave']) ?>" value="1" <?= $conf['valor'] == '1' ? 'checked' : '' ?>>
-                                            <span style="color: #6C757D; font-size: 13px;">Activado</span>
-                                        </label>
-                                    <?php elseif ($conf['tipo'] === 'numero'): ?>
-                                        <input type="number" step="any" name="conf_<?= e($conf['clave']) ?>" value="<?= e($conf['valor']) ?>" class="filter-input" style="width: 100%;">
-                                    <?php else: ?>
-                                        <input type="<?= str_contains($conf['clave'], 'pass') ? 'password' : 'text' ?>" name="conf_<?= e($conf['clave']) ?>" value="<?= e($conf['valor']) ?>" placeholder="<?= str_contains($conf['clave'], 'pass') && $conf['valor'] !== '' ? '••••••••' : '' ?>" class="filter-input" style="width: 100%;">
-                                    <?php endif; ?>
-                                    <div style="font-size: 11px; color: #ADB5BD; margin-top: 4px; text-transform: uppercase;"><?= e($conf['clave']) ?></div>
-                                </div>
-                            <?php endforeach; ?>
+                        <div class="ajustes-grid">
+                            <?php foreach ($ajustes_principales as $conf) campoAjuste($conf); ?>
                         </div>
+                        <details class="opciones-avanzadas" id="opciones-avanzadas">
+                            <summary>Opciones avanzadas</summary>
+                            <p style="font-size: 13px; color: #6C757D; margin: 12px 0 0;">Ajustes técnicos. En general no hace falta tocarlos: cambialos solo si el soporte técnico lo indica.</p>
+                            <div class="ajustes-grid">
+                                <?php foreach ($ajustes_avanzados as $conf) campoAjuste($conf); ?>
+                            </div>
+                            <?php if ($ultimo_backup_fallido): ?>
+                                <div style="font-weight: 600; color: #071D3A; font-size: 13px; margin-bottom: 6px;">Detalle técnico de la última copia de seguridad que falló (<?= e(date('d/m/Y H:i', strtotime($ultimo_backup_fallido['created_at']))) ?>)</div>
+                                <div class="opciones-avanzadas__detalle"><?= e($ultimo_backup_fallido['notas'] ?: 'Sin detalle.') ?></div>
+                            <?php endif; ?>
+                        </details>
                         <div style="padding-top: 16px; border-top: 1px solid #E9ECEF; display: flex; justify-content: flex-end;">
-                            <button type="submit" class="btn btn-primary">Guardar Parámetros</button>
+                            <button type="submit" class="btn btn-primary">Guardar ajustes</button>
                         </div>
                     </form>
                 </div>
@@ -161,7 +198,7 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                                 <span style="color: #28A745; font-weight: 800; text-transform: capitalize;"><?= e(ConfiguracionSistema::getValor('estado_sistema', '-')) ?></span>
                             </div>
                             <div style="display: flex; justify-content: space-between;">
-                                <span style="color: rgba(255,255,255,0.7); font-weight: 600;">Ciclo lectivo:</span>
+                                <span style="color: rgba(255,255,255,0.7); font-weight: 600;">Año lectivo:</span>
                                 <span style="color: white; font-weight: 800;"><?= e(ConfiguracionSistema::getValor('ciclo_lectivo_actual', '-')) ?></span>
                             </div>
                             <div style="display: flex; justify-content: space-between;">
@@ -181,11 +218,11 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                                 <span style="color: #071D3A; font-weight: 800;"><?= e($actividad_hoy) ?></span>
                             </div>
                             <div style="display: flex; justify-content: space-between;">
-                                <span style="color: #6C757D; font-weight: 600;">Total en el log:</span>
+                                <span style="color: #6C757D; font-weight: 600;">Total en el registro:</span>
                                 <span style="color: #071D3A; font-weight: 800;"><?= e($log_data['total']) ?></span>
                             </div>
                             <div style="display: flex; justify-content: space-between;">
-                                <span style="color: #6C757D; font-weight: 600;">Backups registrados:</span>
+                                <span style="color: #6C757D; font-weight: 600;">Copias de seguridad:</span>
                                 <span style="color: #071D3A; font-weight: 800;"><?= e(count($backups)) ?></span>
                             </div>
                         </div>
@@ -202,7 +239,7 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
             <!-- Auditoría / Actividad Reciente -->
             <div class="dashboard-card" id="auditoria" style="margin-top: 24px; border: 2px solid #DEE2E6; padding: 0; scroll-margin-top: 24px;">
                 <div class="table-header" style="padding: 20px 24px;">
-                    <h3 style="margin: 0 0 16px 0; color: #071D3A;">Auditoría — Actividad Reciente</h3>
+                    <h3 style="margin: 0 0 16px 0; color: #071D3A;">Registro de actividad</h3>
                     <form method="GET" action="index.php" class="table-toolbar" style="flex-wrap: wrap; gap: 16px;">
                         <input type="hidden" name="page" value="admin/configuracion">
                         <div style="display: flex; align-items: center; gap: 12px;">
@@ -210,7 +247,7 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                             <select name="log_accion" class="filter-input" style="min-width: 160px;">
                                 <option value="">Todas</option>
                                 <?php foreach ($acciones_disponibles as $accion): ?>
-                                    <option value="<?= e($accion) ?>" <?= $log_filters['accion'] === $accion ? 'selected' : '' ?>><?= e(ucfirst($accion)) ?></option>
+                                    <option value="<?= e($accion) ?>" <?= $log_filters['accion'] === $accion ? 'selected' : '' ?>><?= e($nombre_accion($accion)) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -224,7 +261,7 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                         </div>
                         <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px;">
                             <label style="color: #6C757D; font-weight: 700; font-size: 13px; text-transform: uppercase;">Buscar</label>
-                            <input type="text" name="log_busqueda" class="filter-input" style="width: 100%;" placeholder="Descripción o tabla" value="<?= e($log_filters['busqueda']) ?>">
+                            <input type="text" name="log_busqueda" class="filter-input" style="width: 100%;" placeholder="Qué se hizo o sobre qué" value="<?= e($log_filters['busqueda']) ?>">
                         </div>
                         <div style="display: flex; align-items: center; gap: 12px;">
                             <a href="index.php?page=admin/configuracion" class="btn-outline">Limpiar</a>
@@ -249,7 +286,7 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                                 <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Usuario</th>
                                 <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Acción</th>
                                 <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Descripción</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Tabla</th>
+                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Sección</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -259,9 +296,9 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                                 <tr>
                                     <td style="padding: 12px 24px; font-size: 13px; color: #071D3A; white-space: nowrap;"><?= e(date('d/m/Y H:i', strtotime($l['created_at']))) ?></td>
                                     <td style="padding: 12px 24px; font-size: 13px; color: #071D3A;"><?= $l['usuario_nombre'] ? e($l['usuario_apellido'] . ', ' . $l['usuario_nombre']) : '<span style="color:#ADB5BD;">Sistema</span>' ?></td>
-                                    <td style="padding: 12px 24px;"><span style="background:#E8F4FC;color:#006397; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; text-transform: uppercase;"><?= e($l['accion']) ?></span></td>
+                                    <td style="padding: 12px 24px;"><span style="background:#E8F4FC;color:#006397; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; text-transform: uppercase;"><?= e($nombre_accion($l['accion'])) ?></span></td>
                                     <td style="padding: 12px 24px; font-size: 13px; color: #071D3A;"><?= e($l['descripcion'] ?? '-') ?></td>
-                                    <td style="padding: 12px 24px; font-size: 13px; color: #6C757D;"><?= e($l['tabla_afectada'] ?? '-') ?></td>
+                                    <td style="padding: 12px 24px; font-size: 13px; color: #6C757D;"><?= e($nombres_tabla[$l['tabla_afectada'] ?? ''] ?? ($l['tabla_afectada'] ? ucfirst(str_replace('_', ' ', $l['tabla_afectada'])) : '-')) ?></td>
                                 </tr>
                             <?php endforeach; endif; ?>
                         </tbody>
@@ -289,7 +326,7 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                     <h3 style="margin: 0 0 6px 0; color: #071D3A;">Cierre mensual de asistencias</h3>
                     <div style="font-size: 13px; color: #6C757D; margin-bottom: 16px;">
                         Mientras un mes está abierto, los preceptores pueden corregir sus asistencias (solo del mes actual y del anterior).
-                        Al cerrarlo, los registros abiertos pasan a <strong>cerrada</strong> y solo Administración puede corregirlos (quedan como <strong>modificada</strong> y auditados).
+                        Al cerrarlo, los preceptores ya no pueden cambiarlas: las corrige la Dirección desde su panel (Correcciones) y queda registrado.
                     </div>
                     <form method="POST" action="index.php" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;"
                           onsubmit="return confirm('¿Cerrar ' + this.periodo.options[this.periodo.selectedIndex].text + '? Los preceptores ya no podrán editar ese mes.');">
@@ -347,9 +384,9 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
             <div class="dashboard-card" id="recalculo" style="margin-top: 24px; border: 2px solid #DEE2E6; padding: 20px 24px; scroll-margin-top: 24px;">
                 <h3 style="margin: 0 0 6px 0; color: #071D3A;">Recalcular resúmenes de asistencia</h3>
                 <div style="font-size: 13px; color: #6C757D; margin-bottom: 16px;">
-                    Vuelve a calcular las faltas por día (turno principal, contraturno y bloques sin toma) con el horario actual.
-                    Hacelo después de aplicar <code>sql/updates.sql</code> (todo el ciclo lectivo) o si se corrigió el horario de un curso.
-                    No envía alertas. Para el ciclo completo en un servidor lento, usá <code>php scripts/recalcular_resumenes.php</code>.
+                    Vuelve a calcular las faltas de cada día con el horario actual de los cursos.
+                    Usalo si se corrigió el horario de un curso o si el soporte técnico lo indica después de una actualización.
+                    No manda avisos a las familias. Puede tardar unos minutos.
                 </div>
                 <form method="POST" action="index.php" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;"
                       onsubmit="return confirm('¿Recalcular los resúmenes del ' + this.desde.value + ' al ' + this.hasta.value + '? Puede tardar unos minutos.');">
@@ -373,12 +410,15 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
             <!-- Backups -->
             <div class="dashboard-card" style="margin-top: 24px; border: 2px solid #DEE2E6; padding: 0;">
                 <div class="table-header" style="padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                    <h3 style="margin: 0; color: #071D3A;">Backups del Sistema</h3>
-                    <form method="POST" action="index.php" onsubmit="return confirm('¿Ejecutar un backup completo de la base de datos ahora?');">
+                    <div>
+                        <h3 style="margin: 0; color: #071D3A;">Copias de seguridad</h3>
+                        <div style="font-size: 13px; color: #6C757D; margin-top: 4px;">Guarda una copia completa de todos los datos. Descargala y guardala fuera del servidor.</div>
+                    </div>
+                    <form method="POST" action="index.php" onsubmit="return confirm('¿Hacer una copia de seguridad completa ahora?');">
                         <input type="hidden" name="action" value="admin_ejecutar_backup">
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                         <button type="submit" class="btn-outline">
-                            Ejecutar Backup Ahora
+                            Hacer una copia ahora
                         </button>
                     </form>
                 </div>
@@ -397,14 +437,14 @@ $configuraciones_editables = array_filter($configuraciones, function ($c) use ($
                         </thead>
                         <tbody>
                             <?php if (empty($backups)): ?>
-                                <tr><td colspan="7" style="padding: 40px 24px; text-align: center; color: #6C757D;">No hay backups registrados.</td></tr>
+                                <tr><td colspan="7" style="padding: 40px 24px; text-align: center; color: #6C757D;">Todavía no se hizo ninguna copia de seguridad.</td></tr>
                             <?php else: foreach ($backups as $b): ?>
                                 <?php $ecol = $estado_backup_colores[$b['estado']] ?? $estado_backup_colores['completado']; ?>
                                 <tr>
                                     <td style="padding: 12px 24px; font-size: 13px; color: #071D3A; font-weight: 600;"><?= e($b['archivo']) ?></td>
                                     <td style="padding: 12px 24px; font-size: 13px; color: #071D3A; text-transform: capitalize;"><?= e($b['tipo']) ?></td>
                                     <td style="padding: 12px 24px; font-size: 13px; color: #071D3A;"><?= e(formatBytes($b['tamano'] !== null ? (int) $b['tamano'] : null)) ?></td>
-                                    <td style="padding: 12px 24px;"><span style="background: <?= $ecol['bg'] ?>; color: <?= $ecol['color'] ?>; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; text-transform: uppercase;"><?= e(str_replace('_', ' ', $b['estado'])) ?></span></td>
+                                    <td style="padding: 12px 24px;"><span style="background: <?= $ecol['bg'] ?>; color: <?= $ecol['color'] ?>; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; text-transform: uppercase;"><?= e($nombres_estado_backup[$b['estado']] ?? $b['estado']) ?></span></td>
                                     <td style="padding: 12px 24px; font-size: 13px; color: #071D3A;"><?= $b['creador_nombre'] ? e($b['creador_apellido'] . ', ' . $b['creador_nombre']) : '-' ?></td>
                                     <td style="padding: 12px 24px; font-size: 13px; color: #6C757D; white-space: nowrap;"><?= e(date('d/m/Y H:i', strtotime($b['created_at']))) ?></td>
                                     <td style="padding: 12px 24px; font-size: 13px; white-space: nowrap;">

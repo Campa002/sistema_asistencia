@@ -19,6 +19,10 @@
 -- mano y no modifican nada.
 -- =====================================================================
 
+-- Texto en UTF-8 aunque se corra por consola (sin esto, el cliente mysql
+-- usa latin1 y los acentos quedan como "Ã³").
+SET NAMES utf8mb4;
+
 -- ---------------------------------------------------------------------
 -- 1.1 Primer acceso seguro
 -- ---------------------------------------------------------------------
@@ -252,4 +256,21 @@ SET @sql := (SELECT IF(COUNT(*) = 0,
     'ALTER TABLE resumen_asistencia_diaria ADD COLUMN sin_toma TINYINT(1) NOT NULL DEFAULT 0 COMMENT ''1 = bloque con clases pero sin toma de asistencia'' AFTER tiene_justificacion',
     'SELECT 1') FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'resumen_asistencia_diaria' AND COLUMN_NAME = 'sin_toma');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- ---------------------------------------------------------------------
+-- Etapa 4 — Reparar acentos guardados con la codificación equivocada
+-- ---------------------------------------------------------------------
+-- Si este archivo se corrió por consola antes de tener SET NAMES, algunas
+-- descripciones y el comentario de usuarios.intentos_codigo quedaron con
+-- "Ã¡", "Ã³", etc. Solo toca filas dañadas: correrlo de nuevo no cambia nada.
+UPDATE configuracion_sistema
+   SET descripcion = CONVERT(CAST(CONVERT(descripcion USING latin1) AS BINARY) USING utf8mb4)
+ WHERE descripcion LIKE BINARY '%Ã%';
+
+SET @sql := (SELECT IF(COUNT(*) = 1,
+    'ALTER TABLE usuarios MODIFY intentos_codigo TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT ''Intentos fallidos del código de primer acceso''',
+    'SELECT 1') FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'intentos_codigo'
+    AND COLUMN_COMMENT LIKE BINARY '%Ã%');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

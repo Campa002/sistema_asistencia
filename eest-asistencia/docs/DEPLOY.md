@@ -179,7 +179,8 @@ La PWA (instalación y service worker) necesita HTTPS en el servidor real
 
 La aplicación ejecuta `mysqldump` con `proc_open`. Lo busca en este orden:
 
-1. El parámetro `mysqldump_path` de Gestión Técnica (ruta completa).
+1. Gestión Técnica → Opciones avanzadas → "Programa de copias de seguridad"
+   (clave `mysqldump_path`, ruta completa).
 2. Rutas típicas: XAMPP Windows (`C:\xampp\mysql\bin\mysqldump.exe`),
    Linux (`/usr/bin/mysqldump`, `/usr/bin/mariadb-dump`,
    `/usr/local/bin/...`, `/opt/lampp/bin/mysqldump`).
@@ -242,6 +243,12 @@ le pone el mismo encabezado y quita lo que no funciona en XAMPP o MySQL 8
 `mysqldump` igual que el backup de Gestión Técnica.
 
 **Se niega a exportar** (y no escribe nada) si encuentra emails fuera de
-`@eest1.edu.ar`, `@alumnos.eest1.edu.ar` y `@familias.eest1.edu.ar`, o filas
-en `log_actividad` o `backups_registro`: explica qué encontró para
+`@eest1.edu.ar`, `@alumnos.eest1.edu.ar` y `@familias.eest1.edu.ar`, filas
+en `log_actividad` o `backups_registro`, o acentos rotos (`Ã`, texto guardado
+con la codificación equivocada) en datos o comentarios: explica qué encontró para
 corregirlo antes. Nunca regenerar el archivo desde la base de producción.
+
+Para que no aparezcan acentos rotos, importar siempre en UTF-8: desde
+phpMyAdmin o con `mysql --default-character-set=utf8mb4`. `updates.sql` y
+`limpiar_demo.sql` empiezan con `SET NAMES utf8mb4`, y `updates.sql` repara
+las descripciones dañadas por una ejecución anterior sin esa línea.

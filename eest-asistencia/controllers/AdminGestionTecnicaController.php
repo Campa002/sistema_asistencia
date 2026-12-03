@@ -61,8 +61,8 @@ class AdminGestionTecnicaController {
         foreach ($configuraciones as $conf) {
             $clave = $conf['clave'];
             $tipo = $conf['tipo'];
-            if ($clave === 'alertas_tarde_desde') {
-                continue; // uso interno (avisos de llegada tarde), no se edita a mano
+            if (ConfiguracionSistema::esInterno($clave)) {
+                continue; // uso interno u obsoleto: no se edita a mano
             }
 
             if ($tipo === 'booleano') {
@@ -75,7 +75,7 @@ class AdminGestionTecnicaController {
                 $valor = trim((string) input("conf_$clave", ''));
 
                 if ($tipo === 'numero' && $valor !== '' && !is_numeric($valor)) {
-                    $errors[] = "El valor de \"$clave\" debe ser numérico";
+                    $errors[] = '"' . ConfiguracionSistema::etiqueta($clave, $conf['descripcion'] ?? null) . '" tiene que ser un número.';
                     continue;
                 }
             }
@@ -230,7 +230,7 @@ class AdminGestionTecnicaController {
             'resumen_asistencia_diaria', null, null, ['desde' => $desde, 'hasta' => $hasta] + $res);
 
         if ($res['errores'] > 0) {
-            flash('errors', ["Se recalcularon {$res['pares']} días de curso con {$res['errores']} errores (ver el log del servidor)."]);
+            flash('errors', ["Se recalcularon {$res['pares']} días de curso con {$res['errores']} errores Avisá al soporte técnico."]);
         } else {
             flash('success', "Resúmenes recalculados: {$res['pares']} días de curso del $desde al $hasta ({$segundos} s).");
         }
@@ -255,24 +255,24 @@ class AdminGestionTecnicaController {
             LogActividad::registrar(
                 $_SESSION['usuario_id'],
                 'EJECUTAR_BACKUP',
-                "Ejecutó un backup manual de la base de datos: {$resultado['archivo']} (" . self::formatearTamano($resultado['tamano']) . ")",
+                "Hizo una copia de seguridad: {$resultado['archivo']} (" . self::formatearTamano($resultado['tamano']) . ")",
                 'backups_registro',
                 $resultado['registro_id'],
                 null,
                 ['archivo' => $resultado['archivo'], 'tamano' => $resultado['tamano'], 'estado' => 'completado']
             );
-            flash('success', "Backup generado exitosamente: {$resultado['archivo']} (" . self::formatearTamano($resultado['tamano']) . ")");
+            flash('success', "Copia de seguridad lista: {$resultado['archivo']} (" . self::formatearTamano($resultado['tamano']) . "). Podés descargarla desde la lista.");
         } else {
             LogActividad::registrar(
                 $_SESSION['usuario_id'],
                 'EJECUTAR_BACKUP',
-                "Intentó ejecutar un backup manual y falló: {$resultado['error']}",
+                "Intentó hacer una copia de seguridad y no se pudo (detalle en Opciones avanzadas)",
                 'backups_registro',
                 $resultado['registro_id'] ?? null,
                 null,
-                ['estado' => 'fallido', 'error' => $resultado['error']]
+                ['estado' => 'fallido']
             );
-            flash('errors', ['No se pudo generar el backup: ' . $resultado['error']]);
+            flash('errors', [$resultado['mensaje'] ?? self::MSJ_BACKUP['fallo']]);
         }
 
         redirect('index.php?page=admin/configuracion');
@@ -326,6 +326,18 @@ class AdminGestionTecnicaController {
         readfile($rutaArchivo);
     }
 
+    /**
+     * Mensajes para el Admin cuando falla la copia de seguridad: sin rutas
+     * ni nombres de programas. El detalle técnico queda en backups_registro
+     * (notas) y se ve en Gestión Técnica → Opciones avanzadas.
+     */
+    private const MSJ_BACKUP = [
+        'carpeta' => 'No se pudo guardar la copia de seguridad en el servidor. Avisá al soporte técnico.',
+        'programa' => 'No se pudo hacer la copia de seguridad: el servidor no tiene disponible el programa de copias. Avisá al soporte técnico (el detalle está en Opciones avanzadas).',
+        'servidor' => 'No se pudo hacer la copia de seguridad: el servidor no permite hacerla desde el sistema. Avisá al soporte técnico (el detalle está en Opciones avanzadas).',
+        'fallo' => 'No se pudo hacer la copia de seguridad. Avisá al soporte técnico (el detalle está en Opciones avanzadas).',
+    ];
+
     private static function generarBackupReal(): array {
         $usuarioId = $_SESSION['usuario_id'] ?? null;
         $backupsDir = __DIR__ . '/../backups';
@@ -333,14 +345,14 @@ class AdminGestionTecnicaController {
         if (!is_dir($backupsDir)) {
             if (!@mkdir($backupsDir, 0755, true) && !is_dir($backupsDir)) {
                 $idFallido = BackupRegistro::create('(sin generar)', null, 'manual', $usuarioId, 'fallido', 'No se pudo crear la carpeta backups/');
-                return ['exito' => false, 'error' => 'No se pudo crear la carpeta backups/ en el servidor.', 'registro_id' => $idFallido];
+                return ['exito' => false, 'error' => 'No se pudo crear la carpeta backups/ en el servidor.', 'mensaje' => self::MSJ_BACKUP['carpeta'], 'registro_id' => $idFallido];
             }
         }
 
         $mysqldumpPath = self::localizarMysqldump();
         if ($mysqldumpPath === null) {
             $idFallido = BackupRegistro::create('(sin generar)', null, 'manual', $usuarioId, 'fallido', 'mysqldump no encontrado en el servidor');
-            return ['exito' => false, 'error' => 'No se encontró mysqldump en este servidor. Instalá el cliente de MySQL/MariaDB (en Linux: paquete mariadb-client o mysql-client) o cargá su ruta completa en el parámetro "mysqldump_path" de Gestión Técnica.', 'registro_id' => $idFallido];
+            return ['exito' => false, 'error' => 'No se encontró mysqldump en este servidor. Instalar el cliente de MySQL/MariaDB (en Linux: paquete mariadb-client o mysql-client) o cargar su ruta completa en "Programa de copias de seguridad" (Opciones avanzadas).', 'mensaje' => self::MSJ_BACKUP['programa'], 'registro_id' => $idFallido];
         }
 
         $nombreArchivo = 'backup_' . date('Y-m-d_His') . '.sql';
@@ -370,13 +382,13 @@ class AdminGestionTecnicaController {
 
         if (!function_exists('proc_open')) {
             $idFallido = BackupRegistro::create($nombreArchivo, null, 'manual', $usuarioId, 'fallido', 'proc_open deshabilitado en PHP');
-            return ['exito' => false, 'error' => 'El servidor tiene deshabilitada la función proc_open de PHP (disable_functions): no se puede ejecutar mysqldump desde la aplicación. Hacé el backup desde la consola del servidor.', 'registro_id' => $idFallido];
+            return ['exito' => false, 'error' => 'El servidor tiene deshabilitada la función proc_open de PHP (disable_functions): no se puede ejecutar mysqldump desde la aplicación. Hacer el backup desde la consola del servidor.', 'mensaje' => self::MSJ_BACKUP['servidor'], 'registro_id' => $idFallido];
         }
 
         $process = @proc_open($comando, $descriptorspec, $pipes, $backupsDir, $env ?: null);
         if (!is_resource($process)) {
             $idFallido = BackupRegistro::create($nombreArchivo, null, 'manual', $usuarioId, 'fallido', 'No se pudo iniciar el proceso mysqldump');
-            return ['exito' => false, 'error' => 'No se pudo iniciar el proceso mysqldump.', 'registro_id' => $idFallido];
+            return ['exito' => false, 'error' => 'No se pudo iniciar el proceso mysqldump.', 'mensaje' => self::MSJ_BACKUP['fallo'], 'registro_id' => $idFallido];
         }
 
         fclose($pipes[0]);
@@ -393,7 +405,7 @@ class AdminGestionTecnicaController {
             }
             $errorMsg = trim($stderrOutput) !== '' ? trim($stderrOutput) : "mysqldump finalizó con código de salida $exitCode";
             $idFallido = BackupRegistro::create($nombreArchivo, null, 'manual', $usuarioId, 'fallido', mb_substr($errorMsg, 0, 500));
-            return ['exito' => false, 'error' => $errorMsg, 'registro_id' => $idFallido];
+            return ['exito' => false, 'error' => $errorMsg, 'mensaje' => self::MSJ_BACKUP['fallo'], 'registro_id' => $idFallido];
         }
 
         $idExito = BackupRegistro::create($nombreArchivo, $tamano, 'manual', $usuarioId, 'completado', null);
