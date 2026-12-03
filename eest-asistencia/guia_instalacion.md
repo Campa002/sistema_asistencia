@@ -119,6 +119,9 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
 
 ## Problemas comunes
 
+- **Hay que corregir una asistencia de un mes cerrado:** el Directivo corrige
+  meses cerrados y resuelve justificaciones fuera de término (panel del
+  Directivo → Correcciones). El Administrador solo hace el cierre mensual.
 - **Un usuario olvidó su contraseña:** el Administrador le asigna una
   provisoria desde Usuarios (Editar → "Restablecer contraseña"); se muestra
   una sola vez y el usuario la cambia en el primer ingreso.

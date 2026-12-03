@@ -17,6 +17,15 @@ if (!is_post() && ($page === 'logout' || (string) ($_GET['action'] ?? '') === 'l
     redirect_by_role();
 }
 
+// Admin → Asistencia se pasó al Directivo (Correcciones): la ruta vieja
+// lleva al panel del usuario.
+if ($page === 'admin/asistencias') {
+    if (is_logged_in() && ($_SESSION['rol'] ?? '') === 'admin') {
+        redirect('index.php?page=admin/dashboard');
+    }
+    redirect_by_role();
+}
+
 // Rutas públicas: NO requieren sesión
 $public_routes = ['home', 'login', 'register_alumno', 'primer_acceso', 'unauthorized', 'cambiar_password_inicial'];
 
@@ -289,7 +298,6 @@ if ($page === 'alumno/solicitar_vinculacion_ajax' && is_post()) {
 
 if (is_post()) {
     require_once __DIR__ . '/../controllers/AuthController.php';
-    require_once __DIR__ . '/../controllers/AdminAsistenciasController.php';
     require_once __DIR__ . '/../controllers/AdminUsuariosController.php';
     require_once __DIR__ . '/../controllers/AdminCursosController.php';
     require_once __DIR__ . '/../controllers/AdminMensajesController.php';
@@ -344,8 +352,11 @@ if (is_post()) {
         case 'anular_asistencia':
         case 'aprobar_justificacion':
         case 'rechazar_justificacion':
-            AdminAsistenciasController::handlePost();
-            break;
+            // Las correcciones de asistencia ya no son del Administrador: las
+            // hace el Directivo (Correcciones), con sus propios endpoints.
+            http_response_code(403);
+            echo 'Esta acción ya no está disponible: las correcciones de asistencia las hace la Dirección.';
+            exit;
         case 'enviar_mensaje':
         case 'nueva_conversacion':
             AdminMensajesController::handlePost();
@@ -431,7 +442,6 @@ $protected_routes = [
     'admin/cursos'          => ['admin'],
     'admin/materias'        => ['admin'],
     'admin/horarios'        => ['admin'],
-    'admin/asistencias'     => ['admin'],
     'admin/mensajes'        => ['admin'],
     'admin/reportes'        => ['admin'],
     'admin/comunicados'     => ['admin'],

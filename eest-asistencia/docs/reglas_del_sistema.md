@@ -46,9 +46,9 @@ El Administrador tiene permisos completos sobre el sistema.
 
 Puede crear, editar, borrar, auditar, corregir y configurar.
 
-Puede gestionar usuarios, cursos, materias, asistencias, reportes, parámetros técnicos, comunicados globales y mantenimiento.
+Puede gestionar usuarios, cursos, materias, horarios, reportes, parámetros técnicos, comunicados globales y mantenimiento.
 
-Puede realizar correcciones excepcionales sobre asistencias de meses cerrados.
+Hace el cierre mensual (Gestión Técnica). No corrige asistencias: las correcciones de meses cerrados las hace el Directivo.
 
 ## Directivo
 
@@ -64,9 +64,11 @@ Puede consultar asistencia institucional.
 
 Puede ver alertas, telecomunicados y notificaciones.
 
+El Directivo corrige meses cerrados y resuelve justificaciones fuera de término (sección Correcciones): corrige el estado de un alumno en un registro de un mes que el Preceptor ya no puede editar, anula registros y aprueba o rechaza las justificaciones que quedaron pendientes cuando se cerró el mes. Siempre con motivo y queda en la auditoría.
+
 No debe tener funciones técnicas como backups, configuración avanzada o mantenimiento interno.
 
-No debe editar asistencias como tarea normal.
+No debe editar asistencias como tarea normal: los meses abiertos los corrige el Preceptor.
 
 ## Preceptor
 
@@ -76,7 +78,7 @@ Puede registrar asistencia por materia.
 
 Puede modificar asistencias solo dentro del mes activo.
 
-Cuando el mes se cierra, el Preceptor ya no puede modificar esas asistencias.
+Cuando el mes se cierra, el Preceptor ya no puede modificar esas asistencias: el cierre lo hace el Administrador y, desde ahí, las correcciones las hace el Directivo.
 
 Puede registrar retiros anticipados.
 
@@ -306,14 +308,16 @@ Pesos en día de doble turno:
 - Anulada: dado de baja (no suma faltas, visible para auditoría)
 
 ## 10. Edición y anulación de asistencias
-- El Administrador puede editar TODO el registro (curso, materia, turno, bloque, fecha, preceptor, estado general, estados de alumnos, observaciones)
-- El Administrador puede anular asistencias (baja lógica, no física)
-- Toda edición o anulación queda registrada en auditoría
+- Mes abierto (actual o anterior, sin cierre): el Preceptor edita sus registros; siguen "abiertos".
+- Mes cerrado: el Directivo corrige el estado de los alumnos con motivo obligatorio; el registro queda "modificada".
+- El Directivo puede anular registros (baja lógica, no física) con motivo obligatorio.
+- El Administrador hace el cierre mensual, pero no edita ni anula asistencias.
+- Toda edición o anulación queda registrada en auditoría con el usuario que la hizo.
 - Al editar, se recalculan automáticamente las faltas del alumno en ese día
 
 ## 11. Auditoría
 Se registra:
-- Usuario admin que realizó la acción
+- Usuario que realizó la acción (Preceptor o Directivo)
 - Fecha y hora
 - Registro de asistencia afectado
 - Alumno afectado (si aplica)
@@ -338,7 +342,7 @@ El sistema debe permitir registrar retiros anticipados. Datos obligatorios:
 ## 14. Justificaciones
 El Padre/Tutor puede enviar justificaciones. El Preceptor aprueba/rechaza. El justificado suma falta pero queda marcado.
 
-Solo se pueden justificar ausencias de un mes que el Preceptor todavía puede editar (mes actual o anterior, sin cierre mensual). Las de meses cerrados no se le ofrecen al Padre/Tutor y el sistema las rechaza. Las justificaciones que quedaron pendientes cuando el mes se cerró las ve y resuelve el Admin (Asistencias → "Justificaciones pendientes de meses cerrados"); al aprobarlas, la corrección queda en la auditoría.
+Solo se pueden justificar ausencias de un mes que el Preceptor todavía puede editar (mes actual o anterior, sin cierre mensual). Las de meses cerrados no se le ofrecen al Padre/Tutor y el sistema las rechaza. Las justificaciones que quedaron pendientes cuando el mes se cerró (fuera de término) las ve y resuelve el Directivo (Correcciones → "Justificaciones fuera de término"); al aprobarlas, la corrección queda en la auditoría.
 
 ## 15. Reemplazos de preceptores
 Los reemplazos los asigna el Directivo. Registra quién cubrió a quién.

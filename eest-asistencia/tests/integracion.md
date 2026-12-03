@@ -49,8 +49,9 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] El tutor ve el aviso de llegada tarde en su campana.
 - [ ] Cargar (o editar) hoy una llegada tarde de una clase de hace más de
   una semana: el tutor también recibe el aviso.
-- [ ] Admin → Asistencias → ver el registro: muestra hora de llegada,
-  minutos y datos del retiro.
+- [ ] Directivo → Correcciones → buscar el curso y la fecha: aparece el
+  registro (Reportes del Admin muestra hora de llegada, minutos y datos del
+  retiro).
 - [ ] Un alumno trasladado (matrícula "trasladado") o con usuario inactivo
   no aparece en la toma, pero sigue en los registros que ya tenía y en los
   reportes.
@@ -59,17 +60,21 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Preceptor → Historial → Editar un registro del mes: sigue "Abierta".
 - [ ] Admin → Gestión Técnica → Cierre mensual → cerrar el mes actual.
 - [ ] El preceptor ya no puede editar ni tomar asistencia de ese mes.
-- [ ] Admin → Asistencias → editar ese registro → queda "Modificada" y
-  aparece en la auditoría.
+- [ ] Directivo → Correcciones → corregir un alumno de ese registro, con
+  motivo → queda "Modificada" y aparece en la auditoría con el usuario del
+  Directivo. Sin motivo no se puede.
+- [ ] Directivo → Correcciones → anular un registro con motivo → "Anulada".
+- [ ] El Admin ya no tiene el menú Asistencia: `index.php?page=admin/asistencias`
+  lleva a su panel y las acciones de corrección le responden 403.
 
 ## 6. Justificaciones
 - [ ] Tutor justifica una ausencia → preceptor la aprueba → el registro
   queda "justificado" y la falta sigue sumando.
 - [ ] Ausencia de un mes cerrado: no aparece en "Ausencias sin justificar" del
   tutor y, si se fuerza el envío, el sistema responde que el mes está cerrado.
-- [ ] Justificación pendiente de un mes que se cerró: aparece en Admin →
-  Asistencias; al aprobarla, la ausencia queda "justificado" y el registro
-  "modificada" con su auditoría.
+- [ ] Justificación pendiente de un mes que se cerró (fuera de término):
+  aparece en Directivo → Correcciones; al aprobarla, la ausencia queda
+  "justificado" y el registro "modificada" con su auditoría.
 
 ## 7. Alertas 10 / 20 / 28
 - [ ] Cargar ausencias hasta superar 10, 20 y 28 faltas (o bajar los
