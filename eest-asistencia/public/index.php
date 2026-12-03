@@ -221,6 +221,36 @@ if ($page === 'directivo/marcar_realizado_reemplazo_ajax' && is_post()) {
     exit;
 }
 
+if ($page === 'directivo/correcciones_registros_ajax') {
+    require_once __DIR__ . '/../controllers/DirectivoController.php';
+    DirectivoController::correccionesRegistrosAjax();
+    exit;
+}
+
+if ($page === 'directivo/detalle_correccion_ajax') {
+    require_once __DIR__ . '/../controllers/DirectivoController.php';
+    DirectivoController::detalleCorreccionAjax();
+    exit;
+}
+
+if ($page === 'directivo/corregir_registro_ajax' && is_post()) {
+    require_once __DIR__ . '/../controllers/DirectivoController.php';
+    DirectivoController::corregirRegistroAjax();
+    exit;
+}
+
+if ($page === 'directivo/anular_registro_ajax' && is_post()) {
+    require_once __DIR__ . '/../controllers/DirectivoController.php';
+    DirectivoController::anularRegistroAjax();
+    exit;
+}
+
+if ($page === 'directivo/resolver_justificacion_ajax' && is_post()) {
+    require_once __DIR__ . '/../controllers/DirectivoController.php';
+    DirectivoController::resolverJustificacionAjax();
+    exit;
+}
+
 if ($page === 'directivo/filtrar_asistencia_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/DirectivoController.php';
     DirectivoController::filtrarAsistenciaAjax();

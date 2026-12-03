@@ -537,7 +537,7 @@ class PreceptorController {
         if ($existenteId) {
             $registroExistente = Asistencia::getById((int) $existenteId);
             if (!$registroExistente || !$registroExistente['editable_normal']) {
-                return ['ok' => false, 'error' => 'Ya existe una toma de asistencia cerrada o corregida por Administración para este curso, materia, fecha y módulo. No se puede volver a cargar; pedile a Administración que la corrija.'];
+                return ['ok' => false, 'error' => 'Ya existe una toma de asistencia cerrada o corregida por la Dirección para este curso, materia, fecha y módulo. No se puede volver a cargar; pedile a la Dirección que la corrija.'];
             }
 
             $alumnosParaUpdate = [];
@@ -940,7 +940,7 @@ class PreceptorController {
 
         if (!$registro['editable_normal']) {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'El mes de este registro está cerrado. Pedile a Administración que lo corrija.']);
+            echo json_encode(['ok' => false, 'error' => 'El mes de este registro está cerrado. Pedile a la Dirección que lo corrija.']);
             return;
         }
 
@@ -1230,7 +1230,7 @@ class PreceptorController {
 
         if (Asistencia::resolveEstadoRegistro(['estado' => $just['registro_estado'], 'fecha' => $just['registro_fecha']]) !== 'abierta') {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'El mes de esa inasistencia está cerrado (o Administración ya corrigió el registro). Pedile a Administración que la justifique.']);
+            echo json_encode(['ok' => false, 'error' => 'El mes de esa inasistencia está cerrado (o la Dirección ya corrigió el registro). La justificación la resuelve la Dirección (Correcciones).']);
             return;
         }
 
@@ -1363,7 +1363,7 @@ class PreceptorController {
         $estadoCalculado = Asistencia::resolveEstadoRegistro(['estado' => $detalle['registro_estado'], 'fecha' => $detalle['fecha']]);
         if ($estadoCalculado !== 'abierta') {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'El mes de esta asistencia está cerrado. Pedile a Administración que lo corrija.']);
+            echo json_encode(['ok' => false, 'error' => 'El mes de esta asistencia está cerrado. Pedile a la Dirección que lo corrija.']);
             return;
         }
         if ($detalle['estado'] === 'retirado_anticipado') {

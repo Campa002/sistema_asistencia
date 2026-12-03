@@ -8,6 +8,7 @@ require_once __DIR__ . '/../models/Notificacion.php';
 require_once __DIR__ . '/../models/NotificacionFaltas.php';
 require_once __DIR__ . '/../models/Mensaje.php';
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
+require_once __DIR__ . '/../models/LogActividad.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/auth.php';
 
@@ -136,6 +137,9 @@ class DirectivoController {
         // Notificaciones (todo tipo salvo comunicado, ya cubierto en Admin)
         $notificaciones = self::notificacionesPara($db, $directivoId, ['aviso', 'alerta', 'recordatorio'], 30);
 
+        // Justificaciones pendientes de meses cerrados (las resuelve el Directivo).
+        $justificacionesFueraDeTermino = Asistencia::justificacionesPendientesMesCerrado();
+
         // Cursos reales para el selector de "Nuevo Reemplazo".
         $cursosTodos = $db->query("SELECT c.id, c.anio, c.division
                                     FROM cursos c WHERE c.estado = 'activo'
@@ -181,6 +185,7 @@ class DirectivoController {
             'registrosAsistencia' => $registrosAsistencia,
             'notificaciones' => $notificaciones,
             'cursosTodos' => $cursosTodos,
+            'justificacionesFueraDeTermino' => $justificacionesFueraDeTermino,
             'cursosActivos' => $cursosActivos,
             'fechaHoyLarga' => format_date_long_argentina(),
         ];
@@ -1261,6 +1266,189 @@ class DirectivoController {
      * renderizado (mismo partial que usa el render inicial) para que el
      * front no tenga que reimplementar el formateo.
      */
+    // ------------------------------------------------------------------
+    // Correcciones (antes en Admin → Asistencia): el Directivo corrige
+    // registros de meses cerrados, anula registros y resuelve las
+    // justificaciones fuera de término. Todo auditado con su usuario.
+    // ------------------------------------------------------------------
+
+    private const ESTADOS_CORRECCION = ['presente', 'ausente', 'llegada_tarde', 'ausente_con_presente', 'justificado', 'retirado_anticipado'];
+
+    private static function json(int $codigo, array $datos): void {
+        http_response_code($codigo);
+        echo json_encode($datos, JSON_UNESCAPED_UNICODE);
+    }
+
+    private static function csrfAjaxValido(): bool {
+        if (verify_csrf_token((string) input('csrf_token', ''))) return true;
+        self::json(403, ['ok' => false, 'error' => 'Token de seguridad inválido. Recargá la página e intentá de nuevo.']);
+        return false;
+    }
+
+    /** Registros de un curso (y fecha, opcional) para corregir o anular. */
+    public static function correccionesRegistrosAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        $cursoId = (int) input('curso_id', 0);
+        $fecha = trim((string) input('fecha', ''));
+        if ($cursoId <= 0) {
+            self::json(422, ['ok' => false, 'error' => 'Elegí un curso.']);
+            return;
+        }
+        if ($fecha !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
+            self::json(422, ['ok' => false, 'error' => 'La fecha no es válida.']);
+            return;
+        }
+        $filtros = ['curso_id' => $cursoId];
+        if ($fecha !== '') {
+            $filtros['fecha_desde'] = $fecha;
+            $filtros['fecha_hasta'] = $fecha;
+        }
+        $resultado = Asistencia::getAll($filtros, 1, 60);
+        $registros = array_map(fn($r) => [
+            'id' => (int) $r['id'],
+            'fecha' => date('d/m/Y', strtotime($r['fecha'])),
+            'materia' => $r['materia_nombre'],
+            'horario' => $r['hora_inicio'] ? substr($r['hora_inicio'], 0, 5) . ($r['hora_fin'] ? ' – ' . substr($r['hora_fin'], 0, 5) : '') : '',
+            'preceptor' => trim($r['preceptor_apellido'] . ', ' . $r['preceptor_nombre'], ', '),
+            'estado' => $r['estado_calculado'],
+            'mesAbierto' => Asistencia::editablePorPreceptor($r['fecha']),
+        ], $resultado['registros']);
+        self::json(200, ['ok' => true, 'registros' => $registros, 'total' => (int) $resultado['total']]);
+    }
+
+    /** Alumnos y estados de un registro, para el modal de corrección. */
+    public static function detalleCorreccionAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        $registroId = (int) input('registro_id', 0);
+        $data = Asistencia::getEditDataByRegistroId($registroId);
+        if (!$data) {
+            self::json(404, ['ok' => false, 'error' => 'Registro no encontrado.']);
+            return;
+        }
+        $reg = $data['registro'];
+        self::json(200, [
+            'ok' => true,
+            'registroId' => $registroId,
+            'fecha' => date('d/m/Y', strtotime($reg['fecha'])),
+            'estado' => Asistencia::resolveEstadoRegistro($reg),
+            'mesAbierto' => Asistencia::editablePorPreceptor($reg['fecha']),
+            'alumnos' => array_map(fn($a) => [
+                'id' => (int) $a['id'],
+                'nombre' => $a['apellido'] . ', ' . $a['nombre'],
+                'estado' => $a['estado'],
+            ], $data['alumnos']),
+        ]);
+    }
+
+    /**
+     * Corrige el estado de alumnos en un registro de un mes cerrado (o que
+     * el preceptor ya no puede editar). Motivo obligatorio; el registro
+     * queda 'modificada', se audita y se recalcula el resumen.
+     */
+    public static function corregirRegistroAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        if (!self::csrfAjaxValido()) return;
+        $directivoId = (int) $_SESSION['usuario_id'];
+        $registroId = (int) input('registro_id', 0);
+        $motivo = trim((string) input('motivo', ''));
+        if (mb_strlen($motivo) < 5) {
+            self::json(422, ['ok' => false, 'error' => 'Escribí el motivo de la corrección (al menos 5 caracteres).']);
+            return;
+        }
+        $data = Asistencia::getEditDataByRegistroId($registroId);
+        if (!$data) {
+            self::json(404, ['ok' => false, 'error' => 'Registro no encontrado.']);
+            return;
+        }
+        $reg = $data['registro'];
+        $estadoActual = Asistencia::resolveEstadoRegistro($reg);
+        if ($estadoActual === 'anulada') {
+            self::json(422, ['ok' => false, 'error' => 'El registro está anulado: no se puede corregir.']);
+            return;
+        }
+        if (Asistencia::editablePorPreceptor($reg['fecha'])) {
+            self::json(422, ['ok' => false, 'error' => 'Este mes todavía está abierto: lo corrige el preceptor desde su panel.']);
+            return;
+        }
+        $estados = is_array($_POST['estados'] ?? null) ? $_POST['estados'] : [];
+        $actuales = [];
+        foreach ($data['alumnos'] as $a) $actuales[(int) $a['id']] = $a['estado'];
+        $cambios = [];
+        foreach ($estados as $alumnoId => $estado) {
+            $alumnoId = (int) $alumnoId;
+            if (!array_key_exists($alumnoId, $actuales)) {
+                self::json(422, ['ok' => false, 'error' => 'Uno de los alumnos no pertenece a este registro.']);
+                return;
+            }
+            if (!in_array($estado, self::ESTADOS_CORRECCION, true)) {
+                self::json(422, ['ok' => false, 'error' => 'Estado no válido.']);
+                return;
+            }
+            if ($actuales[$alumnoId] !== $estado) $cambios[$alumnoId] = $estado;
+        }
+        if (!$cambios) {
+            self::json(422, ['ok' => false, 'error' => 'No hay cambios para guardar.']);
+            return;
+        }
+        if (!Asistencia::updateRegistro($registroId, ['alumnos' => $cambios], $directivoId, $motivo)) {
+            self::json(500, ['ok' => false, 'error' => 'No se pudo guardar la corrección.']);
+            return;
+        }
+        LogActividad::registrar($directivoId, 'CORREGIR_ASISTENCIA',
+            "Corrigió el registro de asistencia #$registroId del {$reg['fecha']} (" . count($cambios) . " alumno/s): $motivo",
+            'registros_asistencia', $registroId, null, ['alumnos' => $cambios]);
+        self::json(200, ['ok' => true, 'cambios' => count($cambios), 'estado' => 'modificada']);
+    }
+
+    /** Anula un registro de asistencia (motivo obligatorio, auditado). */
+    public static function anularRegistroAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        if (!self::csrfAjaxValido()) return;
+        $directivoId = (int) $_SESSION['usuario_id'];
+        $registroId = (int) input('registro_id', 0);
+        $motivo = trim((string) input('motivo', ''));
+        if (mb_strlen($motivo) < 5) {
+            self::json(422, ['ok' => false, 'error' => 'Escribí el motivo de la anulación (al menos 5 caracteres).']);
+            return;
+        }
+        $reg = Asistencia::getById($registroId);
+        if (!$reg) {
+            self::json(404, ['ok' => false, 'error' => 'Registro no encontrado.']);
+            return;
+        }
+        if (($reg['estado_calculado'] ?? $reg['estado']) === 'anulada') {
+            self::json(422, ['ok' => false, 'error' => 'El registro ya está anulado.']);
+            return;
+        }
+        if (!Asistencia::anularRegistro($registroId, $directivoId, $motivo)) {
+            self::json(500, ['ok' => false, 'error' => 'No se pudo anular el registro.']);
+            return;
+        }
+        LogActividad::registrar($directivoId, 'ANULAR_ASISTENCIA',
+            "Anuló el registro de asistencia #$registroId del {$reg['fecha']}: $motivo",
+            'registros_asistencia', $registroId, null, null);
+        self::json(200, ['ok' => true, 'estado' => 'anulada']);
+    }
+
+    /** Aprueba o rechaza una justificación fuera de término (mes cerrado). */
+    public static function resolverJustificacionAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        if (!self::csrfAjaxValido()) return;
+        $decision = (string) input('decision', '');
+        if (!in_array($decision, ['aprobar', 'rechazar'], true)) {
+            self::json(422, ['ok' => false, 'error' => 'Decisión no válida.']);
+            return;
+        }
+        $comentario = trim((string) input('comentario', ''));
+        $r = Asistencia::resolverJustificacionFueraDeTermino((int) input('justificacion_id', 0), $decision === 'aprobar', (int) $_SESSION['usuario_id'], $comentario);
+        self::json($r['ok'] ? 200 : 422, $r + ['estado' => $decision === 'aprobar' ? 'aprobada' : 'rechazada']);
+    }
+
     public static function filtrarAsistenciaAjax(): void {
         require_role('directivo');
         header('Content-Type: application/json');

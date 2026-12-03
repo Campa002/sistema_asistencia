@@ -138,6 +138,38 @@ header('Pragma: no-cache');
   </div>
 </div>
 
+<!-- Modal: corregir un registro (mes cerrado) -->
+<div class="modal-overlay-directivo" id="modal-correccion-overlay" style="display:none;">
+  <div class="modal-directivo" style="max-width:640px;">
+    <div class="modal-directivo__titulo" id="correccion-titulo">Corregir registro</div>
+    <div style="max-height:45vh; overflow-y:auto; margin-bottom:12px;" id="correccion-alumnos"></div>
+    <div class="modal-directivo__campo">
+      <label for="correccion-motivo">Motivo de la corrección (obligatorio)</label>
+      <textarea id="correccion-motivo" rows="3" placeholder="Por ejemplo: la preceptora informó que el alumno estaba presente."></textarea>
+    </div>
+    <div class="modal-directivo__acciones">
+      <button class="boton-secundario" onclick="cerrarModalDirectivo('modal-correccion-overlay')">Cancelar</button>
+      <button class="boton-primario" id="btn-guardar-correccion" onclick="guardarCorreccion()">Guardar corrección</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: anular un registro -->
+<div class="modal-overlay-directivo" id="modal-anulacion-overlay" style="display:none;">
+  <div class="modal-directivo">
+    <div class="modal-directivo__titulo">Anular registro</div>
+    <p style="font-size:13px; color:var(--gris-texto); margin:0 0 12px;">El registro deja de contar para las faltas. Queda en la auditoría con el motivo.</p>
+    <div class="modal-directivo__campo">
+      <label for="anulacion-motivo">Motivo (obligatorio)</label>
+      <textarea id="anulacion-motivo" rows="3" placeholder="Por ejemplo: se tomó en el curso equivocado."></textarea>
+    </div>
+    <div class="modal-directivo__acciones">
+      <button class="boton-secundario" onclick="cerrarModalDirectivo('modal-anulacion-overlay')">Cancelar</button>
+      <button class="boton-primario" style="background:var(--rojo)" id="btn-confirmar-anulacion" onclick="confirmarAnulacion()">Anular</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal: editar perfil -->
 <div class="modal-overlay-directivo" id="modal-perfil-overlay" style="display:none;">
   <div class="modal-directivo">
@@ -241,6 +273,11 @@ header('Pragma: no-cache');
     <button class="nav__item" data-seccion="asistencia" onclick="mostrarSeccion('asistencia', this)">
       <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
       Asistencia Institucional
+    </button>
+    <button class="nav__item" data-seccion="correcciones" onclick="mostrarSeccion('correcciones', this)">
+      <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+      Correcciones
+      <span class="nav__contador" id="nav-contador-correcciones" style="<?= count($portal['justificacionesFueraDeTermino']) > 0 ? '' : 'display:none' ?>"><?= count($portal['justificacionesFueraDeTermino']) ?></span>
     </button>
     <button class="nav__item" data-seccion="alertas" onclick="mostrarSeccion('alertas', this)">
       <svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
@@ -916,6 +953,74 @@ header('Pragma: no-cache');
       </div>
     </section>
 
+    <!-- ===== CORRECCIONES (meses cerrados y justificaciones fuera de término) ===== -->
+    <section class="seccion" id="seccion-correcciones">
+      <div class="migaja-pan">Panel / <span>Correcciones</span></div>
+      <div class="encabezado-seccion">
+        <div>
+          <div class="seccion__titulo">Correcciones de asistencia</div>
+          <div class="seccion__subtitulo">La Dirección corrige los registros de meses cerrados, anula registros mal tomados y resuelve las justificaciones fuera de término. Todo queda en la auditoría.</div>
+        </div>
+      </div>
+
+      <div class="tarjeta-contenedor" style="padding:16px 20px; margin-bottom:20px;" id="bandeja-justificaciones-fuera-termino">
+        <div style="font-weight:700; margin-bottom:4px;">Justificaciones fuera de término</div>
+        <div style="font-size:12px; color:var(--gris-texto); margin-bottom:12px;">Quedaron pendientes cuando se cerró el mes de la ausencia: el preceptor ya no puede resolverlas. Al aprobar, la ausencia pasa a "justificado".</div>
+        <?php if (empty($portal['justificacionesFueraDeTermino'])): ?>
+          <div style="font-size:13px; color:var(--gris-texto);" id="justificaciones-ft-vacio">No hay justificaciones fuera de término.</div>
+        <?php else: ?>
+          <div class="tabla-contenedor">
+            <table class="tabla">
+              <thead><tr><th>FECHA</th><th>ALUMNO</th><th>CURSO / MATERIA</th><th>MOTIVO</th><th>ENVIADA POR</th><th>ACCIONES</th></tr></thead>
+              <tbody>
+                <?php $tiposJust = ['medica' => 'Médica', 'personal' => 'Personal', 'academica' => 'Académica', 'otro' => 'Otro'];
+                foreach ($portal['justificacionesFueraDeTermino'] as $j): ?>
+                  <tr id="justificacion-ft-<?= (int) $j['id'] ?>">
+                    <td><?= e(date('d/m/Y', strtotime($j['fecha']))) ?></td>
+                    <td><?= e($j['alumno_apellido'] . ', ' . $j['alumno_nombre']) ?></td>
+                    <td><?= e($j['anio'] . '° ' . $j['division'] . '° – ' . $j['materia_nombre']) ?></td>
+                    <td><?= e($tiposJust[$j['tipo']] ?? (string) $j['tipo']) ?>: <?= e($j['motivo']) ?></td>
+                    <td><?= e($j['enviado_apellido'] . ', ' . $j['enviado_nombre']) ?></td>
+                    <td class="acciones-justificacion-ft" style="white-space:nowrap;">
+                      <button class="boton-primario" style="padding:6px 12px;" onclick="resolverJustificacionFT(<?= (int) $j['id'] ?>, 'aprobar')">Aprobar</button>
+                      <button class="boton-secundario" style="padding:6px 12px;" onclick="resolverJustificacionFT(<?= (int) $j['id'] ?>, 'rechazar')">Rechazar</button>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </div>
+
+      <div class="tarjeta-contenedor">
+        <div style="padding:16px 20px 0;">
+          <div style="font-weight:700; margin-bottom:4px;">Registros de asistencia</div>
+          <div style="font-size:12px; color:var(--gris-texto);">Elegí el curso y, si querés, la fecha. Los registros de meses abiertos los corrige el preceptor; acá se corrigen los de meses cerrados. Se puede anular cualquier registro.</div>
+        </div>
+        <div class="barra-filtros">
+          <select class="filtro-select" id="correcciones-curso">
+            <option value="">Elegí un curso</option>
+            <?php foreach ($portal['cursosTodos'] as $c): ?>
+              <option value="<?= (int) $c['id'] ?>"><?= e($c['anio'] . '° ' . $c['division'] . '°') ?></option>
+            <?php endforeach; ?>
+          </select>
+          <input type="date" class="filtro-select" id="correcciones-fecha" style="padding-right: 12px; appearance: auto;">
+          <div class="barra-filtros__acciones-derecha">
+            <button class="boton-primario" id="btn-buscar-correcciones" onclick="buscarRegistrosCorreccion()">BUSCAR</button>
+          </div>
+        </div>
+        <div class="tabla-contenedor">
+          <table class="tabla">
+            <thead><tr><th>FECHA</th><th>MATERIA</th><th>PRECEPTOR</th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
+            <tbody id="correcciones-tbody">
+              <tr><td colspan="5" style="text-align:center;color:var(--gris-texto)">Elegí un curso para ver sus registros.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- ===== NOTIFICACIONES ===== -->
     <section class="seccion" id="seccion-notificaciones">
       <div style="font-size: 22px; font-weight: 700; margin-bottom: 20px;">Notificaciones</div>
@@ -1105,4 +1210,4 @@ header('Pragma: no-cache');
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/directivo.js?v=11"></script>
+<script src="../public/assets/js/directivo.js?v=12"></script>

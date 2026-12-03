@@ -830,7 +830,7 @@ class Asistencia {
     /**
      * Justificaciones pendientes de ausencias cuyo mes ya no puede editar el
      * Preceptor (mes cerrado o anterior al mes pasado). El Preceptor y el
-     * Padre/Tutor ya no pueden resolverlas; quedan a la vista del Admin.
+     * Padre/Tutor ya no pueden resolverlas; las resuelve el Directivo.
      */
     public static function justificacionesPendientesMesCerrado(int $limite = 100): array {
         $db = Database::getConnection();
@@ -849,6 +849,51 @@ class Asistencia {
                             ORDER BY reg.fecha DESC, j.id DESC");
         $lista = array_values(array_filter($stmt->fetchAll(PDO::FETCH_ASSOC), fn($j) => !self::editablePorPreceptor($j['fecha'])));
         return array_slice($lista, 0, $limite);
+    }
+
+    /**
+     * Aprueba o rechaza una justificación pendiente de un mes que el
+     * Preceptor ya no puede editar (justificación fuera de término). La
+     * resuelve el Directivo. Al aprobar, la ausencia pasa a 'justificado'
+     * como corrección (auditada con el usuario que resuelve; el registro
+     * queda 'modificada' y se recalcula el resumen).
+     *
+     * @return array{ok: bool, error?: string}
+     */
+    public static function resolverJustificacionFueraDeTermino(int $justificacionId, bool $aprobar, int $usuarioId, string $comentario = ''): array {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT j.id, j.estado, da.alumno_id, da.estado AS detalle_estado, reg.id AS registro_id, reg.fecha, reg.estado AS registro_estado
+                              FROM justificaciones j
+                              JOIN detalles_asistencia da ON da.id = j.detalle_id
+                              JOIN registros_asistencia reg ON reg.id = da.registro_id
+                              WHERE j.id = ?");
+        $stmt->execute([$justificacionId]);
+        $just = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$just || $just['estado'] !== 'pendiente') {
+            return ['ok' => false, 'error' => 'La justificación no existe o ya fue revisada.'];
+        }
+        if ($just['registro_estado'] === 'anulada') {
+            return ['ok' => false, 'error' => 'La clase de esa justificación fue anulada.'];
+        }
+        if (self::editablePorPreceptor($just['fecha'])) {
+            return ['ok' => false, 'error' => 'El mes de esa ausencia todavía está abierto: la resuelve el preceptor desde su panel.'];
+        }
+
+        if ($aprobar && $just['detalle_estado'] === 'ausente') {
+            $ok = self::updateRegistro((int) $just['registro_id'],
+                ['alumnos' => [(int) $just['alumno_id'] => 'justificado']],
+                $usuarioId, "Justificación #$justificacionId aprobada fuera de término por la Dirección");
+            if (!$ok) {
+                return ['ok' => false, 'error' => 'No se pudo marcar la ausencia como justificada.'];
+            }
+        }
+        $db->prepare("UPDATE justificaciones SET estado = ?, revisado_por = ?, fecha_revision = NOW(), comentario_revisor = ? WHERE id = ? AND estado = 'pendiente'")
+           ->execute([$aprobar ? 'aprobada' : 'rechazada', $usuarioId, $comentario !== '' ? $comentario : null, $justificacionId]);
+        require_once __DIR__ . '/LogActividad.php';
+        LogActividad::registrar($usuarioId, $aprobar ? 'APROBAR_JUSTIFICACION' : 'RECHAZAR_JUSTIFICACION',
+            ($aprobar ? 'Aprobó' : 'Rechazó') . " la justificación #$justificacionId fuera de término (ausencia del {$just['fecha']})",
+            'justificaciones', $justificacionId, ['estado' => 'pendiente'], ['estado' => $aprobar ? 'aprobada' : 'rechazada']);
+        return ['ok' => true];
     }
 
     public static function getAuditoriaByRegistroId($registroId) {
