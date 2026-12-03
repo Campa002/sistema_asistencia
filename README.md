@@ -67,6 +67,8 @@ Vienen en `sql/eest_asistencia.sql` (datos ficticios, salvo los
 preceptores de la escuela). Contraseña de todos: `password`.
 **En producción se borran con `sql/limpiar_demo.sql`.**
 
+Si un usuario olvida su contraseña, el Administrador le asigna una provisoria desde Usuarios (Editar → "Restablecer contraseña"): se muestra una sola vez y el usuario la cambia en el primer ingreso.
+
 | Email | Rol | Curso | Para probar |
 |---|---|---|---|
 | `admin@eest1.edu.ar` | Administrador | — | Todo el panel de Administración (usuarios, cursos, horarios, correcciones, reportes, cierre mensual, recálculo, backups). |

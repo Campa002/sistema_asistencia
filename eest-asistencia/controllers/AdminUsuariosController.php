@@ -156,7 +156,12 @@ class AdminUsuariosController {
         if (input('telefono') !== '') $data['telefono'] = input('telefono');
         if (!empty(input('rol'))) $data['rol'] = input('rol');
         if (!empty(input('estado'))) $data['estado'] = input('estado');
-        if (!empty(input('password'))) $data['password'] = input('password');
+        if (!empty(input('password'))) {
+            // Una contraseña puesta por el Admin es provisoria: el usuario
+            // la tiene que cambiar en el próximo ingreso.
+            $data['password'] = input('password');
+            $data['primer_acceso'] = 1;
+        }
 
         // Curso del alumno (ciclo lectivo actual). Solo aplica si el usuario
         // es alumno; el curso tiene que existir y estar activo.
@@ -188,7 +193,12 @@ class AdminUsuariosController {
                     );
                 }
             }
-            $camposSinPassword = array_diff_key($data, ['password' => null]);
+            if (isset($data['password'])) {
+                LogActividad::registrar($_SESSION['usuario_id'], 'RESTABLECER_PASSWORD',
+                    "Asignó una contraseña provisoria a \"{$anterior['apellido']}, {$anterior['nombre']}\" (ID $id)",
+                    'usuarios', (int) $id, null, ['primer_acceso' => 1]);
+            }
+            $camposSinPassword = array_diff_key($data, ['password' => null, 'primer_acceso' => null]);
             if (!empty($camposSinPassword)) {
                 LogActividad::registrar(
                     $_SESSION['usuario_id'],
@@ -210,6 +220,61 @@ class AdminUsuariosController {
         }
 
         redirect('index.php?page=admin/usuarios');
+    }
+
+    /**
+     * Restablece la contraseña de un usuario que la olvidó: genera una
+     * provisoria, la muestra una sola vez al Admin y obliga al usuario a
+     * cambiarla en el próximo ingreso (primer_acceso = 1).
+     */
+    public static function restablecerPassword() {
+        require_role('admin');
+        if (!is_post() || !verify_csrf_token((string) input('csrf_token', ''))) {
+            flash('errors', ['Token de seguridad inválido. Recargue la página e intente nuevamente.']);
+            redirect('index.php?page=admin/usuarios');
+            return;
+        }
+        $id = (int) input('id', 0);
+        $usuario = Usuario::getById($id);
+        if (!$usuario) {
+            flash('errors', ['Usuario no encontrado']);
+            redirect('index.php?page=admin/usuarios');
+            return;
+        }
+        if ($id === (int) $_SESSION['usuario_id']) {
+            flash('errors', ['Para cambiar tu propia contraseña usá "Mi perfil".']);
+            redirect('index.php?page=admin/usuarios');
+            return;
+        }
+
+        $provisoria = self::generarPasswordProvisoria();
+        $db = Database::getConnection();
+        $db->prepare("UPDATE usuarios SET password_hash = ?, primer_acceso = 1, token_recuperacion = NULL, token_expiracion = NULL, intentos_codigo = 0 WHERE id = ?")
+           ->execute([password_hash($provisoria, PASSWORD_DEFAULT), $id]);
+        LogActividad::registrar($_SESSION['usuario_id'], 'RESTABLECER_PASSWORD',
+            "Restableció la contraseña de \"{$usuario['apellido']}, {$usuario['nombre']}\" (ID $id): contraseña provisoria nueva",
+            'usuarios', $id, null, ['primer_acceso' => 1]);
+
+        // Se muestra una sola vez (el flash se borra al leerlo).
+        flash('password_provisoria', [
+            'nombre' => trim($usuario['nombre'] . ' ' . $usuario['apellido']),
+            'email' => $usuario['email'],
+            'password' => $provisoria,
+        ]);
+        redirect('index.php?page=admin/usuarios');
+    }
+
+    /** Contraseña provisoria legible: 10 caracteres sin letras ni números que se confundan. */
+    private static function generarPasswordProvisoria(): string {
+        $alfabeto = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        $max = strlen($alfabeto) - 1;
+        do {
+            $clave = '';
+            for ($i = 0; $i < 10; $i++) {
+                $clave .= $alfabeto[random_int(0, $max)];
+            }
+        } while (!preg_match('/\d/', $clave) || !preg_match('/[a-z]/', $clave) || !preg_match('/[A-Z]/', $clave));
+        return $clave;
     }
 
     public static function toggleEstado() {

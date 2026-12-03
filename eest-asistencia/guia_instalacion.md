@@ -119,6 +119,9 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
 
 ## Problemas comunes
 
+- **Un usuario olvidó su contraseña:** el Administrador le asigna una
+  provisoria desde Usuarios (Editar → "Restablecer contraseña"); se muestra
+  una sola vez y el usuario la cambia en el primer ingreso.
 - **Apache no inicia:** cerrar IIS, Skype u otro servidor local (puerto 80).
 - **MySQL no inicia:** el puerto 3306 está ocupado.
 - **Página en blanco o error de base:** revisar que la base se llame

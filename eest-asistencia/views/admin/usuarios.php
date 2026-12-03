@@ -76,6 +76,13 @@ $filters = $data['filters'];
             </div>
 
             <!-- Mensajes flash -->
+            <?php if (has_flash('password_provisoria')): $prov = flash('password_provisoria'); ?>
+                <div class="alert alert-success" id="aviso-password-provisoria" style="padding: 16px; border-radius: 8px; background: #d4edda; color: #155724; margin-bottom: 24px;">
+                    <div style="font-weight: 700; margin-bottom: 6px;">Contraseña restablecida para <?= e($prov['nombre']) ?> (<?= e($prov['email']) ?>)</div>
+                    <div>Contraseña provisoria: <code id="password-provisoria" style="font-size: 18px; font-weight: 800; background: #fff; padding: 2px 8px; border-radius: 6px; letter-spacing: 1px;"><?= e($prov['password']) ?></code></div>
+                    <div style="font-size: 13px; margin-top: 6px;">Anotala y dásela al usuario: no se vuelve a mostrar. Al entrar, el sistema le pide que elija una contraseña nueva.</div>
+                </div>
+            <?php endif; ?>
             <?php if (has_flash('success')): ?>
                 <div class="alert alert-success" style="padding: 16px; border-radius: 8px; background: #d4edda; color: #155724; margin-bottom: 24px;">
                     <?= e(flash('success')) ?>
@@ -376,6 +383,7 @@ $filters = $data['filters'];
                     <div>
                         <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Nueva Contraseña (opcional)</label>
                         <input type="password" name="password" id="edit_password" class="filter-input" style="width: 100%;">
+                        <div style="font-size: 12px; color: #6C757D; margin-top: 4px;">Es provisoria: el usuario la cambia en el próximo ingreso.</div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
@@ -411,6 +419,16 @@ $filters = $data['filters'];
                 <div style="display: flex; gap: 12px; justify-content: flex-end;">
                     <button type="button" class="btn-outline" onclick="closeModal('editModal')">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                </div>
+            </form>
+            <form id="resetPasswordForm" method="POST" action="index.php" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #E9ECEF;"
+                  onsubmit="return confirm('¿Restablecer la contraseña de este usuario? Se genera una contraseña provisoria nueva y la actual deja de funcionar.');">
+                <input type="hidden" name="action" value="admin_restablecer_password">
+                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                <input type="hidden" name="id" id="reset_id">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <div style="font-size: 13px; color: #6C757D; max-width: 340px;">¿Se olvidó la contraseña? Generá una provisoria: se muestra una sola vez y el usuario la cambia al entrar.</div>
+                    <button type="submit" class="btn-outline" id="btn-restablecer-password">Restablecer contraseña</button>
                 </div>
             </form>
         </div>
@@ -475,6 +493,7 @@ function openViewModal(usuario) {
 
 function openEditModal(usuario) {
     document.getElementById('edit_id').value = usuario.id;
+    document.getElementById('reset_id').value = usuario.id;
     document.getElementById('edit_nombre').value = usuario.nombre;
     document.getElementById('edit_apellido').value = usuario.apellido;
     document.getElementById('edit_dni').value = usuario.dni || '';

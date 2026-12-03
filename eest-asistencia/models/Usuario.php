@@ -100,6 +100,10 @@ class Usuario {
             $fields[] = "password_hash = ?";
             $params[] = password_hash($data['password'], PASSWORD_DEFAULT);
         }
+        if (isset($data['primer_acceso'])) {
+            $fields[] = "primer_acceso = ?";
+            $params[] = (int) $data['primer_acceso'];
+        }
         
         if (empty($fields)) {
             return false;

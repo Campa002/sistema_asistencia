@@ -292,6 +292,9 @@ if (is_post()) {
         case 'admin_update_usuario':
             AdminUsuariosController::update();
             break;
+        case 'admin_restablecer_password':
+            AdminUsuariosController::restablecerPassword();
+            break;
         case 'admin_toggle_estado_usuario':
             AdminUsuariosController::toggleEstado();
             break;
