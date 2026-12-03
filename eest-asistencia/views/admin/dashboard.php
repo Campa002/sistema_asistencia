@@ -22,23 +22,18 @@ $total_alumnos = (int) $db->query("SELECT COUNT(*) FROM usuarios WHERE rol = 'al
 $total_preceptores = (int) $db->query("SELECT COUNT(*) FROM usuarios WHERE rol = 'preceptor'")->fetchColumn();
 $cursos_activos = Curso::countByEstado('activo');
 
-// "Hoy" en zona horaria Argentina (no la del servidor).
+// "Hoy" en zona horaria Argentina (no la del servidor). Asistencia e
+// inasistencias con el mismo criterio que Reportes (Reporte::asistenciaDelDia:
+// faltas de resumen_asistencia_diaria sobre los alumno-días con toma).
 $hoyArgentina = (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('Y-m-d');
-$stmtHoy = $db->prepare("
-    SELECT
-        COUNT(DISTINCT CONCAT(reg.fecha, reg.turno, det.alumno_id)) as jornadas_total,
-        SUM(CASE WHEN det.estado IN ('ausente', 'ausente_con_presente') THEN 1 ELSE 0 END) as ausentes_total
-    FROM detalles_asistencia det
-    JOIN registros_asistencia reg ON det.registro_id = reg.id
-    WHERE reg.fecha = ? AND reg.estado != 'anulada'
-");
-$stmtHoy->execute([$hoyArgentina]);
-$hoyRow = $stmtHoy->fetch(PDO::FETCH_ASSOC);
-$jornadas_hoy = (int) ($hoyRow['jornadas_total'] ?? 0);
-$inasistencias_hoy = (int) ($hoyRow['ausentes_total'] ?? 0);
-$porcentaje_asistencia_hoy = $jornadas_hoy > 0
-    ? round((($jornadas_hoy - $inasistencias_hoy) / $jornadas_hoy) * 100, 1)
-    : null; // null = todavía no se tomó asistencia hoy
+$asistenciaHoy = Reporte::asistenciaDelDia($hoyArgentina);
+// Si hoy todavía no se tomó asistencia, se muestra el último día con datos.
+$ultimoDiaConDatos = null;
+if ($asistenciaHoy === null) {
+    $ultimaFecha = Reporte::ultimaFechaConTomas($hoyArgentina);
+    $ultimoDiaConDatos = $ultimaFecha ? Reporte::asistenciaDelDia($ultimaFecha) : null;
+}
+$formatoFaltas = fn(float $f) => rtrim(rtrim(number_format($f, 2, ',', '.'), '0'), ',');
 
 // Mensajería: mismo modelo real que ya usa el módulo de Mensajes.
 $conversacionesAdmin = Mensaje::getAllConversations($usuario_id);
@@ -51,44 +46,47 @@ $ultimoComunicado = $comunicadosRecientes[0] ?? null;
 
 // Tendencia: últimas fechas reales con asistencia tomada (hasta 7). No
 // se usan "los últimos 7 días de calendario" porque en un día sin
-// ninguna asistencia tomada todavía no hay datos que mostrar — se
-// prefiere mostrar las fechas reales más recientes con registros antes
-// que una gráfica en cero que parecería 100% de ausentismo.
+// ninguna asistencia tomada no hay datos que mostrar.
 $fechasConDatos = $db->query("SELECT DISTINCT fecha FROM registros_asistencia WHERE estado != 'anulada' ORDER BY fecha DESC LIMIT 7")->fetchAll(PDO::FETCH_COLUMN);
 sort($fechasConDatos);
 $tendencia_labels = [];
 $tendencia_valores = [];
 foreach ($fechasConDatos as $fecha) {
-    $stmtDia = $db->prepare("
-        SELECT
-            COUNT(DISTINCT CONCAT(reg.turno, det.alumno_id)) as jornadas_total,
-            SUM(CASE WHEN det.estado IN ('ausente', 'ausente_con_presente') THEN 1 ELSE 0 END) as ausentes_total
-        FROM detalles_asistencia det
-        JOIN registros_asistencia reg ON det.registro_id = reg.id
-        WHERE reg.fecha = ? AND reg.estado != 'anulada'
-    ");
-    $stmtDia->execute([$fecha]);
-    $diaRow = $stmtDia->fetch(PDO::FETCH_ASSOC);
-    $jTotal = (int) ($diaRow['jornadas_total'] ?? 0);
-    $jAus = (int) ($diaRow['ausentes_total'] ?? 0);
+    $dia = Reporte::asistenciaDelDia($fecha);
     $tendencia_labels[] = date('d/m', strtotime($fecha));
-    $tendencia_valores[] = $jTotal > 0 ? round((($jTotal - $jAus) / $jTotal) * 100, 1) : 0;
+    $tendencia_valores[] = $dia ? $dia['porcentaje'] : 0;
 }
 
-// Ausentismo por curso: reutiliza el mismo cálculo que ya usa Reportes
-// (Reporte::getPresentismoPorDivision), acotado a las fechas reales
-// recientes calculadas arriba.
+// Ausentismo por curso en el mismo período de la tendencia: todos los
+// cursos con tomas (de mayor a menor ausentismo) y, al final, cuántos no
+// tuvieron tomas. Mismo cálculo que Reportes.
 $ausentismoPorCurso = [];
-if (!empty($fechasConDatos)) {
-    $presentismo = Reporte::getPresentismoPorDivision([
-        'fecha_desde' => $fechasConDatos[0],
-        'fecha_hasta' => end($fechasConDatos)
-    ]);
-    usort($presentismo, fn($a, $b) => $a['porcentaje'] <=> $b['porcentaje']);
-    $ausentismoPorCurso = array_slice($presentismo, 0, 2);
+$cursosSinTomas = 0;
+$periodoDesde = $fechasConDatos[0] ?? null;
+$periodoHasta = $fechasConDatos ? end($fechasConDatos) : null;
+if ($periodoDesde) {
+    $ausentismoPorCurso = Reporte::asistenciaPorCurso(['fecha_desde' => $periodoDesde, 'fecha_hasta' => $periodoHasta]);
+    usort($ausentismoPorCurso, fn($a, $b) => $b['porcentaje_ausentismo'] <=> $a['porcentaje_ausentismo'] ?: strcmp($a['division'], $b['division']));
+    $cursosSinTomas = max(0, (int) $cursos_activos - count($ausentismoPorCurso));
 }
+$linkReportes = $periodoDesde
+    ? 'index.php?page=admin/reportes&periodo=personalizado&fecha_desde=' . urlencode($periodoDesde) . '&fecha_hasta=' . urlencode($periodoHasta)
+    : 'index.php?page=admin/reportes';
 ?>
 
+<style>
+    .kpi-empty { font-size: 15px; font-weight: 700; color: #071D3A; margin-top: 6px; line-height: 1.3; }
+    .kpi-sub { font-size: 12px; color: #6C757D; margin-top: 6px; line-height: 1.35; }
+    .ausentismo-lista { max-height: 320px; overflow-y: auto; border: 1px solid #E9ECEF; border-radius: 10px; }
+    .ausentismo-fila { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #F1F3F5; }
+    .ausentismo-fila:last-child { border-bottom: none; }
+    .ausentismo-fila .badge-curso { min-width: 140px; }
+    .ausentismo-barra { flex: 1; height: 8px; background: #F1F3F5; border-radius: 4px; overflow: hidden; }
+    .ausentismo-barra span { display: block; height: 100%; background: #DC3545; border-radius: 4px; }
+    .ausentismo-valor { width: 56px; text-align: right; font-weight: 700; color: #071D3A; }
+    .ausentismo-sin-tomas { color: #ADB5BD; font-size: 13px; margin: 10px 2px 0; }
+    @media (max-width: 600px) { .ausentismo-fila .badge-curso { min-width: 0; } }
+</style>
 <div class="dashboard-wrapper">
     <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
 
@@ -164,14 +162,30 @@ if (!empty($fechasConDatos)) {
                     <div class="kpi-value"><?= $total_preceptores ?></div>
                 </div>
 
-                <div class="kpi-card" style="border-left: 3px solid #006397;">
+                <div class="kpi-card" style="border-left: 3px solid #006397;" id="kpi-asistencia-hoy">
                     <div class="kpi-label" style="color: #006397;">Asistencia Hoy</div>
-                    <div class="kpi-value"><?= $porcentaje_asistencia_hoy !== null ? e($porcentaje_asistencia_hoy) . '%' : '—' ?></div>
+                    <?php if ($asistenciaHoy): ?>
+                        <div class="kpi-value"><?= e(str_replace('.', ',', (string) $asistenciaHoy['porcentaje'])) ?>%</div>
+                        <div class="kpi-sub"><?= e((string) $asistenciaHoy['alumnos']) ?> alumnos con toma</div>
+                    <?php else: ?>
+                        <div class="kpi-empty">Todavía no se tomó asistencia hoy</div>
+                        <?php if ($ultimoDiaConDatos): ?>
+                            <div class="kpi-sub">Último día con datos: <?= e(date('d/m/Y', strtotime($ultimoDiaConDatos['fecha']))) ?> · <?= e(str_replace('.', ',', (string) $ultimoDiaConDatos['porcentaje'])) ?>% de asistencia</div>
+                        <?php endif; ?>
+                    <?php endif; ?>
                 </div>
 
-                <div class="kpi-card" style="border-left: 3px solid #DC3545;">
+                <div class="kpi-card" style="border-left: 3px solid #DC3545;" id="kpi-inasistencias-hoy">
                     <div class="kpi-label" style="color: #DC3545;">Inasistencias Hoy</div>
-                    <div class="kpi-value" style="color: #DC3545;"><?= $jornadas_hoy > 0 ? e($inasistencias_hoy) : '—' ?></div>
+                    <?php if ($asistenciaHoy): ?>
+                        <div class="kpi-value" style="color: #DC3545;"><?= e($formatoFaltas($asistenciaHoy['faltas'])) ?></div>
+                        <div class="kpi-sub">faltas (turno principal y contraturno)</div>
+                    <?php else: ?>
+                        <div class="kpi-empty">Todavía no se tomó asistencia hoy</div>
+                        <?php if ($ultimoDiaConDatos): ?>
+                            <div class="kpi-sub">Último día con datos: <?= e(date('d/m/Y', strtotime($ultimoDiaConDatos['fecha']))) ?> · <?= e($formatoFaltas($ultimoDiaConDatos['faltas'])) ?> inasistencias</div>
+                        <?php endif; ?>
+                    <?php endif; ?>
                 </div>
 
                 <div class="kpi-card">
@@ -201,20 +215,31 @@ if (!empty($fechasConDatos)) {
                         <p style="color: #6C757D; padding: 24px 0;">Todavía no hay registros de asistencia para graficar una tendencia.</p>
                         <?php endif; ?>
 
-                        <!-- Critical Absence -->
-                        <div style="margin-top: 24px;">
-                            <h4 style="font-size: 18px; font-weight: 700; color: #071D3A; margin-bottom: 16px;">Ausentismo por Curso (fechas recientes con datos)</h4>
-                            <div class="critical-items">
-                                <?php if (empty($ausentismoPorCurso)): ?>
-                                    <p style="color: #6C757D;">Sin datos suficientes todavía.</p>
-                                <?php else: foreach ($ausentismoPorCurso as $curso): ?>
-                                    <div class="critical-item">
-                                        <span class="badge-curso"><?= e($curso['division']) ?><?= $curso['especialidad'] ? ' ' . e($curso['especialidad']) : '' ?></span>
-                                        <span style="font-size: 18px; font-weight: 700; color: #071D3A; margin-left: 12px;"><?= e(round(100 - $curso['porcentaje'], 1)) ?>% de Ausentismo</span>
-                                        <a href="index.php?page=admin/reportes" class="card-action-btn" style="margin-left: auto; text-decoration: none;">Ver Detalle</a>
-                                    </div>
-                                <?php endforeach; endif; ?>
+                        <!-- Ausentismo por curso: todos los cursos del período -->
+                        <div style="margin-top: 24px;" id="ausentismo-por-curso">
+                            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+                                <h4 style="font-size: 18px; font-weight: 700; color: #071D3A; margin: 0;">Ausentismo por Curso</h4>
+                                <a href="<?= e($linkReportes) ?>" class="card-action-btn" style="text-decoration: none;" id="link-ausentismo-reportes">Ver en Reportes</a>
                             </div>
+                            <?php if ($periodoDesde): ?>
+                                <p style="color: #6C757D; font-size: 13px; margin: 0 0 12px;">Del <?= e(date('d/m/Y', strtotime($periodoDesde))) ?> al <?= e(date('d/m/Y', strtotime($periodoHasta))) ?> (últimos días con tomas), de mayor a menor ausentismo.</p>
+                            <?php endif; ?>
+                            <?php if (empty($ausentismoPorCurso)): ?>
+                                <p style="color: #6C757D;">Sin datos suficientes todavía.</p>
+                            <?php else: ?>
+                                <div class="ausentismo-lista">
+                                    <?php foreach ($ausentismoPorCurso as $curso): ?>
+                                        <div class="ausentismo-fila">
+                                            <span class="badge-curso"><?= e($curso['division']) ?><?= $curso['especialidad'] ? ' · ' . e($curso['especialidad']) : '' ?></span>
+                                            <div class="ausentismo-barra"><span style="width: <?= e((string) min(100, $curso['porcentaje_ausentismo'])) ?>%;"></span></div>
+                                            <span class="ausentismo-valor"><?= e(str_replace('.', ',', (string) $curso['porcentaje_ausentismo'])) ?>%</span>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php if ($cursosSinTomas > 0): ?>
+                                    <p class="ausentismo-sin-tomas"><?= e((string) $cursosSinTomas) ?> <?= $cursosSinTomas === 1 ? 'curso' : 'cursos' ?> sin tomas en el período</p>
+                                <?php endif; ?>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>

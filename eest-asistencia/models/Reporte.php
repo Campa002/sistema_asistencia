@@ -541,11 +541,8 @@ class Reporte {
         $stats = $stmt->fetch(PDO::FETCH_ASSOC);
 
         $faltas_total = self::getFaltasTotalPoblacion($filters);
-
-        $asistencia_general = 0;
-        if ($stats['jornadas_computables'] > 0) {
-            $asistencia_general = round((($stats['jornadas_computables'] - $stats['ausentes']) / $stats['jornadas_computables']) * 100, 1);
-        }
+        $alumnoDias = self::alumnoDias($filters);
+        $asistencia_general = self::porcentajeAsistencia($alumnoDias, $faltas_total) ?? 0;
 
         return [
             'asistencia_general' => $asistencia_general,
@@ -588,165 +585,146 @@ class Reporte {
         return (float) $stmt->fetch(PDO::FETCH_ASSOC)['faltas_total'];
     }
 
-    public static function getPresentismoPorDivision($filters = [], $anio_grafico = '') {
-        $db = Database::getConnection();
-        $params = [];
-        $where = ["reg.estado != 'anulada'"];
 
-        if (!empty($filters['fecha_desde'])) {
-            $where[] = "reg.fecha >= ?";
-            $params[] = $filters['fecha_desde'];
-        }
-        if (!empty($filters['fecha_hasta'])) {
-            $where[] = "reg.fecha <= ?";
-            $params[] = $filters['fecha_hasta'];
-        }
-        if (!empty($filters['curso_id'])) {
-            $where[] = "reg.curso_id = ?";
-            $params[] = $filters['curso_id'];
-        }
-        if (!empty($filters['turno'])) {
-            $where[] = "reg.turno = ?";
-            $params[] = $filters['turno'];
-        }
-        if (!empty($filters['especialidad_id'])) {
-            $where[] = "cur.especialidad_id = ?";
-            $params[] = $filters['especialidad_id'];
-        }
-        if (!empty($filters['materia_id'])) {
-            $where[] = "reg.materia_id = ?";
-            $params[] = $filters['materia_id'];
-        }
-        if (!empty($filters['preceptor_id'])) {
-            $where[] = "reg.preceptor_id = ?";
-            $params[] = $filters['preceptor_id'];
-        }
-        if (!empty($filters['alumno_id'])) {
-            $where[] = "det.alumno_id = ?";
-            $params[] = $filters['alumno_id'];
-        }
-        if (!empty($anio_grafico)) {
-            $where[] = "cur.anio = ?";
-            $params[] = $anio_grafico;
-        }
+    // ------------------------------------------------------------------
+    // Asistencia e inasistencias con UN solo criterio (el del resto del
+    // sistema): las faltas salen de resumen_asistencia_diaria (turno
+    // principal y contraturno, tope 1 por día) y la base son los
+    // "alumno-días" con toma (alumno, curso, fecha con al menos un registro
+    // no anulado). Asistencia % = (alumno-días - faltas) / alumno-días.
+    // Lo usan las tarjetas y gráficos de Reportes, el panel del Directivo y
+    // el panel del Admin, así todos muestran las mismas cifras.
+    // ------------------------------------------------------------------
 
-        $whereClause = implode(' AND ', $where);
-
-        $sql = "SELECT 
-                    cur.id,
-                    CONCAT(cur.anio, '° ', cur.division) as division,
-                    esp.nombre as especialidad,
-                    COUNT(DISTINCT CONCAT(reg.fecha, reg.turno, det.alumno_id)) as jornadas_total,
-                    SUM(CASE WHEN det.estado = 'ausente' THEN 1 ELSE 0 END) as ausentes_total
-                FROM detalles_asistencia det
-                JOIN registros_asistencia reg ON det.registro_id = reg.id
-                JOIN cursos cur ON reg.curso_id = cur.id
-                LEFT JOIN especialidades esp ON cur.especialidad_id = esp.id
-                WHERE $whereClause
-                GROUP BY cur.id, cur.anio, cur.division, esp.nombre
-                ORDER BY division";
-
-        $stmt = $db->prepare($sql);
-        $stmt->execute($params);
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        $presentismo = [];
-        foreach ($result as $row) {
-            $porcentaje = 0;
-            if ($row['jornadas_total'] > 0) {
-                $porcentaje = round((($row['jornadas_total'] - $row['ausentes_total']) / $row['jornadas_total']) * 100, 1);
-            }
-            $presentismo[] = [
-                'division' => $row['division'],
-                'especialidad' => $row['especialidad'],
-                'porcentaje' => $porcentaje
-            ];
-        }
-
-        return $presentismo;
+    /** Porcentaje de asistencia, o null si no hubo tomas. */
+    public static function porcentajeAsistencia(int $alumnoDias, float $faltas): ?float {
+        if ($alumnoDias <= 0) return null;
+        return round(max(0, $alumnoDias - $faltas) / $alumnoDias * 100, 1);
     }
 
-    public static function getInasistenciasPorCurso($filters = []) {
+    /** Cantidad de alumno-días con toma para los filtros de Reportes. */
+    private static function alumnoDias(array $filters): int {
         $db = Database::getConnection();
         $params = [];
-        $where = ["reg.estado != 'anulada'"];
-
-        if (!empty($filters['fecha_desde'])) {
-            $where[] = "reg.fecha >= ?";
-            $params[] = $filters['fecha_desde'];
-        }
-        if (!empty($filters['fecha_hasta'])) {
-            $where[] = "reg.fecha <= ?";
-            $params[] = $filters['fecha_hasta'];
-        }
-        if (!empty($filters['curso_id'])) {
-            $where[] = "reg.curso_id = ?";
-            $params[] = $filters['curso_id'];
-        }
-        if (!empty($filters['turno'])) {
-            $where[] = "reg.turno = ?";
-            $params[] = $filters['turno'];
-        }
-        if (!empty($filters['especialidad_id'])) {
-            $where[] = "cur.especialidad_id = ?";
-            $params[] = $filters['especialidad_id'];
-        }
-        if (!empty($filters['alumno_id'])) {
-            $where[] = "det.alumno_id = ?";
-            $params[] = $filters['alumno_id'];
-        }
-
-        $whereClause = implode(' AND ', $where);
-
-        $sql = "SELECT 
-                    cur.id,
-                    CONCAT(cur.anio, '° ', cur.division) as division,
-                    esp.nombre as especialidad,
-                    cur.turno,
-                    COUNT(DISTINCT CONCAT(reg.fecha, reg.turno, det.alumno_id)) as jornadas_total,
-                    SUM(CASE WHEN det.estado = 'ausente' THEN 1 ELSE 0 END) as ausentes_total
+        $sql = "SELECT COUNT(DISTINCT det.alumno_id, reg.curso_id, reg.fecha)
                 FROM detalles_asistencia det
                 JOIN registros_asistencia reg ON det.registro_id = reg.id
+                JOIN usuarios alu ON det.alumno_id = alu.id
                 JOIN cursos cur ON reg.curso_id = cur.id
-                LEFT JOIN especialidades esp ON cur.especialidad_id = esp.id
-                WHERE $whereClause
-                GROUP BY cur.id, cur.anio, cur.division, esp.nombre, cur.turno
-                ORDER BY ausentes_total DESC
-                LIMIT 6";
-
+                WHERE 1=1";
+        $sql = self::aplicarFiltrosComunes($sql, $filters, $params, false);
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
-        $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return (int) $stmt->fetchColumn();
+    }
 
-        $inasistencias = [];
-        $mayor_ausentismo = null;
-        $mejor_asistencia = null;
+    /**
+     * Asistencia de un día: alumno-días con toma, faltas y porcentaje.
+     * Devuelve null si ese día no hubo ninguna toma.
+     */
+    public static function asistenciaDelDia(string $fecha): ?array {
+        $filtros = ['fecha_desde' => $fecha, 'fecha_hasta' => $fecha];
+        $alumnoDias = self::alumnoDias($filtros);
+        if ($alumnoDias === 0) return null;
+        $faltas = self::getFaltasTotalPoblacion($filtros);
+        return [
+            'fecha' => $fecha,
+            'alumnos' => $alumnoDias,
+            'faltas' => $faltas,
+            'porcentaje' => self::porcentajeAsistencia($alumnoDias, $faltas),
+        ];
+    }
 
-        foreach ($result as $row) {
-            $porcentaje = 0;
-            if ($row['jornadas_total'] > 0) {
-                $porcentaje = round(($row['ausentes_total'] / $row['jornadas_total']) * 100, 1);
-            }
-            $curso_data = [
-                'division' => $row['division'],
-                'especialidad' => $row['especialidad'],
-                'turno' => $row['turno'],
-                'porcentaje_ausentismo' => $porcentaje
-            ];
-            $inasistencias[] = $curso_data;
-
-            if (!$mayor_ausentismo || $porcentaje > $mayor_ausentismo['porcentaje_ausentismo']) {
-                $mayor_ausentismo = $curso_data;
-            }
-            if (!$mejor_asistencia || $porcentaje < $mejor_asistencia['porcentaje_ausentismo']) {
-                $mejor_asistencia = $curso_data;
-            }
+    /** Última fecha con alguna toma no anulada (opcionalmente, anterior a $antesDe). */
+    public static function ultimaFechaConTomas(?string $antesDe = null): ?string {
+        $db = Database::getConnection();
+        if ($antesDe !== null) {
+            $stmt = $db->prepare("SELECT MAX(fecha) FROM registros_asistencia WHERE estado != 'anulada' AND fecha < ?");
+            $stmt->execute([$antesDe]);
+        } else {
+            $stmt = $db->query("SELECT MAX(fecha) FROM registros_asistencia WHERE estado != 'anulada'");
         }
+        $fecha = $stmt->fetchColumn();
+        return $fecha ?: null;
+    }
 
+    /**
+     * Asistencia por curso para los filtros de Reportes (más el año del
+     * curso, opcional). Una fila por curso con tomas: alumno-días, faltas,
+     * % de asistencia y % de ausentismo.
+     */
+    public static function asistenciaPorCurso(array $filters = [], string $anio = ''): array {
+        $db = Database::getConnection();
+        $params = [];
+        $sub = "SELECT DISTINCT det.alumno_id, reg.curso_id, reg.fecha, reg.turno
+                FROM detalles_asistencia det
+                JOIN registros_asistencia reg ON det.registro_id = reg.id
+                JOIN usuarios alu ON det.alumno_id = alu.id
+                JOIN cursos cur ON reg.curso_id = cur.id
+                WHERE 1=1";
+        $sub = self::aplicarFiltrosComunes($sub, $filters, $params, false);
+        if ($anio !== '') {
+            $sub .= " AND cur.anio = ?";
+            $params[] = $anio;
+        }
+        $sql = "SELECT c.id, c.anio, c.division, c.turno, esp.nombre AS especialidad,
+                       COUNT(DISTINCT dias.alumno_id, dias.fecha) AS alumno_dias,
+                       COALESCE(SUM(res.faltas_total), 0) AS faltas
+                FROM ($sub) dias
+                JOIN cursos c ON c.id = dias.curso_id
+                LEFT JOIN especialidades esp ON esp.id = c.especialidad_id
+                LEFT JOIN resumen_asistencia_diaria res
+                    ON res.alumno_id = dias.alumno_id AND res.curso_id = dias.curso_id
+                   AND res.fecha = dias.fecha AND res.turno = dias.turno
+                GROUP BY c.id, c.anio, c.division, c.turno, esp.nombre
+                ORDER BY c.anio, c.division";
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        return array_map(function ($r) {
+            $alumnoDias = (int) $r['alumno_dias'];
+            $faltas = (float) $r['faltas'];
+            $asistencia = self::porcentajeAsistencia($alumnoDias, $faltas) ?? 0;
+            return [
+                'curso_id' => (int) $r['id'],
+                'division' => $r['anio'] . '° ' . $r['division'],
+                'especialidad' => $r['especialidad'],
+                'turno' => $r['turno'],
+                'alumno_dias' => $alumnoDias,
+                'faltas' => $faltas,
+                'porcentaje' => $asistencia,
+                'porcentaje_ausentismo' => round(100 - $asistencia, 1),
+            ];
+        }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** % de asistencia por división (gráfico de Reportes y del Directivo). */
+    public static function getPresentismoPorDivision($filters = [], $anio_grafico = '') {
+        return array_map(fn($c) => [
+            'division' => $c['division'],
+            'especialidad' => $c['especialidad'],
+            'porcentaje' => $c['porcentaje'],
+        ], self::asistenciaPorCurso($filters, (string) $anio_grafico));
+    }
+
+    /** Los 6 cursos con más ausentismo, y el de mayor y menor (tarjetas de Reportes). */
+    public static function getInasistenciasPorCurso($filters = []) {
+        $cursos = self::asistenciaPorCurso($filters);
+        usort($cursos, fn($a, $b) => $b['porcentaje_ausentismo'] <=> $a['porcentaje_ausentismo']);
+        $inasistencias = array_map(fn($c) => [
+            'division' => $c['division'],
+            'especialidad' => $c['especialidad'],
+            'turno' => $c['turno'],
+            'porcentaje_ausentismo' => $c['porcentaje_ausentismo'],
+        ], array_slice($cursos, 0, 6));
+        $mayor = $inasistencias[0] ?? null;
+        $mejor = null;
+        foreach ($inasistencias as $c) {
+            if (!$mejor || $c['porcentaje_ausentismo'] < $mejor['porcentaje_ausentismo']) $mejor = $c;
+        }
         return [
             'cursos' => $inasistencias,
-            'mayor_ausentismo' => $mayor_ausentismo,
-            'mejor_asistencia' => $mejor_asistencia
+            'mayor_ausentismo' => $mayor,
+            'mejor_asistencia' => $mejor,
         ];
     }
 
