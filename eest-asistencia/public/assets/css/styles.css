@@ -549,24 +549,6 @@ svg {
     border-right: 1px solid #E9ECEF;
 }
 
-.header-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 20px;
-    border: none;
-    border-radius: 16px;
-    background: var(--primary-dark);
-    color: white;
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--transition);
-}
-
-.header-btn:hover {
-    background: var(--primary-medium);
-}
-
 .header-icon-btn {
     width: 44px;
     height: 44px;
@@ -1754,7 +1736,6 @@ body > *:first-child {
     .dashboard-header-right { width: 100%; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 12px; }
     .dashboard-header-right .header-user-info { display: none; }
     .header-actions { flex-direction: row; flex-wrap: nowrap; gap: 10px; padding-right: 12px; }
-    .header-btn { padding: 8px 14px; font-size: 13px; }
     .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     .data-table-container, .data-table-scroll { max-width: 100%; overflow-x: auto; }
     .table-toolbar { flex-wrap: wrap; }
@@ -1844,7 +1825,6 @@ body > *:first-child {
 }
 
 /* ── Encabezado ── */
-.header-btn { text-decoration: none; font-family: inherit; }
 button.header-user {
     background: none;
     border: none;

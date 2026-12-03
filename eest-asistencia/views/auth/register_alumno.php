@@ -4,7 +4,7 @@ require_once __DIR__ . '/../../models/Matricula.php';
 // alumno elige uno solo y con eso quedan definidos curso, división, turno y
 // especialidad (reglas_del_sistema.md §4).
 $cursos = Matricula::cursosActivos();
-$css_path = url('assets/css/styles.css?v=4');
+$css_path = url('assets/css/styles.css?v=5');
 ?>
 <!DOCTYPE html>
 <html lang="es">

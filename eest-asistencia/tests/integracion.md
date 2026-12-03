@@ -79,8 +79,13 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 ## 7. Alertas 10 / 20 / 28
 - [ ] Cargar ausencias hasta superar 10, 20 y 28 faltas (o bajar los
   umbrales en Gestión Técnica para probar rápido).
-- [ ] 10 → tutor, alumno y preceptor; 20 → también Directivo (Alertas y
-  Telecomunicados, "Marcar acta realizada"); 28 → también Admin (Dashboard).
+- [ ] 10 → tutor, alumno y preceptor; 20 → también Directivo (Inicio →
+  "Alumnos con muchas faltas" → "Ver todos", "Marcar acta realizada");
+  28 → también Admin (Dashboard).
+- [ ] La tarjeta "Alumnos con muchas faltas" del Inicio del Directivo cuenta
+  los alumnos por umbral y las actas pendientes; al marcar un acta, baja
+  el número de pendientes. Los filtros de curso, umbral y "Solo actas
+  pendientes" funcionan.
 - [ ] Cada umbral llega una sola vez.
 
 ## 8. Mensajería y polling
@@ -132,7 +137,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   Mensajes, Reportes, Gestión Técnica. Sin Horarios ni Asistencia:
   `index.php?page=admin/horarios` vuelve al Panel.
 - [ ] Menú del Directivo: Panel, Solicitudes, Vinculaciones, Reemplazos,
-  Asistencia, Correcciones, Alertas, Notificaciones, Mensajes, Mi Perfil.
+  Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil.
 - [ ] Menú del Preceptor: Panel, Asistencia, Historial, Alumnos,
   Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil.
 - [ ] Menú del Alumno: Panel, Asistencia, Horarios, Notificaciones,
@@ -149,3 +154,16 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   (con la ×, con Esc y con clic afuera) y mandar un mensaje.
 - [ ] Mi Perfil se ve igual en todos los roles: título, tarjeta con avatar,
   nombre, insignias, botones y datos.
+
+## 14. Comunicados
+- [ ] El Admin no tiene el botón "Comunicado Global" en el encabezado.
+  `index.php?page=admin/comunicados` vuelve al Panel, y las acciones POST
+  `admin_create_comunicado`, `admin_update_comunicado` y
+  `admin_toggle_comunicado` responden 403.
+- [ ] El Admin sigue viendo el último comunicado vigente en su Panel.
+- [ ] Directivo → Comunicados: crear uno para Alumno y Padre/Tutor →
+  lo ven lucas.alumno@ y carlos.padre@, y no lo ve el preceptor.
+- [ ] Editarlo (título y vencimiento) y desactivarlo: deja de verse en el
+  Alumno y en el Padre/Tutor.
+- [ ] Un comunicado vencido aparece como "Vencido" en el Directivo y ya no
+  se muestra en los demás paneles.

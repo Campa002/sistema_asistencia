@@ -18,10 +18,10 @@ if (!is_post() && ($page === 'logout' || (string) ($_GET['action'] ?? '') === 'l
     redirect_by_role();
 }
 
-// Admin → Asistencia se pasó al Directivo (Correcciones) y Admin → Horarios
-// al Alumno (cada alumno ve el de su curso): las rutas viejas llevan al
-// panel del usuario.
-if ($page === 'admin/asistencias' || $page === 'admin/horarios') {
+// Admin → Asistencia se pasó al Directivo (Correcciones), Admin → Horarios
+// al Alumno (cada alumno ve el de su curso) y Admin → Comunicados al
+// Directivo: las rutas viejas llevan al panel del usuario.
+if (in_array($page, ['admin/asistencias', 'admin/horarios', 'admin/comunicados'], true)) {
     if (is_logged_in() && ($_SESSION['rol'] ?? '') === 'admin') {
         redirect('index.php?page=admin/dashboard');
     }
@@ -316,7 +316,6 @@ if (is_post()) {
     require_once __DIR__ . '/../controllers/AdminCursosController.php';
     require_once __DIR__ . '/../controllers/AdminMensajesController.php';
     require_once __DIR__ . '/../controllers/AdminReportesController.php';
-    require_once __DIR__ . '/../controllers/AdminComunicadosController.php';
     require_once __DIR__ . '/../controllers/AdminGestionTecnicaController.php';
     require_once __DIR__ . '/../controllers/AdminPerfilController.php';
     require_once __DIR__ . '/../controllers/AdminMateriasController.php';
@@ -380,14 +379,12 @@ if (is_post()) {
             AdminReportesController::handlePost();
             break;
         case 'admin_create_comunicado':
-            AdminComunicadosController::create();
-            break;
         case 'admin_update_comunicado':
-            AdminComunicadosController::update();
-            break;
         case 'admin_toggle_comunicado':
-            AdminComunicadosController::toggleActivo();
-            break;
+            // Los comunicados los publica el Directivo, desde su panel.
+            http_response_code(403);
+            echo 'Esta acción ya no está disponible: los comunicados los publica la Dirección.';
+            exit;
         case 'admin_actualizar_configuracion':
             AdminGestionTecnicaController::actualizarConfiguracion();
             break;
@@ -457,7 +454,6 @@ $protected_routes = [
     'admin/materias'        => ['admin'],
     'admin/mensajes'        => ['admin'],
     'admin/reportes'        => ['admin'],
-    'admin/comunicados'     => ['admin'],
     'admin/configuracion'   => ['admin'],
 
     'directivo/dashboard'   => ['directivo'],

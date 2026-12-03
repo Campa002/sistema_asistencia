@@ -287,7 +287,6 @@ $linkReportes = $periodoDesde
                     <div class="dashboard-card">
                         <div class="dashboard-card-header">
                             <h3 style="color: #6C757D; text-transform: uppercase; font-size: 15px; font-weight: 600;">Comunicados Recientes</h3>
-                            <a href="index.php?page=admin/comunicados" class="card-action-btn" style="text-decoration: none;">Ver todos</a>
                         </div>
 
                         <?php if ($ultimoComunicado): ?>
@@ -305,7 +304,7 @@ $linkReportes = $periodoDesde
                             <p class="notice-meta"><?= e(format_date($ultimoComunicado['created_at'], 'd/m/Y')) ?></p>
                         </div>
                         <?php else: ?>
-                        <p style="color: #6C757D; padding: 8px 0;">No hay comunicados publicados todavía.</p>
+                        <p style="color: #6C757D; padding: 8px 0;">No hay comunicados vigentes. Los publica la Dirección.</p>
                         <?php endif; ?>
                     </div>
                 </div>

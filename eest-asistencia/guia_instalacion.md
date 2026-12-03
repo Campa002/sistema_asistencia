@@ -88,7 +88,7 @@ lista completa, con el curso de cada uno, está en el `README.md`.
 | Rol | Email | Para probar |
 |---|---|---|
 | Administrador | `admin@eest1.edu.ar` | Todo el panel de Administración. |
-| Directivo | `directivo@eest1.edu.ar` | Solicitudes, vinculaciones, reemplazos, alertas. |
+| Directivo | `directivo@eest1.edu.ar` | Solicitudes, vinculaciones, reemplazos, comunicados y alumnos con muchas faltas. |
 | Preceptor | `preceptor.demo@eest1.edu.ar` | Toma de asistencia de 4° 1ª y 4° 2ª con el horario real. |
 | Alumno | `lucas.alumno@eest1.edu.ar` | Panel del alumno (4° 1ª). |
 | Padre/Tutor | `carlos.padre@eest1.edu.ar` | Panel del tutor (padre de Lucas). |

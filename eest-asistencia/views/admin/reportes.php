@@ -673,7 +673,6 @@ foreach ($presentismo_por_division as $item) {
         .btn-outline,
         .btn-primary,
         .btn-primary-sm,
-        .header-btn,
         .header-icon-btn,
         .header-user,
         .table-header,

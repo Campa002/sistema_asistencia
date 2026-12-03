@@ -11,7 +11,8 @@
  *   $encabezado_rol       Línea chica debajo del nombre.
  *   $encabezado_acciones  HTML de los botones de la izquierda del usuario
  *                         (ya escapado por quien lo arma). En el Admin, por
- *                         defecto: "Comunicado Global" y Gestión Técnica.
+ *                         defecto: Gestión Técnica. Los comunicados los
+ *                         publica el Directivo, desde su panel.
  *   $encabezado_perfil    ['href' => ...] o ['onclick' => ...]: adónde lleva
  *                         el clic en el usuario. En el Admin, por defecto,
  *                         a Mi Perfil.
@@ -40,8 +41,7 @@ $encabezado_nombre = $encabezado_nombre ?? trim(($_SESSION['nombre'] ?? '') . ' 
 $encabezado_rol = $encabezado_rol ?? ($descripcionPorRol[$rolSesion] ?? '');
 if ($rolSesion === 'admin') {
     $encabezado_acciones = $encabezado_acciones ?? (
-        '<a href="' . url('index.php?page=admin/comunicados') . '" class="header-btn">' . icono('notificaciones', 18) . ' Comunicado Global</a>'
-        . '<a href="' . url('index.php?page=admin/configuracion') . '" class="header-icon-btn" title="Gestión Técnica" aria-label="Gestión Técnica">' . icono('configuracion', 22) . '</a>'
+        '<a href="' . url('index.php?page=admin/configuracion') . '" class="header-icon-btn" title="Gestión Técnica" aria-label="Gestión Técnica">' . icono('configuracion', 22) . '</a>'
     );
     $encabezado_perfil = $encabezado_perfil ?? ['href' => url('index.php?page=admin/perfil')];
 }

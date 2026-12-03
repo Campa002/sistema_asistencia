@@ -20,8 +20,8 @@ reportes.
 
 | Rol | Qué hace |
 |---|---|
-| **Administrador** | Usuarios (incluido restablecer contraseñas), cursos, materias, cierre mensual, reportes CSV/PDF, comunicados, configuración, backups, mensajes institucionales. |
-| **Directivo** | Aprueba alumnos (y los matricula) y vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional, corrige meses cerrados y resuelve justificaciones fuera de término (Correcciones, con auditoría), alertas de 10/20/28 faltas con registro de actas, mensajes con Administración. |
+| **Administrador** | Usuarios (incluido restablecer contraseñas), cursos, materias, cierre mensual, reportes CSV/PDF, configuración, backups, mensajes institucionales. Ve los comunicados, pero no los publica. |
+| **Directivo** | Aprueba alumnos (y los matricula) y vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional, corrige meses cerrados y resuelve justificaciones fuera de término (Correcciones, con auditoría), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
 | **Preceptor** | Toma asistencia por materia (con regla de 15 minutos), edita dentro del mes abierto, registra retiros anticipados, aprueba/rechaza justificaciones, mensajes con tutores y Administración. |
 | **Alumno** | Consulta su asistencia, faltas, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |
 | **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados, envía justificaciones y conversa con el preceptor. Crea su contraseña en "Primer acceso" con un código que le entrega la Dirección. |
@@ -37,8 +37,8 @@ propio de esa pantalla.
 
 | Rol | Menú lateral |
 |---|---|
-| **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Gestión Técnica. Mi Perfil y Comunicado Global, desde el encabezado. |
-| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Correcciones, Alertas, Notificaciones, Mensajes, Mi Perfil. |
+| **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Gestión Técnica. Mi Perfil, desde el encabezado. |
+| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil. Las alertas de 10/20/28 faltas están en el Panel ("Alumnos con muchas faltas" → "Ver todos"). |
 | **Preceptor** | Panel, Asistencia, Historial, Alumnos, Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil. |
 | **Alumno** | Panel, Asistencia, Horarios, Notificaciones, Padre/Tutor, Mi Perfil. |
 | **Padre/Tutor** | Resumen, Registro, Mensajes, Justificaciones, Mi Perfil. Registro y Justificaciones aparecen cuando tiene un alumno vinculado. |
@@ -102,7 +102,7 @@ Si un usuario olvida su contraseña, el Administrador le asigna una provisoria d
 | Email | Nombre | Rol | Curso | Para probar |
 |---|---|---|---|---|
 | `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, materias, reportes, cierre mensual, recálculo, backups). |
-| `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Solicitudes de alumnos y vinculaciones, reemplazos, alertas con actas, correcciones de meses cerrados y justificaciones fuera de término, mensajes con Administración. |
+| `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Solicitudes de alumnos y vinculaciones, reemplazos, comunicados, alumnos con muchas faltas y actas, correcciones de meses cerrados y justificaciones fuera de término, mensajes con Administración. |
 | `directivo.demo@eest1.edu.ar` | Gabriela Romero | Directivo | — | Otra directiva; tiene una conversación con Administración. |
 | `directivo2.demo@eest1.edu.ar` | Héctor Villalba | Directivo | — | Otro directivo (alertas y mensajes por usuario). |
 | `laura.directora@eest1.edu.ar` | Laura Gutiérrez | Directivo | — | Otra directiva. |

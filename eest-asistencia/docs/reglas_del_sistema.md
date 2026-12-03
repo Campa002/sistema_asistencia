@@ -46,7 +46,7 @@ El Administrador tiene permisos completos sobre el sistema.
 
 Puede crear, editar, borrar, auditar, corregir y configurar.
 
-Puede gestionar usuarios, cursos, materias, horarios, reportes, parámetros técnicos, comunicados globales y mantenimiento.
+Puede gestionar usuarios, cursos, materias, horarios, reportes, parámetros técnicos y mantenimiento. Ve los comunicados globales, pero no los publica (los publica el Directivo).
 
 Hace el cierre mensual (Gestión Técnica). No corrige asistencias: las correcciones de meses cerrados las hace el Directivo.
 
@@ -62,7 +62,9 @@ Puede asignar y gestionar reemplazos de preceptores.
 
 Puede consultar asistencia institucional.
 
-Puede ver alertas, telecomunicados y notificaciones.
+Puede ver alertas y notificaciones. En su Inicio ve los alumnos que llegaron a 10, 20 o 28 faltas y registra las actas formales.
+
+El Directivo publica los comunicados globales: los crea, los edita y los activa o desactiva (sección Comunicados).
 
 El Directivo corrige meses cerrados y resuelve justificaciones fuera de término (sección Correcciones): corrige el estado de un alumno en un registro de un mes que el Preceptor ya no puede editar, anula registros y aprueba o rechaza las justificaciones que quedaron pendientes cuando se cerró el mes. Siempre con motivo y queda en la auditoría.
 
@@ -364,4 +366,4 @@ Matriz de alertas:
 - El Administrador no puede ver las conversaciones privadas entre Padre/Tutor y Preceptor.
 
 ## 18. Comunicado Global
-Aviso interno del Administrador, visible al ingresar o en panel de notificaciones.
+Aviso institucional que publica el Directivo. Elige a qué roles va dirigido (o a toda la comunidad), la prioridad y hasta cuándo está vigente. Lo ven los roles destinatarios mientras esté activo y no vencido. El Administrador lo ve, pero no lo crea ni lo modifica.
