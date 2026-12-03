@@ -93,7 +93,7 @@ function campoAjuste(array $conf): void {
     .opciones-avanzadas > summary { cursor: pointer; padding: 14px 0; font-weight: 700; color: #071D3A; list-style: revert; }
     .opciones-avanzadas[open] > summary { border-bottom: 1px solid #E9ECEF; }
     .opciones-avanzadas__detalle { font-size: 12px; color: #6C757D; background: #F8F9FA; border-radius: 8px; padding: 10px 12px; margin: 0 0 16px; white-space: pre-wrap; word-break: break-word; }
-    @media (max-width: 900px) { .ajustes-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .ajustes-grid { grid-template-columns: 1fr; } .config-grid { grid-template-columns: 1fr !important; } }
 </style>
 <div class="dashboard-wrapper">
     <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
@@ -155,7 +155,7 @@ function campoAjuste(array $conf): void {
                 </div>
             <?php endif; ?>
 
-            <div style="margin-top: 24px; display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
+            <div class="config-grid" style="margin-top: 24px; display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
                 <!-- Parámetros del Sistema -->
                 <div class="dashboard-card" style="border: 2px solid #DEE2E6;">
                     <div class="dashboard-card-header">

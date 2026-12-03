@@ -84,7 +84,7 @@ class Mensaje {
     public static function getParticipantesByConversacionId($conversacionId) {
         $db = Database::getConnection();
         $sql = "
-            SELECT u.id, u.nombre, u.apellido, u.rol, u.email, u.estado, cp.ultimo_leido
+            SELECT u.id, u.nombre, u.apellido, u.rol, u.email, u.estado, u.created_at, cp.ultimo_leido
             FROM conversacion_participantes cp
             JOIN usuarios u ON cp.usuario_id = u.id
             WHERE cp.conversacion_id = ?

@@ -502,7 +502,10 @@ $usuario = $portal['usuario'];
 <style>
   .btn-nuevo-msg { background: var(--blue-btn, #3498DB); color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .pt-label { display: block; font-size: 12px; font-weight: 600; color: #6C757D; text-transform: uppercase; margin-bottom: 6px; }
-  .pt-input { width: 100%; border: 1px solid #dfe3e8; border-radius: 8px; padding: 9px 12px; font-size: 14px; margin-bottom: 12px; }
+  .pt-input { width: 100%; border: 1px solid #dfe3e8; border-radius: 8px; padding: 9px 12px; font-size: 14px; margin-bottom: 12px; font-family: inherit; box-sizing: border-box; }
+  textarea.pt-input { resize: vertical; min-height: 110px; }
+  #modal-nuevo-msg-pt .confirm-modal__acciones { justify-content: flex-end; }
+  .msg-vacio { padding: 24px 20px; color: #6C757D; font-size: 13px; text-align: center; line-height: 1.5; }
 </style>
 <div class="confirm-overlay" id="modal-nuevo-msg-pt" style="display:none;">
   <div class="confirm-modal" style="max-width:400px;text-align:left;">
@@ -594,6 +597,6 @@ $usuario = $portal['usuario'];
 </script>
 <script src="../public/assets/js/toast.js"></script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/padretutor.js?v=9"></script>
+<script src="../public/assets/js/padretutor.js?v=10"></script>
 
 </div>

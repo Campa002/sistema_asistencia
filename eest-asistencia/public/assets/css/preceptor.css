@@ -802,3 +802,15 @@ body.preceptor-menu-open {
 .notif-card-fecha { font-size: 12px; color: var(--gray-400); }
 .notif-card-titulo { font-weight: 700; font-size: 14px; color: var(--gray-800, #1A2B4C); margin-bottom: 4px; }
 .notif-card-texto { font-size: 13px; color: var(--gray-600); margin-bottom: 8px; line-height: 1.4; }
+
+/* Mensajes en celular: una columna. La bandeja ocupa todo el ancho y, al
+   abrir una conversación, se muestra solo el chat con "Volver". */
+#preceptor-portal-root .msg-volver { display: none; }
+.msg-vacio { padding: 24px 20px; color: var(--gray-500); font-size: 13px; text-align: center; line-height: 1.5; }
+@media (max-width: 768px) {
+  #preceptor-portal-root .msg-layout { grid-template-columns: 1fr; height: auto; min-height: calc(100vh - var(--header-h) - 160px); }
+  #preceptor-portal-root .msg-panel { display: none; border-radius: var(--radius); border-left: none; min-height: 70vh; }
+  #preceptor-portal-root .msg-layout.chat-abierto .msg-sidebar { display: none; }
+  #preceptor-portal-root .msg-layout.chat-abierto .msg-panel { display: flex; }
+  #preceptor-portal-root .msg-volver { display: inline-flex; align-items: center; gap: 4px; }
+}

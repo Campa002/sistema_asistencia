@@ -291,6 +291,12 @@ function nowTime(){
 // ═══════════════════════════════════════
 function renderMsgList(){
   const list = document.getElementById('msg-list');
+  if (!filteredMsgs.length) {
+    list.innerHTML = msgsData.length
+      ? '<div class="msg-vacio">No hay conversaciones que coincidan con la búsqueda.</div>'
+      : '<div class="msg-vacio">Todavía no tenés conversaciones.<br>Con "Nuevo mensaje" le escribís al preceptor de tu hijo/a.</div>';
+    return;
+  }
   list.innerHTML = filteredMsgs.map(m=>`
     <div class="msg-item ${activeConv===m.id?'active':''}" onclick="openConv(${m.id})">
       <div class="msg-avatar">

@@ -70,7 +70,7 @@ $rolNombres = [
             </div>
         <?php endif; ?>
 
-        <div class="chat-container">
+        <div class="chat-container <?= ($conversacionSeleccionada && $otroParticipante) ? 'con-conversacion' : '' ?>">
             <!-- Columna 1: Lista de conversaciones -->
             <div class="chat-sidebar">
                 <div class="chat-sidebar-header">
@@ -179,6 +179,9 @@ $rolNombres = [
             <div class="chat-main">
                 <?php if ($conversacionSeleccionada && $otroParticipante): ?>
                     <div class="chat-main-header">
+                        <a href="index.php?page=admin/mensajes" class="chat-volver" aria-label="Volver a la bandeja">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+                        </a>
                         <div class="chat-main-header-info">
                             <div class="chat-main-avatar">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -198,8 +201,8 @@ $rolNombres = [
                     <div class="chat-messages" id="chatMessages">
                         <?php if (empty($mensajesSeleccionados)): ?>
                             <div class="empty-chat">
-                                <p>No hay mensajes aún</p>
-                                <p>Envía un mensaje para iniciar la conversación</p>
+                                <p>Todavía no hay mensajes.</p>
+                                <p>Escribí abajo para empezar la conversación.</p>
                             </div>
                         <?php else: ?>
                             <?php foreach ($mensajesSeleccionados as $msg): ?>
@@ -224,7 +227,7 @@ $rolNombres = [
                             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                             <input type="hidden" name="conversacion_id" value="<?= e($conversacionSeleccionada['id']) ?>">
                             <div class="chat-input-wrapper">
-                                <input type="text" name="contenido" class="chat-input" placeholder="Escribe un mensaje..." required>
+                                <input type="text" name="contenido" class="chat-input" placeholder="Escribí un mensaje..." required>
                                 <button type="submit" class="chat-send-btn">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M22 2L11 13M22 2l-7 20-4-9-9-4L22 2z"/>
@@ -267,6 +270,7 @@ $rolNombres = [
                             </svg>
                             <span><?= e($otroParticipante['email']) ?></span>
                         </div>
+                        <?php if (!empty($otroParticipante['created_at'])): ?>
                         <div class="chat-info-item">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
@@ -274,12 +278,13 @@ $rolNombres = [
                                 <line x1="8" y1="2" x2="8" y2="6"/>
                                 <line x1="3" y1="10" x2="21" y2="10"/>
                             </svg>
-                            <span>Activo desde <?= e(date('d/m/Y', strtotime($otroParticipante['created_at'] ?? 'N/A'))) ?></span>
+                            <span>Usuario desde <?= e(date('d/m/Y', strtotime($otroParticipante['created_at']))) ?></span>
                         </div>
+                        <?php endif; ?>
                     </div>
                 <?php else: ?>
                     <div class="chat-info-empty">
-                        <p>Selecciona una conversación<br>para ver la información</p>
+                        <p>Seleccioná una conversación<br>para ver sus datos</p>
                     </div>
                 <?php endif; ?>
             </div>
@@ -291,7 +296,7 @@ $rolNombres = [
         <div class="modal-content modal-medium">
             <div class="modal-header">
                 <h2>Nueva conversación</h2>
-                <button class="modal-close-btn" onclick="closeNewConversationModal()">
+                <button type="button" class="modal-close-btn" onclick="closeNewConversationModal()" aria-label="Cerrar">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -304,9 +309,9 @@ $rolNombres = [
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 
                 <div class="form-group">
-                    <label for="destinatario">Seleccionar destinatario</label>
+                    <label for="destinatario">Destinatario</label>
                     <select id="destinatario" name="destinatario_id" class="filter-input" required>
-                        <option value="">Selecciona un usuario</option>
+                        <option value="">Elegí a quién escribirle</option>
                         <?php foreach ($allowedRecipients as $rol => $users): ?>
                             <optgroup label="<?= e($rolNombres[$rol]) ?>">
                                 <?php foreach ($users as $user): ?>
@@ -322,13 +327,13 @@ $rolNombres = [
                 </div>
                 
                 <div class="form-group">
-                    <label for="newMessage">Primer mensaje</label>
-                    <textarea id="newMessage" name="contenido" class="filter-input" rows="4" placeholder="Escribe tu mensaje..." required></textarea>
+                    <label for="newMessage">Mensaje</label>
+                    <textarea id="newMessage" name="contenido" class="filter-input" rows="5" placeholder="Escribí tu mensaje..." required></textarea>
                 </div>
                 
-                <div class="form-actions">
+                <div class="modal-actions">
                     <button type="button" class="btn-outline" onclick="closeNewConversationModal()">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Iniciar conversación</button>
+                    <button type="submit" class="btn btn-primary">Enviar</button>
                 </div>
             </form>
         </div>
@@ -368,7 +373,7 @@ $rolNombres = [
 }
 
 .unread-badge {
-    background: #007BFF;
+    background: #006397;
     color: white;
     font-size: 12px;
     font-weight: 700;
@@ -421,7 +426,7 @@ $rolNombres = [
 }
 
 .filter-btn.active {
-    background: #007BFF;
+    background: #006397;
     color: white;
 }
 
@@ -433,7 +438,7 @@ $rolNombres = [
 .btn-new-conversation {
     width: 100%;
     padding: 10px 16px;
-    background: #007BFF;
+    background: #006397;
     color: white;
     border: none;
     border-radius: 8px;
@@ -447,7 +452,7 @@ $rolNombres = [
 }
 
 .btn-new-conversation:hover {
-    background: #0056b3;
+    background: #004D75;
 }
 
 .chat-list {
@@ -669,7 +674,7 @@ $rolNombres = [
 }
 
 .chat-send-btn {
-    background: #007BFF;
+    background: #006397;
     color: white;
     border: none;
     width: 40px;
@@ -683,7 +688,7 @@ $rolNombres = [
 }
 
 .chat-send-btn:hover {
-    background: #0056b3;
+    background: #004D75;
 }
 
 .empty-chat,
@@ -741,7 +746,7 @@ $rolNombres = [
 
 .chat-info-role {
     font-size: 14px;
-    color: #007BFF;
+    color: #006397;
     font-weight: 600;
 }
 
@@ -776,27 +781,33 @@ $rolNombres = [
     color: #6C757D;
 }
 
-/* Modal Medium */
-.modal-content.modal-medium {
-    max-width: 500px;
+/* El modal usa el estilo compartido de styles.css (.modal, .modal-content). */
+
+/* Botón "volver" del chat: solo en celular */
+.chat-volver {
+    display: none;
+    color: #071D3A;
+    margin-right: 8px;
+    padding: 6px;
+    border-radius: 8px;
+}
+.chat-volver:hover { background: #F1F3F5; }
+
+/* Pantallas medianas: sin la columna de datos de contacto */
+@media (max-width: 1200px) {
+    .chat-info { display: none; }
 }
 
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-}
-
-.modal-close-btn {
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: #6C757D;
-}
-
-.new-conversation-form {
-    margin-top: 16px;
+/* Celular: una columna. Sin conversación abierta se ve la bandeja; con
+   una abierta, el chat (con "volver"). */
+@media (max-width: 768px) {
+    .chat-container { height: calc(100vh - 130px); height: calc(100dvh - 130px); min-height: 420px; }
+    .chat-sidebar { width: 100%; border-right: none; }
+    .chat-main { display: none; }
+    .chat-container.con-conversacion .chat-sidebar { display: none; }
+    .chat-container.con-conversacion .chat-main { display: flex; width: 100%; }
+    .chat-volver { display: inline-flex; }
+    .chat-message-bubble { max-width: 85%; }
 }
 
 .form-group {

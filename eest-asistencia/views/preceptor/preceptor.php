@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=4">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=5">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -74,7 +74,7 @@ $turno = $portal['turnoResumen'];
       </div>
 
       <div class="sidebar-role">
-        Preceptor<?php echo $turno !== '' ? ' — Turno ' . e(ucfirst($turno)) : ''; ?>
+        Preceptor<?php echo $turno === '' ? '' : ' — ' . ($turno === 'Múltiples turnos' ? 'Varios turnos' : 'Turno ' . e(ucfirst($turno))); ?>
       </div>
     </div>
 
@@ -464,8 +464,8 @@ $turno = $portal['turnoResumen'];
                 <div class="msg-panel-from" id="chat-from"></div>
                 <div class="msg-panel-sub" id="chat-sub"></div>
               </div>
-              <button class="btn btn-ghost btn-sm">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+              <button type="button" class="btn btn-ghost btn-sm msg-volver" onclick="cerrarChatMovil()" aria-label="Volver a la bandeja">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg> Volver
               </button>
             </div>
             <div class="msg-panel-body" id="chat-body"></div>
@@ -766,6 +766,6 @@ $turno = $portal['turnoResumen'];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/preceptor.js?v=11"></script>
+<script src="../public/assets/js/preceptor.js?v=12"></script>
 
 </div>

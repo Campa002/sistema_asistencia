@@ -209,7 +209,7 @@ class PreceptorController {
         $stmtU->execute([$preceptorId]);
         $usuario = $stmtU->fetch(PDO::FETCH_ASSOC);
 
-        $turnos = array_unique(array_column($cursosData, 'turno'));
+        $turnos = array_values(array_unique(array_column($cursosData, 'turnoRaw')));
         $turnoResumen = count($turnos) === 1 ? $turnos[0] : (count($turnos) > 1 ? 'Múltiples turnos' : '');
 
         // Destinatarios permitidos para "Nuevo mensaje" (reglas §17, decisión

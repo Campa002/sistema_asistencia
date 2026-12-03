@@ -52,3 +52,20 @@
   global.csrfToken = csrfToken;
   global.postJSON = postJSON;
 })(window);
+
+// Modales del Admin (.modal, ver styles.css): se cierran con Esc y con clic
+// en el fondo, en todas las páginas, además de la X y "Cancelar".
+(function () {
+  function abiertos() {
+    return Array.prototype.filter.call(document.querySelectorAll('.modal'), function (m) {
+      return window.getComputedStyle(m).display !== 'none';
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    abiertos().forEach(function (m) { m.style.display = 'none'; });
+  });
+  document.addEventListener('click', function (ev) {
+    if (ev.target && ev.target.classList && ev.target.classList.contains('modal')) ev.target.style.display = 'none';
+  });
+})();

@@ -1657,3 +1657,111 @@ body > *:first-child {
         margin-top: 0 !important;
     }
 }
+
+/* ── Modal compartido del Admin ─────────────────────────
+   Estructura: .modal (fondo, oculto por defecto; se abre con
+   style.display = 'flex') > .modal-content (ventana) > .modal-header
+   + contenido + .modal-actions. Se cierra con la X, "Cancelar", Esc o
+   clic afuera (Esc y clic afuera los maneja app.js para todas las páginas). */
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(7, 29, 58, 0.55);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+.modal-content {
+    background: #FFFFFF;
+    border-radius: 14px;
+    padding: 32px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 60px rgba(7, 29, 58, 0.28);
+    box-sizing: border-box;
+}
+.modal-content.modal-medium { max-width: 520px; }
+.modal-content.modal-large { max-width: 800px; }
+.modal-content > .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.modal-content > .modal-header h2,
+.modal-content > .modal-header h3 {
+    margin: 0;
+    color: #071D3A;
+    font-size: 22px;
+    font-weight: 800;
+}
+.modal-content .modal-close-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #6C757D;
+    font-size: 24px;
+    line-height: 1;
+    padding: 4px;
+    border-radius: 8px;
+    display: inline-flex;
+}
+.modal-content .modal-close-btn:hover { background: #F1F3F5; color: #071D3A; }
+.modal-content .form-group { margin-bottom: 18px; }
+.modal-content .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #071D3A;
+}
+.modal-content .form-group select,
+.modal-content .form-group textarea,
+.modal-content .form-group input {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+.modal-content .form-group textarea { resize: vertical; min-height: 110px; }
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+}
+@media (max-width: 600px) {
+    .modal-content { padding: 22px 18px; border-radius: 12px; }
+    .modal-actions > * { flex: 1 1 auto; }
+}
+
+/* En celular, el botón del menú queda fijo arriba a la izquierda: el
+   encabezado deja lugar para que no tape el título. */
+@media (max-width: 768px) {
+    .dashboard-header { padding-left: 76px; }
+}
+
+/* Celular: nada más ancho que la pantalla (antes el encabezado, las
+   tarjetas y las tablas estiraban todo el panel del Admin hacia la
+   derecha y cortaban el contenido, por ejemplo el chat de Mensajes). */
+@media (max-width: 768px) {
+    .main-content { min-width: 0; max-width: 100vw; }
+    .dashboard-header-right { width: 100%; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 12px; }
+    .dashboard-header-right .header-user-info { display: none; }
+    .header-actions { flex-direction: row; flex-wrap: nowrap; gap: 10px; padding-right: 12px; }
+    .header-btn { padding: 8px 14px; font-size: 13px; }
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .data-table-container, .data-table-scroll { max-width: 100%; overflow-x: auto; }
+    .table-toolbar { flex-wrap: wrap; }
+    .table-toolbar > * { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 768px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .kpi-card { min-width: 0; }
+    .btn-generar-reporte { max-width: 100%; }
+}

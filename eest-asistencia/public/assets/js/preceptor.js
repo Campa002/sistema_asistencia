@@ -1184,6 +1184,10 @@ function renderMsgs() {
     return;
   }
 
+  if (!msgsData.length) {
+    list.innerHTML = '<div class="msg-vacio">Todavía no tenés conversaciones.<br>Con el botón + le escribís a la familia de un alumno.</div>';
+    return;
+  }
   list.innerHTML = msgsData
     .map(function (message) {
       return `
@@ -1249,6 +1253,8 @@ function renderMsgs() {
 
 function openMsg(id) {
   activeMsg = id;
+  var layout = document.querySelector('#preceptor-portal-root .msg-layout');
+  if (layout) layout.classList.add('chat-abierto');
 
   const message = msgsData.find(
     function (item) {
@@ -1933,3 +1939,9 @@ document.addEventListener(
     iniciarPollingPreceptor();
   }
 );
+
+/** En celular, vuelve de la conversación a la bandeja. */
+function cerrarChatMovil() {
+  var layout = document.querySelector('#preceptor-portal-root .msg-layout');
+  if (layout) layout.classList.remove('chat-abierto');
+}
