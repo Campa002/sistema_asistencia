@@ -322,13 +322,14 @@ class AdminReportesController {
         fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
 
         if ($modo_reporte === 'resumen') {
-            fputcsv($output, ['Alumno', 'Curso/División', 'Especialidad', 'Turno', 'Presentes', 'Ausentes', 'Llegadas Tarde', 'Ausentes con Presente', 'Justificados', 'Retiros Anticipados', 'Total Faltas', 'Porcentaje Asistencia'], ';');
+            fputcsv($output, ['Alumno', 'Curso/División', 'Especialidad', 'Turno', 'Días con clase', 'Presentes', 'Ausentes', 'Llegadas Tarde', 'Ausentes con Presente', 'Justificados', 'Retiros Anticipados', 'Total Faltas', 'Porcentaje Asistencia'], ';');
             foreach ($datos_reporte['alumnos'] as $alumno) {
                 fputcsv($output, [
                     $alumno['nombre'] . ' ' . $alumno['apellido'],
                     $alumno['anio'] . '° ' . $alumno['division'],
                     $alumno['especialidad_nombre'] ?? '-',
                     $alumno['turno'] ?? '-',
+                    $alumno['dias_con_clase'],
                     $alumno['presentes'],
                     $alumno['ausentes'],
                     $alumno['llegadas_tarde'],
@@ -517,12 +518,12 @@ class AdminReportesController {
 
         $html .= '<table><thead><tr>';
         if ($modo_reporte === 'resumen') {
-            $html .= '<th>Alumno</th><th>Curso/Div.</th><th>Especialidad</th><th>Turno</th><th>Presentes</th>'
+            $html .= '<th>Alumno</th><th>Curso/Div.</th><th>Especialidad</th><th>Turno</th><th>Días c/clase</th><th>Presentes</th>'
                 . '<th>Ausentes</th><th>Tarde</th><th>Aus. c/Pres.</th><th>Justif.</th><th>Retiros</th>'
                 . '<th>Faltas</th><th>% Asist.</th></tr></thead><tbody>';
 
             if (empty($datos_reporte['alumnos'])) {
-                $html .= '<tr><td colspan="12" class="no-data">No hay resultados para los filtros seleccionados.</td></tr>';
+                $html .= '<tr><td colspan="13" class="no-data">No hay resultados para los filtros seleccionados.</td></tr>';
             } else {
                 foreach ($datos_reporte['alumnos'] as $a) {
                     $html .= '<tr>'
@@ -530,6 +531,7 @@ class AdminReportesController {
                         . '<td>' . e($a['anio'] . '° ' . $a['division']) . '</td>'
                         . '<td>' . e($a['especialidad_nombre'] ?? '-') . '</td>'
                         . '<td>' . e(ucfirst($a['turno'] ?? '-')) . '</td>'
+                        . '<td>' . e($a['dias_con_clase']) . '</td>'
                         . '<td>' . e($a['presentes']) . '</td>'
                         . '<td>' . e($a['ausentes']) . '</td>'
                         . '<td>' . e($a['llegadas_tarde']) . '</td>'

@@ -245,12 +245,23 @@ check('a igual faltas, primero la de menor asistencia', ['B', 'A'], array_column
     ['materia' => 'B', 'estado' => 'ausente'],
 ]), 'materia'));
 
+echo "\nDías con clase\n";
+check('sin registros → 0', 0, CalculadoraFaltas::contarDiasConClase([], '2026-06-30'));
+check('un día con tomas en mañana y tarde cuenta una vez', 2, CalculadoraFaltas::contarDiasConClase(['2026-05-25', '2026-05-25', '2026-05-26'], '2026-06-30'));
+check('no cuenta días posteriores a hoy', 1, CalculadoraFaltas::contarDiasConClase(['2026-06-30', '2026-07-01'], '2026-06-30'));
+check('acepta fechas con hora', 1, CalculadoraFaltas::contarDiasConClase(['2026-05-25 00:00:00', '2026-05-25'], '2026-06-30'));
+
 echo "\nPorcentaje de asistencia\n";
 check('sin días con clase → null', null, CalculadoraFaltas::porcentajeAsistencia(0, 0));
 check('20 días, 2 faltas → 90%', 90.0, CalculadoraFaltas::porcentajeAsistencia(20, 2));
 check('un decimal: 3 días, 1 falta → 66,7%', 66.7, CalculadoraFaltas::porcentajeAsistencia(3, 1));
 check('nunca negativo', 0.0, CalculadoraFaltas::porcentajeAsistencia(2, 5));
 check('faltas fraccionarias: 8 días, 1,75 faltas → 78,1%', 78.1, CalculadoraFaltas::porcentajeAsistencia(8, 1.75));
+check('alumno: (13 días con clase − 1,75 faltas) / 13 = 86,5%', 86.5, CalculadoraFaltas::porcentajeAsistencia(13, 1.75));
+check('curso: 11 días × 3 alumnos, 5,75 faltas → 82,6%', 82.6, CalculadoraFaltas::porcentajeCurso(11, 3, 5.75));
+check('curso = promedio de sus alumnos con los mismos días', CalculadoraFaltas::porcentajeAsistencia(20, 3),
+    CalculadoraFaltas::porcentajeCurso(10, 2, 1 + 2));
+check('curso sin días con clase → null', null, CalculadoraFaltas::porcentajeCurso(0, 5, 0));
 
 echo "\nRecálculo de resúmenes: rango de fechas\n";
 check('rango válido', [true, null], RangoFechas::validar('2026-03-01', '2026-06-30'));

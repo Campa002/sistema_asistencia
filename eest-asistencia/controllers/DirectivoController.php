@@ -165,6 +165,9 @@ class DirectivoController {
             'bloquesSinToma' => Reporte::bloquesSinTomaCursos(null, (new DateTimeImmutable('-30 days'))->format('Y-m-d'), 50),
             'usuario' => $usuario,
             'statsGenerales' => $stats,
+            // Asistencia por curso del ciclo lectivo, con días con clase
+            // (misma fórmula que el alumno, el tutor, el preceptor y Reportes).
+            'asistenciaCursos' => Reporte::asistenciaPorCurso(Reporte::filtrosCiclo(Matricula::cicloLectivoActual())),
             'presentes' => $presentes,
             'ausentes' => $ausentes,
             'llegadasTarde' => (int) $stats['llegadas_tarde'],

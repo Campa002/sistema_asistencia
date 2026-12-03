@@ -9,7 +9,7 @@
 #pt-portal-root .view { display: none; }
 #pt-portal-root .view.active { display: block; }
 #pt-portal-root .view .tarjeta-comun + .tarjeta-comun { margin-top: 24px; }
-#pt-portal-root .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#pt-portal-root .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .nota-gris { margin-top: 12px; font-size: 13px; color: var(--support-gray); }
 
 /* ── Panel de notificaciones (campana del encabezado) ── */
@@ -147,6 +147,7 @@
 /* ── Tablet y celular ── */
 @media (max-width: 1200px) {
   .resumen-cuadricula { grid-template-columns: minmax(0, 1fr); }
+  #pt-portal-root .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
   .notif-panel { top: 140px; right: 16px; left: 16px; width: auto; max-width: none; }

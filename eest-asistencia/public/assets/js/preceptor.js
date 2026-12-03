@@ -360,6 +360,11 @@ function renderCourses(filter = '') {
             ${esc(course.alumnos)} ALUMNOS
           </div>
 
+          <div class="course-ciclo">
+            ${esc(course.diasConClase)} días con clase •
+            ${course.asistencia === null ? 'sin tomas' : esc(numeroAR(course.asistencia)) + '% de asistencia'}
+          </div>
+
           <div class="course-modulos">
             ${filasModulos}
           </div>
@@ -980,6 +985,11 @@ function guardarEdicionAsistencia() {
     });
 }
 
+// "1,75" / "86,5" / "3": coma decimal y sin ceros de sobra.
+function numeroAR(valor) {
+  return String(Math.round(Number(valor) * 100) / 100).replace('.', ',');
+}
+
 // ─── ALUMNOS ───
 function renderAlumnos() {
   const tbody = document.getElementById(
@@ -1047,6 +1057,11 @@ function renderAlumnos() {
 
           <td>${esc(student.dni || '—')}</td>
           <td>${esc(student.course)}</td>
+          <td class="al-centro">${esc(student.diasConClase)}</td>
+          <td class="al-centro">${esc(numeroAR(student.faltas))}</td>
+          <td class="al-centro${student.asistencia !== null && student.asistencia < 75 ? ' texto-rojo' : ''}">
+            ${student.asistencia === null ? '—' : esc(numeroAR(student.asistencia)) + '%'}
+          </td>
 
           <td>
             <span class="status-badge info">

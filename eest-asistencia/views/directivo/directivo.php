@@ -21,7 +21,7 @@ header('Pragma: no-cache');
 ?>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css?v=5">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=6">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 
@@ -977,6 +977,34 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
         </div>
       </div>
     
+      <div class="data-table-container tarjeta-asistencia-cursos" id="tarjeta-asistencia-cursos">
+        <div class="tarjeta-asistencia-cursos__cabecera">
+          <h3>Asistencia por curso</h3>
+          <p>Ciclo lectivo <?= e((string) Matricula::cicloLectivoActual()) ?>, hasta hoy. Asistencia = (días con clase − faltas) / días con clase, sumando los alumnos del curso.</p>
+        </div>
+        <?php if (empty($portal['asistenciaCursos'])): ?>
+          <div class="estado-vacio">Todavía no hay tomas de asistencia en este ciclo lectivo.</div>
+        <?php else: ?>
+          <div class="data-table-scroll">
+            <table class="data-table" id="tabla-asistencia-cursos">
+              <thead><tr><th>CURSO</th><th>ESPECIALIDAD</th><th>DÍAS CON CLASE</th><th>ALUMNOS</th><th>FALTAS</th><th>ASISTENCIA</th></tr></thead>
+              <tbody>
+                <?php foreach ($portal['asistenciaCursos'] as $ac): ?>
+                  <tr data-curso="<?= (int) $ac['curso_id'] ?>">
+                    <td><strong><?= e($ac['division'] . '°') ?></strong></td>
+                    <td><?= e($ac['especialidad'] ?? '—') ?></td>
+                    <td><?= e((string) $ac['dias_con_clase']) ?></td>
+                    <td><?= e((string) $ac['alumnos']) ?></td>
+                    <td><?= e(formato_numero($ac['faltas'])) ?></td>
+                    <td class="<?= $ac['porcentaje'] < 75 ? 'texto-rojo' : '' ?>"><strong><?= e(formato_numero($ac['porcentaje'], 1)) ?>%</strong></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </div>
+
       <div class="data-table-container" style="margin-top:20px; padding:16px 20px;">
         <div style="font-weight:700; margin-bottom:6px;">Turnos sin toma de asistencia (últimos 30 días)</div>
         <div style="font-size:12px; color:var(--gris-texto); margin-bottom:10px;">Bloques (turno principal o contraturno) con clases según el horario pero sin asistencia tomada. Se muestran como "Sin toma", no como presentes ni como 0 faltas.</div>

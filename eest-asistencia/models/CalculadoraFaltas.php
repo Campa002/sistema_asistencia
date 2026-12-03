@@ -260,6 +260,28 @@ class CalculadoraFaltas {
     }
 
     /**
+     * Días con clase: cantidad de fechas distintas (un día con tomas en los
+     * dos turnos cuenta una sola vez), sin contar las posteriores a $hoy.
+     * $fechas son las fechas de los registros no anulados del curso.
+     */
+    public static function contarDiasConClase(array $fechas, string $hoy): int {
+        $dias = [];
+        foreach ($fechas as $f) {
+            $f = substr((string) $f, 0, 10);
+            if ($f !== '' && $f <= $hoy) $dias[$f] = true;
+        }
+        return count($dias);
+    }
+
+    /**
+     * Asistencia de un curso: la suma de la de sus alumnos. La base son los
+     * días con clase del curso por la cantidad de alumnos con tomas.
+     */
+    public static function porcentajeCurso(int $diasConClase, int $alumnos, float $faltas): ?float {
+        return self::porcentajeAsistencia($diasConClase * $alumnos, $faltas);
+    }
+
+    /**
      * Faltas y asistencia por materia a partir de las clases con toma del
      * alumno ($clases: [['materia' => 'Física', 'estado' => 'ausente'], ...]).
      * Cada clase suma el peso de su estado (PESOS: ausente o justificado 1,

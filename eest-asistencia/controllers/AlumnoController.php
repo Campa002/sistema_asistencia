@@ -29,10 +29,9 @@ class AlumnoController {
         $curso = $matricula ? Curso::getById($matricula['curso_id']) : null;
 
         $faltasTotales = Reporte::getFaltasTotalAlumno($alumnoId);
-        // Faltas y porcentajes del ciclo lectivo vigente (misma fuente que
-        // las alertas y el panel del tutor).
-        $resumen = Reporte::getResumenPorAlumno(['alumno_id' => $alumnoId, 'fecha_desde' => "$cicloActual-01-01", 'fecha_hasta' => "$cicloActual-12-31"], 1, 1);
-        $resumenAlumno = $resumen['alumnos'][0] ?? null;
+        // Días con clase, faltas y porcentaje del ciclo lectivo vigente
+        // (misma fuente que el tutor, el preceptor y Reportes).
+        $asistencia = Reporte::asistenciaAlumno($alumnoId, $cicloActual);
 
         // Historial diario real: un detalle puede tener varias materias el
         // mismo día; se resume a un estado por día (prioridad
@@ -123,14 +122,14 @@ class AlumnoController {
             'curso' => $curso,
             'matricula' => $matricula,
             'faltasTotales' => $faltasTotales,
-            'porcentajeAsistencia' => $resumenAlumno['porcentaje_asistencia'] ?? null,
-            'presentes' => $resumenAlumno['presentes'] ?? 0,
-            'ausentes' => $resumenAlumno['ausentes'] ?? 0,
+            'porcentajeAsistencia' => $asistencia['porcentaje'],
+            'presentes' => $asistencia['presentes'],
+            'ausentes' => $asistencia['ausentes'],
             'retirosDetalle' => RetiroAnticipado::porAlumno($alumnoId, 20),
-            'llegadasTarde' => $resumenAlumno['llegadas_tarde'] ?? 0,
-            'justificados' => $resumenAlumno['justificados'] ?? 0,
-            'retiros' => $resumenAlumno['retiros_anticipados'] ?? 0,
-            'diasTotal' => $resumenAlumno['dias_total'] ?? 0,
+            'llegadasTarde' => $asistencia['llegadas_tarde'],
+            'justificados' => $asistencia['justificados'],
+            'retiros' => $asistencia['retiros'],
+            'diasConClase' => $asistencia['dias_con_clase'],
             'maximoFaltas' => (float) ConfiguracionSistema::getValor('maximo_faltas', 28),
             'historialReciente' => $historialReciente,
             'faltasPorMateria' => Reporte::faltasPorMateriaAlumno($alumnoId, "$cicloActual-01-01", "$cicloActual-12-31"),

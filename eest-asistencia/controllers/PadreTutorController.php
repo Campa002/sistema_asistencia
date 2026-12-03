@@ -70,13 +70,12 @@ class PadreTutorController {
         // Faltas totales reales (misma fuente que los checkpoints de regresión)
         $faltasTotales = Reporte::getFaltasTotalAlumno($alumnoId);
 
-        // Resumen (presentes/ausentes/tarde/porcentaje) vía el mismo camino que Admin → Reportes
-        // Mismo período y fuente que el panel del alumno y las alertas.
-        $resumen = Reporte::getResumenPorAlumno(['alumno_id' => $alumnoId, 'fecha_desde' => "$cicloActual-01-01", 'fecha_hasta' => "$cicloActual-12-31"], 1, 1);
-        $resumenAlumno = $resumen['alumnos'][0] ?? null;
-        $porcentajeAsistencia = $resumenAlumno['porcentaje_asistencia'] ?? null;
-        $inasistencias = $resumenAlumno['ausentes'] ?? 0;
-        $llegadasTarde = $resumenAlumno['llegadas_tarde'] ?? 0;
+        // Días con clase, porcentaje y conteos del ciclo lectivo: misma
+        // fuente que el panel del alumno, el preceptor y Reportes.
+        $asistencia = Reporte::asistenciaAlumno($alumnoId, $cicloActual);
+        $porcentajeAsistencia = $asistencia['porcentaje'];
+        $inasistencias = $asistencia['ausentes'];
+        $llegadasTarde = $asistencia['llegadas_tarde'];
 
         // Registros recientes (últimos 3, para el resumen)
         $registrosRecientes = self::historialAlumno($db, $alumnoId, 3);
@@ -182,6 +181,7 @@ class PadreTutorController {
             'curso' => $curso,
             'faltasTotales' => $faltasTotales,
             'porcentajeAsistencia' => $porcentajeAsistencia,
+            'diasConClase' => $asistencia['dias_con_clase'],
             'inasistencias' => $inasistencias,
             'retirosDetalle' => RetiroAnticipado::porAlumno($alumnoId, 20),
             'llegadasTarde' => $llegadasTarde,

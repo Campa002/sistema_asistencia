@@ -207,3 +207,9 @@
   .acciones-notificaciones { margin-left: 0; width: 100%; padding: 8px 4px; }
   .item-notificacion { padding: 16px; flex-wrap: wrap; }
 }
+
+/* Asistencia por curso (sección Asistencia) */
+.tarjeta-asistencia-cursos { margin-top: 20px; }
+.tarjeta-asistencia-cursos__cabecera { padding: 16px 20px 8px; }
+.tarjeta-asistencia-cursos__cabecera h3 { margin: 0 0 4px; font-size: 16px; color: var(--primary-dark); }
+.tarjeta-asistencia-cursos__cabecera p { margin: 0; font-size: 12px; color: var(--support-gray); }

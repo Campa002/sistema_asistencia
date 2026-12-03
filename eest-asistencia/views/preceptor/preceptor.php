@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=7">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=8">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -321,17 +321,22 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       </div>
 
       <div class="tarjeta-comun" style="padding:0;overflow:hidden">
-        <table class="alumnos-table data-table" id="alumnos-table data-table">
+        <div class="data-table-scroll">
+        <table class="alumnos-table data-table" id="alumnos-table">
           <thead>
             <tr>
               <th>ALUMNO</th>
               <th>DNI</th>
               <th>CURSO</th>
+              <th title="Días del ciclo lectivo, hasta hoy, en que el curso tuvo al menos una toma de asistencia">DÍAS CON CLASE</th>
+              <th>FALTAS</th>
+              <th>ASISTENCIA</th>
               <th>ESTADO</th>
             </tr>
           </thead>
           <tbody id="alumnos-tbody"></tbody>
         </table>
+        </div>
         <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--gray-100)">
           <span class="page-info" id="alumnos-count">Mostrando <?= e(min(10, count($portal['alumnos']))) ?> de <?= e(count($portal['alumnos'])) ?> alumnos</span>
           <div class="pagination">
@@ -726,6 +731,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/preceptor.js?v=14"></script>
+<script src="../public/assets/js/preceptor.js?v=15"></script>
 
 </div>

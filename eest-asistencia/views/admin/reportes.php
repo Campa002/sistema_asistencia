@@ -441,6 +441,7 @@ foreach ($presentismo_por_division as $item) {
                                         </div>
                                         <span style="font-weight: 800; color: #DC3545; font-size: 14px;"><?php echo e($curso['porcentaje_ausentismo']); ?>%</span>
                                     </div>
+                                    <div class="curso-dias-clase" style="font-size: 12px; color: #6C757D; margin: -4px 0 6px;"><?php echo e($curso['dias_con_clase']); ?> días con clase · <?php echo e($curso['alumnos']); ?> alumnos</div>
                                     <div style="width: 100%; height: 8px; background: #E9ECEF; border-radius: 4px; overflow: hidden;">
                                         <div style="width: <?php echo e(min($curso['porcentaje_ausentismo'], 100)); ?>%; height: 100%; background: linear-gradient(90deg, #DC3545, #FD7E14); border-radius: 4px;"></div>
                                     </div>
@@ -499,6 +500,7 @@ foreach ($presentismo_por_division as $item) {
                                 <th class="th-tabla">Curso/División</th>
                                 <th class="th-tabla">Especialidad</th>
                                 <th class="th-tabla">Turno</th>
+                                <th class="th-tabla al-centro" title="Días del período, hasta hoy, en que el curso tuvo al menos una toma de asistencia">Días con clase</th>
                                 <th class="th-tabla al-centro">Presentes</th>
                                 <th class="th-tabla al-centro">Ausentes</th>
                                 <th class="th-tabla al-centro">Tarde</th>
@@ -513,7 +515,7 @@ foreach ($presentismo_por_division as $item) {
                         <tbody>
                             <?php if (empty($datos_reporte['alumnos'])): ?>
                                 <tr>
-                                    <td class="estado-vacio" colspan="13">
+                                    <td class="estado-vacio" colspan="14">
                                         No hay resultados para los filtros seleccionados.
                                     </td>
                                 </tr>
@@ -523,6 +525,7 @@ foreach ($presentismo_por_division as $item) {
                                     <td style="padding: 16px 24px; font-size: 14px; color: #071D3A;"><?php echo e($a['anio'] . '° ' . $a['division']); ?></td>
                                     <td style="padding: 16px 24px; font-size: 14px; color: #071D3A;"><?php echo e($a['especialidad_nombre'] ?? '-'); ?></td>
                                     <td style="padding: 16px 24px; font-size: 14px; color: #071D3A;"><?php echo e(ucfirst($a['turno'] ?? '-')); ?></td>
+                                    <td style="padding: 16px 24px; text-align: center; font-size: 14px; color: #071D3A;"><?php echo e($a['dias_con_clase']); ?></td>
                                     <td style="padding: 16px 24px; text-align: center; font-size: 14px; color: #071D3A;"><?php echo e($a['presentes']); ?></td>
                                     <td style="padding: 16px 24px; text-align: center; font-size: 14px; color: #071D3A;"><?php echo e($a['ausentes']); ?></td>
                                     <td style="padding: 16px 24px; text-align: center; font-size: 14px; color: #071D3A;"><?php echo e($a['llegadas_tarde']); ?></td>
@@ -610,6 +613,7 @@ foreach ($presentismo_por_division as $item) {
                         <div style="background: #E8F4FC; padding: 14px; border-radius: 8px;">
                             <strong style="color: #006397; font-size: 11px; text-transform: uppercase;">% Asistencia</strong>
                             <div id="modalResumenPorcentaje" style="font-size: 15px; font-weight: 700; color: #071D3A; margin-top: 4px;">-</div>
+                            <div id="modalResumenDias" style="font-size: 12px; color: #6C757D; margin-top: 2px;">-</div>
                         </div>
                     </div>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
@@ -946,6 +950,7 @@ foreach ($presentismo_por_division as $item) {
         document.getElementById('modalResumenEspecialidad').textContent = a.especialidad_nombre || '-';
         document.getElementById('modalResumenTurno').textContent = a.turno ? (a.turno.charAt(0).toUpperCase() + a.turno.slice(1)) : '-';
         document.getElementById('modalResumenPorcentaje').textContent = a.porcentaje_asistencia + '%';
+        document.getElementById('modalResumenDias').textContent = 'sobre ' + a.dias_con_clase + ' días con clase';
         document.getElementById('modalResumenPresentes').textContent = a.presentes;
         document.getElementById('modalResumenAusentes').textContent = a.ausentes;
         document.getElementById('modalResumenTarde').textContent = a.llegadas_tarde;

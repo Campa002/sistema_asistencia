@@ -138,7 +138,7 @@ class Reporte {
                     SUM(CASE WHEN det.estado = 'ausente_con_presente' THEN 1 ELSE 0 END) as ausentes_con_presente,
                     SUM(CASE WHEN det.estado = 'justificado' THEN 1 ELSE 0 END) as justificados,
                     SUM(CASE WHEN det.estado = 'retirado_anticipado' THEN 1 ELSE 0 END) as retiros_anticipados,
-                    COUNT(DISTINCT CONCAT(reg.fecha, reg.turno)) as dias_total
+                    reg.curso_id
                 FROM detalles_asistencia det
                 JOIN registros_asistencia reg ON det.registro_id = reg.id
                 JOIN usuarios alu ON det.alumno_id = alu.id
@@ -158,7 +158,7 @@ class Reporte {
         $total_sql = self::aplicarFiltrosComunes($total_sql, $filters, $total_params, false);
 
         // Group and order
-        $sql .= " GROUP BY alu.id, alu.nombre, alu.apellido, cur.anio, cur.division, esp.nombre, cur.turno";
+        $sql .= " GROUP BY alu.id, alu.nombre, alu.apellido, reg.curso_id, cur.anio, cur.division, esp.nombre, cur.turno";
         if ($ordenamiento === 'alumno_asc' || $ordenamiento !== 'faltas_desc') {
             $sql .= " ORDER BY alu.apellido ASC, alu.nombre ASC";
         }
@@ -226,26 +226,107 @@ class Reporte {
     }
 
     /**
-     * Calcula faltas_total real por alumno (sin fan-out) y calcula, en el
-     * mismo paso, el porcentaje de asistencia. Modifica $alumnos por
-     * referencia agregando 'faltas_total' y 'porcentaje_asistencia'.
+     * Calcula faltas_total real por alumno (sin fan-out), los días con
+     * clase de su curso y el porcentaje de asistencia (fórmula única,
+     * CalculadoraFaltas::porcentajeAsistencia). Modifica $alumnos por
+     * referencia agregando 'faltas_total', 'dias_con_clase' (también como
+     * 'dias_total') y 'porcentaje_asistencia'.
      */
     private static function mergeFaltasPorAlumno(array &$alumnos, array $filters): void {
         $faltasPorAlumno = self::getFaltasPorAlumno($filters);
+        $diasPorCurso = self::diasConClasePorCurso(array_column($alumnos, 'curso_id'), $filters);
 
         foreach ($alumnos as &$alumno) {
             $faltas_total = $faltasPorAlumno[$alumno['alumno_id']] ?? 0.0;
+            $dias = $diasPorCurso[(int) $alumno['curso_id']] ?? 0;
             $alumno['faltas_total'] = $faltas_total;
-
-            $dias_total = $alumno['dias_total'];
-            if ($dias_total > 0) {
-                $asistencias = max($dias_total - $faltas_total, 0);
-                $alumno['porcentaje_asistencia'] = round(($asistencias / $dias_total) * 100, 2);
-            } else {
-                $alumno['porcentaje_asistencia'] = 0;
-            }
+            $alumno['dias_con_clase'] = $dias;
+            $alumno['dias_total'] = $dias;
+            $alumno['porcentaje_asistencia'] = CalculadoraFaltas::porcentajeAsistencia($dias, $faltas_total) ?? 0;
         }
         unset($alumno);
+    }
+
+    /**
+     * DÍAS CON CLASE (único lugar donde se calculan): días, hasta hoy, en
+     * que el curso tuvo al menos un registro de asistencia no anulado. Con
+     * los filtros de Reportes se respetan el rango de fechas y los filtros
+     * del registro (turno, materia, preceptor, bloque, estado); los filtros
+     * del alumno no cambian los días del curso.
+     *
+     * @return array<int, int> curso_id => días con clase
+     */
+    public static function diasConClasePorCurso(array $cursoIds, array $filters = []): array {
+        $cursoIds = array_values(array_unique(array_filter(array_map('intval', $cursoIds))));
+        if (!$cursoIds) return [];
+        $filtrosRegistro = array_diff_key($filters, array_flip(['alumno_busqueda', 'alumno_id', 'tipo_registro', 'rango_faltas', 'rango_asistencia']));
+        $hoy = date('Y-m-d');
+        $filtrosRegistro['fecha_hasta'] = min($filtrosRegistro['fecha_hasta'] ?? $hoy, $hoy);
+
+        $params = $cursoIds;
+        $sql = "SELECT DISTINCT reg.curso_id, reg.fecha
+                FROM registros_asistencia reg
+                JOIN cursos cur ON cur.id = reg.curso_id
+                WHERE reg.curso_id IN (" . implode(',', array_fill(0, count($cursoIds), '?')) . ")";
+        $sql = self::aplicarFiltrosComunes($sql, $filtrosRegistro, $params, false);
+        $stmt = Database::getConnection()->prepare($sql);
+        $stmt->execute($params);
+        $fechasPorCurso = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $fechasPorCurso[(int) $r['curso_id']][] = $r['fecha'];
+        }
+        return array_map(fn($fechas) => CalculadoraFaltas::contarDiasConClase($fechas, $hoy), $fechasPorCurso);
+    }
+
+    /**
+     * Asistencia de un alumno en un ciclo lectivo (por defecto el vigente),
+     * hasta hoy: días con clase, faltas, porcentaje y conteos por estado.
+     * Es lo que muestran los paneles del Alumno, del Padre/Tutor y del
+     * Preceptor; sale de getResumenPorAlumno, así coincide con Reportes
+     * filtrado por el mismo ciclo.
+     */
+    public static function asistenciaAlumno(int $alumnoId, ?int $ciclo = null): array {
+        require_once __DIR__ . '/Matricula.php';
+        $ciclo = $ciclo ?: Matricula::cicloLectivoActual();
+        $fila = self::getResumenPorAlumno(['alumno_id' => $alumnoId] + self::filtrosCiclo($ciclo), 1, 1)['alumnos'][0] ?? null;
+        return self::asistenciaDeFila($fila);
+    }
+
+    /**
+     * Asistencia de todos los alumnos de un curso en el ciclo (para el
+     * Preceptor): alumno_id => misma estructura que asistenciaAlumno().
+     */
+    public static function asistenciaAlumnosCurso(int $cursoId, ?int $ciclo = null): array {
+        require_once __DIR__ . '/Matricula.php';
+        $ciclo = $ciclo ?: Matricula::cicloLectivoActual();
+        $filas = self::getResumenPorAlumno(['curso_id' => $cursoId] + self::filtrosCiclo($ciclo), 1, 'all')['alumnos'];
+        $mapa = [];
+        foreach ($filas as $f) {
+            $mapa[(int) $f['alumno_id']] = self::asistenciaDeFila($f);
+        }
+        return $mapa;
+    }
+
+    /** Rango del ciclo lectivo hasta hoy, en el formato de los filtros de Reportes. */
+    public static function filtrosCiclo(int $ciclo): array {
+        return ['fecha_desde' => "$ciclo-01-01", 'fecha_hasta' => min("$ciclo-12-31", date('Y-m-d'))];
+    }
+
+    private static function asistenciaDeFila(?array $fila): array {
+        if (!$fila) {
+            return ['dias_con_clase' => 0, 'faltas' => 0.0, 'porcentaje' => null, 'presentes' => 0, 'ausentes' => 0,
+                    'llegadas_tarde' => 0, 'justificados' => 0, 'retiros' => 0];
+        }
+        return [
+            'dias_con_clase' => (int) $fila['dias_con_clase'],
+            'faltas' => (float) $fila['faltas_total'],
+            'porcentaje' => CalculadoraFaltas::porcentajeAsistencia((int) $fila['dias_con_clase'], (float) $fila['faltas_total']),
+            'presentes' => (int) $fila['presentes'],
+            'ausentes' => (int) $fila['ausentes'],
+            'llegadas_tarde' => (int) $fila['llegadas_tarde'],
+            'justificados' => (int) $fila['justificados'],
+            'retiros' => (int) $fila['retiros_anticipados'],
+        ];
     }
 
     /**
@@ -590,9 +671,11 @@ class Reporte {
     // ------------------------------------------------------------------
     // Asistencia e inasistencias con UN solo criterio (el del resto del
     // sistema): las faltas salen de resumen_asistencia_diaria (turno
-    // principal y contraturno, tope 1 por día) y la base son los
-    // "alumno-días" con toma (alumno, curso, fecha con al menos un registro
-    // no anulado). Asistencia % = (alumno-días - faltas) / alumno-días.
+    // principal y contraturno, tope 1 por día) y la base son los días con
+    // clase (diasConClasePorCurso). Para un alumno:
+    //   Asistencia % = (días con clase − faltas) / días con clase.
+    // Para un curso o la escuela se suman los de cada alumno: la base es
+    // días con clase del curso × alumnos con tomas en ese curso.
     // Lo usan las tarjetas y gráficos de Reportes, el panel del Directivo y
     // el panel del Admin, así todos muestran las mismas cifras.
     // ------------------------------------------------------------------
@@ -602,20 +685,12 @@ class Reporte {
         return CalculadoraFaltas::porcentajeAsistencia($alumnoDias, $faltas);
     }
 
-    /** Cantidad de alumno-días con toma para los filtros de Reportes. */
+    /**
+     * Base del porcentaje para los filtros de Reportes: suma, por curso, de
+     * días con clase × alumnos con tomas en ese curso.
+     */
     private static function alumnoDias(array $filters): int {
-        $db = Database::getConnection();
-        $params = [];
-        $sql = "SELECT COUNT(DISTINCT det.alumno_id, reg.curso_id, reg.fecha)
-                FROM detalles_asistencia det
-                JOIN registros_asistencia reg ON det.registro_id = reg.id
-                JOIN usuarios alu ON det.alumno_id = alu.id
-                JOIN cursos cur ON reg.curso_id = cur.id
-                WHERE 1=1";
-        $sql = self::aplicarFiltrosComunes($sql, $filters, $params, false);
-        $stmt = $db->prepare($sql);
-        $stmt->execute($params);
-        return (int) $stmt->fetchColumn();
+        return array_sum(array_column(self::asistenciaPorCurso($filters), 'alumno_dias'));
     }
 
     /**
@@ -650,8 +725,9 @@ class Reporte {
 
     /**
      * Asistencia por curso para los filtros de Reportes (más el año del
-     * curso, opcional). Una fila por curso con tomas: alumno-días, faltas,
-     * % de asistencia y % de ausentismo.
+     * curso, opcional). Una fila por curso con tomas: días con clase,
+     * alumnos, alumno-días (días con clase × alumnos), faltas, % de
+     * asistencia y % de ausentismo.
      */
     public static function asistenciaPorCurso(array $filters = [], string $anio = ''): array {
         $db = Database::getConnection();
@@ -668,7 +744,7 @@ class Reporte {
             $params[] = $anio;
         }
         $sql = "SELECT c.id, c.anio, c.division, c.turno, esp.nombre AS especialidad,
-                       COUNT(DISTINCT dias.alumno_id, dias.fecha) AS alumno_dias,
+                       COUNT(DISTINCT dias.alumno_id) AS alumnos,
                        COALESCE(SUM(res.faltas_total), 0) AS faltas
                 FROM ($sub) dias
                 JOIN cursos c ON c.id = dias.curso_id
@@ -680,21 +756,26 @@ class Reporte {
                 ORDER BY c.anio, c.division";
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
-        return array_map(function ($r) {
-            $alumnoDias = (int) $r['alumno_dias'];
+        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $diasPorCurso = self::diasConClasePorCurso(array_column($filas, 'id'), $filters);
+        return array_map(function ($r) use ($diasPorCurso) {
+            $dias = $diasPorCurso[(int) $r['id']] ?? 0;
+            $alumnoDias = $dias * (int) $r['alumnos'];
             $faltas = (float) $r['faltas'];
-            $asistencia = self::porcentajeAsistencia($alumnoDias, $faltas) ?? 0;
+            $asistencia = CalculadoraFaltas::porcentajeCurso($dias, (int) $r['alumnos'], $faltas) ?? 0;
             return [
                 'curso_id' => (int) $r['id'],
                 'division' => $r['anio'] . '° ' . $r['division'],
                 'especialidad' => $r['especialidad'],
                 'turno' => $r['turno'],
+                'dias_con_clase' => $dias,
+                'alumnos' => (int) $r['alumnos'],
                 'alumno_dias' => $alumnoDias,
                 'faltas' => $faltas,
                 'porcentaje' => $asistencia,
                 'porcentaje_ausentismo' => round(100 - $asistencia, 1),
             ];
-        }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+        }, $filas);
     }
 
     /** % de asistencia por división (gráfico de Reportes y del Directivo). */
@@ -714,6 +795,8 @@ class Reporte {
             'division' => $c['division'],
             'especialidad' => $c['especialidad'],
             'turno' => $c['turno'],
+            'dias_con_clase' => $c['dias_con_clase'],
+            'alumnos' => $c['alumnos'],
             'porcentaje_ausentismo' => $c['porcentaje_ausentismo'],
         ], array_slice($cursos, 0, 6));
         $mayor = $inasistencias[0] ?? null;

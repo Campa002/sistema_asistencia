@@ -331,6 +331,13 @@ Se registra:
 ## 12. Resumen de asistencia diaria
 Se guarda un resumen diario por alumno, curso y turno con el total de faltas calculadas y el detalle del cálculo.
 
+### Días con clase y porcentaje de asistencia
+- **Días con clase**: días del ciclo lectivo, hasta hoy, en que el curso del alumno tuvo al menos un registro de asistencia no anulado. Un día con tomas en el turno principal y en el contraturno cuenta como un solo día.
+- **Porcentaje de asistencia del alumno** = (días con clase − faltas) / días con clase, con un decimal. Las faltas son las del resumen diario (máximo 1 por día).
+- **Porcentaje de un curso o de la escuela**: la suma de los de sus alumnos, (días con clase × alumnos − faltas) / (días con clase × alumnos).
+- Es la misma fórmula en todos los paneles (Alumno, Padre/Tutor, Preceptor, Directivo y Reportes del Administrador, incluidas las exportaciones CSV y PDF).
+- **Faltas por materia** (panel del Alumno): cada clase con toma suma el peso de su estado (ausente o justificado 1, retiro anticipado 0.5, llegada tarde 0.25); asistencia de la materia = (clases − faltas) / clases. En rojo las materias con menos de 75%.
+
 ## 13. Retiros anticipados
 El sistema debe permitir registrar retiros anticipados. Datos obligatorios:
 - Alumno

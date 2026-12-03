@@ -44,7 +44,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn notif-wrap"
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=4">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=5">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -134,16 +134,21 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       </div>
 
       <!-- Indicadores -->
-      <div class="stats-grid">
+      <div class="stats-grid" id="indicadores-hijo">
         <div class="stat-card accent">
-          <div class="stat-label">Promedio de asistencias</div>
-          <div class="stat-value"><?= $pct !== null ? e($pct) . '%' : '—' ?></div>
+          <div class="stat-label">Asistencia</div>
+          <div class="stat-value" data-dato="porcentaje"><?= $pct !== null ? e(formato_numero($pct, 1)) . '%' : '—' ?></div>
           <?php if ($calificacionPct): ?><div class="stat-desc"><?= e($calificacionPct) ?></div><?php endif; ?>
           <div class="asist-barra"><div class="asist-relleno" style="width:<?= e($pct ?? 0) ?>%"></div></div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Inasistencias</div>
-          <div class="stat-value texto-rojo"><?= e(str_pad((string) $portal['inasistencias'], 2, '0', STR_PAD_LEFT)) ?></div>
+          <div class="stat-label">Días con clase</div>
+          <div class="stat-value texto-oscuro" data-dato="dias-con-clase"><?= e((string) $portal['diasConClase']) ?></div>
+          <div class="stat-desc">Ciclo lectivo, hasta hoy</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Faltas</div>
+          <div class="stat-value texto-rojo" data-dato="faltas"><?= e(formato_numero($portal['faltasTotales'])) ?></div>
           <div class="stat-desc">Ciclo lectivo</div>
         </div>
         <div class="stat-card">
@@ -216,11 +221,15 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-label">Asistencia</div>
-          <div class="stat-value texto-oscuro"><?= $pct !== null ? e($pct) . '%' : '—' ?></div>
+          <div class="stat-value texto-oscuro"><?= $pct !== null ? e(formato_numero($pct, 1)) . '%' : '—' ?></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Días con clase</div>
+          <div class="stat-value texto-oscuro"><?= e((string) $portal['diasConClase']) ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Faltas</div>
-          <div class="stat-value texto-rojo"><?= e($portal['faltasTotales']) ?></div>
+          <div class="stat-value texto-rojo"><?= e(formato_numero($portal['faltasTotales'])) ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Tardes</div>
@@ -390,7 +399,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         </div>
         <div class="profile-data-row">
           <div class="profile-data-label">Faltas Totales</div>
-          <div class="profile-data-val"><?= e($portal['faltasTotales']) ?></div>
+          <div class="profile-data-val"><?= e(formato_numero($portal['faltasTotales'])) ?></div>
         </div>
       </div>
       <?php endif; ?>

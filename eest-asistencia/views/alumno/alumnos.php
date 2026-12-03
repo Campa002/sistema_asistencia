@@ -49,7 +49,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 $insigniaAsistencia = ['presente' => 'active', 'tarde' => 'pending', 'ausente' => 'danger', 'justificado' => 'info'];
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=10">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=11">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -94,15 +94,19 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
                     stroke-linecap="round"/>
                 </svg>
                 <div class="circulo-texto">
-                  <span class="circulo-porcentaje"><?= $portal['porcentajeAsistencia'] !== null ? e($portal['porcentajeAsistencia']) . '%' : '—' ?></span>
+                  <span class="circulo-porcentaje" id="inicio-porcentaje"><?= $portal['porcentajeAsistencia'] !== null ? e(formato_numero($portal['porcentajeAsistencia'], 1)) . '%' : '—' ?></span>
                   <span class="circulo-label">Presente</span>
                 </div>
               </div>
             </div>
-            <div class="resumen-fila">
+            <div class="resumen-fila" id="resumen-asistencia-inicio">
+              <div class="resumen-item">
+                <span class="resumen-etiqueta">Días con clase</span>
+                <span class="resumen-valor texto-oscuro" data-dato="dias-con-clase"><?= e((string) $portal['diasConClase']) ?></span>
+              </div>
               <div class="resumen-item">
                 <span class="resumen-etiqueta">Faltas</span>
-                <span class="resumen-valor texto-rojo"><?= e($portal['ausentes']) ?></span>
+                <span class="resumen-valor texto-rojo" data-dato="faltas"><?= e(formato_numero($portal['faltasTotales'])) ?></span>
               </div>
               <div class="resumen-item">
                 <span class="resumen-etiqueta">Tardes</span>
@@ -233,11 +237,12 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
         <div class="stats-grid">
           <div class="stat-card">
             <div class="stat-label">Asistencia Total</div>
-            <div class="stat-value texto-verde"><?= $portal['porcentajeAsistencia'] !== null ? e($portal['porcentajeAsistencia']) . '%' : '—' ?></div>
+            <div class="stat-value texto-verde" id="historial-porcentaje"><?= $portal['porcentajeAsistencia'] !== null ? e(formato_numero($portal['porcentajeAsistencia'], 1)) . '%' : '—' ?></div>
+            <div class="stat-desc">Sobre <?= e((string) $portal['diasConClase']) ?> días con clase</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Inasistencias</div>
-            <div class="stat-value texto-rojo"><?= e($portal['faltasTotales']) ?></div>
+            <div class="stat-value texto-rojo"><?= e(formato_numero($portal['faltasTotales'])) ?></div>
             <?php if ($portal['bloquesSinToma'] > 0): ?>
               <div class="stat-desc"><?= e((string) $portal['bloquesSinToma']) ?> bloque(s) sin toma</div>
             <?php endif; ?>
@@ -336,17 +341,21 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
           <!-- Columna lateral: resumen mensual -->
           <div class="columna-historial">
             <div class="tarjeta-comun">
-              <h3 class="tarjeta-comun-titulo mb-16">Resumen mensual</h3>
+              <h3 class="tarjeta-comun-titulo mb-16">Resumen del ciclo lectivo</h3>
               <div class="dato-fila">
-                <span>Días con registro</span>
-                <strong class="texto-oscuro"><?= e((int) $portal['diasTotal']) ?></strong>
+                <span>Días con clase</span>
+                <strong class="texto-oscuro" id="historial-dias-con-clase"><?= e((string) $portal['diasConClase']) ?></strong>
+              </div>
+              <div class="dato-fila">
+                <span>Faltas</span>
+                <strong class="texto-rojo"><?= e(formato_numero($portal['faltasTotales'])) ?></strong>
               </div>
               <div class="dato-fila">
                 <span>Presentes</span>
                 <strong class="texto-verde"><?= e((int) $portal['presentes']) ?></strong>
               </div>
               <div class="dato-fila">
-                <span>Ausentes</span>
+                <span>Clases ausente</span>
                 <strong class="texto-rojo"><?= e((int) $portal['ausentes']) ?></strong>
               </div>
               <div class="dato-fila">
@@ -363,7 +372,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
               <div class="progreso">
                 <div class="progreso-cabecera">
                   <span>Asistencia</span>
-                  <strong class="texto-verde"><?= $portal['porcentajeAsistencia'] !== null ? e($portal['porcentajeAsistencia']) . '%' : '—' ?></strong>
+                  <strong class="texto-verde"><?= $portal['porcentajeAsistencia'] !== null ? e(formato_numero($portal['porcentajeAsistencia'], 1)) . '%' : '—' ?></strong>
                 </div>
                 <div class="progreso-barra"><div class="progreso-relleno progreso-relleno--verde" style="width:<?= e($portal['porcentajeAsistencia'] ?? 0) ?>%"></div></div>
               </div>
@@ -371,10 +380,10 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
               <div class="progreso">
                 <div class="progreso-cabecera">
                   <span>Máximo permitido</span>
-                  <strong class="texto-rojo"><?= e($portal['maximoFaltas']) ?> faltas</strong>
+                  <strong class="texto-rojo"><?= e(formato_numero($portal['maximoFaltas'])) ?> faltas</strong>
                 </div>
                 <div class="progreso-barra"><div class="progreso-relleno progreso-relleno--rojo" style="width:<?= e($pctFaltas) ?>%"></div></div>
-                <div class="progreso-nota"><?= e($portal['faltasTotales']) ?> / <?= e($portal['maximoFaltas']) ?> faltas acumuladas</div>
+                <div class="progreso-nota"><?= e(formato_numero($portal['faltasTotales'])) ?> / <?= e(formato_numero($portal['maximoFaltas'])) ?> faltas acumuladas</div>
               </div>
             </div>
           </div>

@@ -49,6 +49,10 @@ class PreceptorController {
             // de baja no aparecen en la toma, pero siguen en historial y reportes.
             $alumnosCurso = Curso::getAlumnosByCursoId($cursoId, $cicloActual, true);
             $nombreCurso = $c['anio'] . '° ' . $c['division'] . '°';
+            // Días con clase y asistencia del ciclo (misma fuente que el
+            // alumno, el tutor y Reportes): por curso y por alumno.
+            $asistenciaCurso = Reporte::asistenciaPorCurso(['curso_id' => $cursoId] + Reporte::filtrosCiclo($cicloActual))[0] ?? null;
+            $asistenciaAlumnos = Reporte::asistenciaAlumnosCurso($cursoId, $cicloActual);
 
             // Estado del día POR MATERIA/MÓDULO agendado hoy para este curso
             // (reglas_del_sistema.md §5 + tu ejemplo: Química 07:35-09:35
@@ -90,6 +94,8 @@ class PreceptorController {
                 'modulosHoy' => $modulosHoy,
                 'totalModulosHoy' => $totalModulos,
                 'completadosHoy' => $completados,
+                'diasConClase' => $asistenciaCurso['dias_con_clase'] ?? 0,
+                'asistencia' => $asistenciaCurso['porcentaje'] ?? null,
             ];
 
             foreach ($alumnosCurso as $al) {
@@ -104,6 +110,9 @@ class PreceptorController {
                     'email' => $al['email'],
                     'course' => $nombreCurso,
                     'courseId' => $cursoId,
+                    'diasConClase' => $asistenciaAlumnos[(int) $al['id']]['dias_con_clase'] ?? 0,
+                    'faltas' => $asistenciaAlumnos[(int) $al['id']]['faltas'] ?? 0,
+                    'asistencia' => $asistenciaAlumnos[(int) $al['id']]['porcentaje'] ?? null,
                 ];
             }
         }
