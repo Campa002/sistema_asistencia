@@ -99,40 +99,7 @@ function campoAjuste(array $conf): void {
     <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
 
     <main class="main-content">
-        <header class="dashboard-header">
-            <div class="dashboard-header-left">
-                <h1>Excelencia Administrativa</h1>
-            </div>
-            <div class="dashboard-header-right">
-                <div class="header-actions">
-                    <a href="index.php?page=admin/comunicados" class="header-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                        </svg>
-                        Comunicado Global
-                    </a>
-                    <a href="index.php?page=admin/configuracion" class="header-icon-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                        </svg>
-                    </a>
-                </div>
-                <a href="index.php?page=admin/perfil" class="header-user">
-                    <div class="header-user-info">
-                        <div class="name"><?= e($admin_user['nombre'] . ' ' . $admin_user['apellido']) ?></div>
-                        <div class="role">Administrador del Sistema</div>
-                    </div>
-                    <div class="header-avatar">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                            <circle cx="12" cy="7" r="4"/>
-                        </svg>
-                    </div>
-                </a>
-            </div>
-        </header>
+        <?php require __DIR__ . '/../layouts/header.php'; ?>
 
         <div class="dashboard-body">
             <div class="page-header">
@@ -189,7 +156,7 @@ function campoAjuste(array $conf): void {
                     <div class="dashboard-card" style="border: 2px solid #DEE2E6; background: #071D3A;">
                         <h3 style="color: white; font-size: 18px; margin-bottom: 20px;">Estado del Sistema</h3>
                         <div style="display: grid; gap: 12px; font-size: 13px;">
-                            <div style="display: flex; justify-content: space-between;">
+                            <div class="fila-entre">
                                 <span style="color: rgba(255,255,255,0.7); font-weight: 600;">Versión:</span>
                                 <span style="color: white; font-weight: 800;"><?= e(ConfiguracionSistema::getValor('version_sistema', '-')) ?></span>
                             </div>
@@ -197,11 +164,11 @@ function campoAjuste(array $conf): void {
                                 <span style="color: rgba(255,255,255,0.7); font-weight: 600;">Estado:</span>
                                 <span style="color: #28A745; font-weight: 800; text-transform: capitalize;"><?= e(ConfiguracionSistema::getValor('estado_sistema', '-')) ?></span>
                             </div>
-                            <div style="display: flex; justify-content: space-between;">
+                            <div class="fila-entre">
                                 <span style="color: rgba(255,255,255,0.7); font-weight: 600;">Año lectivo:</span>
                                 <span style="color: white; font-weight: 800;"><?= e(ConfiguracionSistema::getValor('ciclo_lectivo_actual', '-')) ?></span>
                             </div>
-                            <div style="display: flex; justify-content: space-between;">
+                            <div class="fila-entre">
                                 <span style="color: rgba(255,255,255,0.7); font-weight: 600;">Modo mantenimiento:</span>
                                 <span style="color: <?= ConfiguracionSistema::getValor('mantenimiento_modo', '0') == '1' ? '#FFC107' : 'white' ?>; font-weight: 800;">
                                     <?= ConfiguracionSistema::getValor('mantenimiento_modo', '0') == '1' ? 'Activado' : 'Desactivado' ?>
@@ -213,15 +180,15 @@ function campoAjuste(array $conf): void {
                     <div class="dashboard-card" style="margin-top: 24px; border: 2px solid #DEE2E6;">
                         <h3 style="font-size: 16px; font-weight: 700; color: #071D3A; margin-bottom: 16px;">Actividad</h3>
                         <div style="display: grid; gap: 12px; font-size: 13px;">
-                            <div style="display: flex; justify-content: space-between;">
+                            <div class="fila-entre">
                                 <span style="color: #6C757D; font-weight: 600;">Eventos registrados hoy:</span>
                                 <span style="color: #071D3A; font-weight: 800;"><?= e($actividad_hoy) ?></span>
                             </div>
-                            <div style="display: flex; justify-content: space-between;">
+                            <div class="fila-entre">
                                 <span style="color: #6C757D; font-weight: 600;">Total en el registro:</span>
                                 <span style="color: #071D3A; font-weight: 800;"><?= e($log_data['total']) ?></span>
                             </div>
-                            <div style="display: flex; justify-content: space-between;">
+                            <div class="fila-entre">
                                 <span style="color: #6C757D; font-weight: 600;">Copias de seguridad:</span>
                                 <span style="color: #071D3A; font-weight: 800;"><?= e(count($backups)) ?></span>
                             </div>
@@ -242,7 +209,7 @@ function campoAjuste(array $conf): void {
                     <h3 style="margin: 0 0 16px 0; color: #071D3A;">Registro de actividad</h3>
                     <form method="GET" action="index.php" class="table-toolbar" style="flex-wrap: wrap; gap: 16px;">
                         <input type="hidden" name="page" value="admin/configuracion">
-                        <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="fila-flex">
                             <label style="color: #6C757D; font-weight: 700; font-size: 13px; text-transform: uppercase;">Acción</label>
                             <select name="log_accion" class="filter-input" style="min-width: 160px;">
                                 <option value="">Todas</option>
@@ -251,11 +218,11 @@ function campoAjuste(array $conf): void {
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="fila-flex">
                             <label style="color: #6C757D; font-weight: 700; font-size: 13px; text-transform: uppercase;">Desde</label>
                             <input type="date" name="log_fecha_desde" class="filter-input" value="<?= e($log_filters['fecha_desde']) ?>">
                         </div>
-                        <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="fila-flex">
                             <label style="color: #6C757D; font-weight: 700; font-size: 13px; text-transform: uppercase;">Hasta</label>
                             <input type="date" name="log_fecha_hasta" class="filter-input" value="<?= e($log_filters['fecha_hasta']) ?>">
                         </div>
@@ -263,7 +230,7 @@ function campoAjuste(array $conf): void {
                             <label style="color: #6C757D; font-weight: 700; font-size: 13px; text-transform: uppercase;">Buscar</label>
                             <input type="text" name="log_busqueda" class="filter-input" style="width: 100%;" placeholder="Qué se hizo o sobre qué" value="<?= e($log_filters['busqueda']) ?>">
                         </div>
-                        <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="fila-flex">
                             <a href="index.php?page=admin/configuracion" class="btn-outline">Limpiar</a>
                             <button type="submit" class="btn btn-primary">Filtrar</button>
                         </div>
@@ -278,20 +245,20 @@ function campoAjuste(array $conf): void {
                     <?= $log_data['total'] > 0 ? "Mostrando {$ini}–{$fin} de {$log_data['total']} eventos" : 'Sin eventos registrados para los filtros seleccionados' ?>
                 </div>
 
-                <div class="data-table-scroll" style="overflow-x: auto;">
-                    <table class="data-table" style="width: 100%;">
+                <div class="data-table-scroll scroll-x">
+                    <table class="data-table">
                         <thead>
-                            <tr style="background: #E8F4FC;">
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Fecha y Hora</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Usuario</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Acción</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Descripción</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Sección</th>
+                            <tr class="fondo-celeste">
+                                <th class="th-tabla th-compacta">Fecha y Hora</th>
+                                <th class="th-tabla th-compacta">Usuario</th>
+                                <th class="th-tabla th-compacta">Acción</th>
+                                <th class="th-tabla th-compacta">Descripción</th>
+                                <th class="th-tabla th-compacta">Sección</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($log_data['registros'])): ?>
-                                <tr><td colspan="5" style="padding: 40px 24px; text-align: center; color: #6C757D;">No hay eventos de auditoría para los filtros seleccionados.</td></tr>
+                                <tr><td class="estado-vacio" colspan="5">No hay eventos de auditoría para los filtros seleccionados.</td></tr>
                             <?php else: foreach ($log_data['registros'] as $l): ?>
                                 <tr>
                                     <td style="padding: 12px 24px; font-size: 13px; color: #071D3A; white-space: nowrap;"><?= e(date('d/m/Y H:i', strtotime($l['created_at']))) ?></td>
@@ -344,7 +311,7 @@ function campoAjuste(array $conf): void {
                         </div>
                         <div style="flex: 1; min-width: 220px;">
                             <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 13px;">Observaciones (opcional)</label>
-                            <input type="text" name="observaciones" maxlength="1000" class="filter-input" style="width: 100%;" placeholder="Ej: cierre de noviembre revisado con preceptores">
+                            <input type="text" name="observaciones" maxlength="1000" class="filter-input form-control" placeholder="Ej: cierre de noviembre revisado con preceptores">
                         </div>
                         <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #071D3A; padding-bottom: 10px;">
                             <input type="checkbox" name="confirmar" value="1" required> Confirmo el cierre
@@ -352,15 +319,15 @@ function campoAjuste(array $conf): void {
                         <button type="submit" class="btn btn-primary" <?= empty($meses_cerrables) ? 'disabled' : '' ?>>Cerrar mes</button>
                     </form>
                 </div>
-                <div class="data-table-scroll" style="overflow-x: auto;">
-                    <table class="data-table" style="width: 100%;">
+                <div class="data-table-scroll scroll-x">
+                    <table class="data-table">
                         <thead>
-                            <tr style="background: #E8F4FC;">
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Mes</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Registros</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Cerrado por</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Fecha</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Observaciones</th>
+                            <tr class="fondo-celeste">
+                                <th class="th-tabla th-compacta">Mes</th>
+                                <th class="th-tabla th-compacta">Registros</th>
+                                <th class="th-tabla th-compacta">Cerrado por</th>
+                                <th class="th-tabla th-compacta">Fecha</th>
+                                <th class="th-tabla th-compacta">Observaciones</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -411,7 +378,7 @@ function campoAjuste(array $conf): void {
             <div class="dashboard-card" style="margin-top: 24px; border: 2px solid #DEE2E6; padding: 0;">
                 <div class="table-header" style="padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                     <div>
-                        <h3 style="margin: 0; color: #071D3A;">Copias de seguridad</h3>
+                        <h3 class="titulo-oscuro">Copias de seguridad</h3>
                         <div style="font-size: 13px; color: #6C757D; margin-top: 4px;">Guarda una copia completa de todos los datos. Descargala y guardala fuera del servidor.</div>
                     </div>
                     <form method="POST" action="index.php" onsubmit="return confirm('¿Hacer una copia de seguridad completa ahora?');">
@@ -422,22 +389,22 @@ function campoAjuste(array $conf): void {
                         </button>
                     </form>
                 </div>
-                <div class="data-table-scroll" style="overflow-x: auto;">
-                    <table class="data-table" style="width: 100%;">
+                <div class="data-table-scroll scroll-x">
+                    <table class="data-table">
                         <thead>
-                            <tr style="background: #E8F4FC;">
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Archivo</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Tipo</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Tamaño</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Estado</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Creado por</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;">Fecha</th>
-                                <th style="text-align: left; padding: 14px 24px; font-size: 12px; font-weight: 700; color: #6C757D; text-transform: uppercase;"></th>
+                            <tr class="fondo-celeste">
+                                <th class="th-tabla th-compacta">Archivo</th>
+                                <th class="th-tabla th-compacta">Tipo</th>
+                                <th class="th-tabla th-compacta">Tamaño</th>
+                                <th class="th-tabla th-compacta">Estado</th>
+                                <th class="th-tabla th-compacta">Creado por</th>
+                                <th class="th-tabla th-compacta">Fecha</th>
+                                <th class="th-tabla th-compacta"></th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($backups)): ?>
-                                <tr><td colspan="7" style="padding: 40px 24px; text-align: center; color: #6C757D;">Todavía no se hizo ninguna copia de seguridad.</td></tr>
+                                <tr><td class="estado-vacio" colspan="7">Todavía no se hizo ninguna copia de seguridad.</td></tr>
                             <?php else: foreach ($backups as $b): ?>
                                 <?php $ecol = $estado_backup_colores[$b['estado']] ?? $estado_backup_colores['completado']; ?>
                                 <tr>

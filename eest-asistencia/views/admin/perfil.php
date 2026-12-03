@@ -15,46 +15,7 @@ $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
     <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
 
     <main class="main-content">
-        <header class="dashboard-header">
-            <div class="dashboard-header-left">
-                <h1>Excelencia Administrativa</h1>
-            </div>
-            <div class="dashboard-header-right">
-                <div class="header-actions">
-                    <a href="index.php?page=admin/comunicados" class="header-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                        </svg>
-                        Comunicado Global
-                    </a>
-                    <button class="header-icon-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                        </svg>
-                    </button>
-                    <a href="index.php?page=admin/configuracion" class="header-icon-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                        </svg>
-                    </a>
-                </div>
-                <div class="header-user">
-                    <div class="header-user-info">
-                        <div class="name"><?= e($usuario['nombre'] . ' ' . $usuario['apellido']) ?></div>
-                        <div class="role">Administrador del Sistema</div>
-                    </div>
-                    <div class="header-avatar">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                            <circle cx="12" cy="7" r="4"/>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-        </header>
+        <?php require __DIR__ . '/../layouts/header.php'; ?>
 
         <div class="dashboard-body">
             <div class="page-header">
@@ -171,33 +132,33 @@ $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
     <!-- Editar Perfil Modal -->
     <div id="editProfileModal" class="modal">
         <div class="modal-content" style="max-width: 500px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-                <h2 style="margin: 0; color: #071D3A;">Editar Perfil</h2>
-                <button type="button" onclick="closeModal('editProfileModal')" style="background: transparent; border: none; cursor: pointer; font-size: 24px; color: #6C757D;">&times;</button>
+            <div class="modal-header">
+                <h2 class="titulo-oscuro">Editar Perfil</h2>
+                <button class="modal-close-btn" type="button" onclick="closeModal('editProfileModal')">&times;</button>
             </div>
             <form method="POST" action="index.php">
                 <input type="hidden" name="action" value="admin_actualizar_perfil">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-grid-2">
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Nombre</label>
+                        <label class="form-label">Nombre</label>
                         <input type="text" name="nombre" required class="filter-input" style="width: 100%;" value="<?= e($usuario['nombre']) ?>">
                     </div>
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Apellido</label>
+                        <label class="form-label">Apellido</label>
                         <input type="text" name="apellido" required class="filter-input" style="width: 100%;" value="<?= e($usuario['apellido']) ?>">
                     </div>
                 </div>
-                <div style="margin-bottom: 16px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Email</label>
+                <div class="mb-16">
+                    <label class="form-label">Email</label>
                     <input type="email" name="email" required class="filter-input" style="width: 100%;" value="<?= e($usuario['email']) ?>">
                 </div>
-                <div style="margin-bottom: 24px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Teléfono</label>
+                <div class="mb-24">
+                    <label class="form-label">Teléfono</label>
                     <input type="text" name="telefono" class="filter-input" style="width: 100%;" value="<?= e($usuario['telefono'] ?? '') ?>">
                 </div>
                 <p style="color: #6C757D; font-size: 13px; margin-bottom: 24px;">El rol (<?= e($usuario['rol']) ?>) no se puede modificar desde acá.</p>
-                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <div class="acciones-derecha">
                     <button type="button" class="btn-outline" onclick="closeModal('editProfileModal')">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Guardar Cambios</button>
                 </div>
@@ -208,27 +169,27 @@ $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
     <!-- Cambiar Contraseña Modal -->
     <div id="changePasswordModal" class="modal">
         <div class="modal-content" style="max-width: 460px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-                <h2 style="margin: 0; color: #071D3A;">Cambiar Contraseña</h2>
-                <button type="button" onclick="closeModal('changePasswordModal')" style="background: transparent; border: none; cursor: pointer; font-size: 24px; color: #6C757D;">&times;</button>
+            <div class="modal-header">
+                <h2 class="titulo-oscuro">Cambiar Contraseña</h2>
+                <button class="modal-close-btn" type="button" onclick="closeModal('changePasswordModal')">&times;</button>
             </div>
             <form method="POST" action="index.php">
                 <input type="hidden" name="action" value="admin_cambiar_password">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                <div style="margin-bottom: 16px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Contraseña actual</label>
-                    <input type="password" name="password_actual" required class="filter-input" style="width: 100%;" autocomplete="current-password">
+                <div class="mb-16">
+                    <label class="form-label">Contraseña actual</label>
+                    <input type="password" name="password_actual" required class="filter-input form-control" autocomplete="current-password">
                 </div>
-                <div style="margin-bottom: 16px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Nueva contraseña</label>
-                    <input type="password" name="password_nueva" required minlength="8" class="filter-input" style="width: 100%;" autocomplete="new-password">
+                <div class="mb-16">
+                    <label class="form-label">Nueva contraseña</label>
+                    <input type="password" name="password_nueva" required minlength="8" class="filter-input form-control" autocomplete="new-password">
                 </div>
-                <div style="margin-bottom: 24px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Confirmar nueva contraseña</label>
-                    <input type="password" name="password_confirmacion" required minlength="8" class="filter-input" style="width: 100%;" autocomplete="new-password">
+                <div class="mb-24">
+                    <label class="form-label">Confirmar nueva contraseña</label>
+                    <input type="password" name="password_confirmacion" required minlength="8" class="filter-input form-control" autocomplete="new-password">
                 </div>
                 <p style="color: #6C757D; font-size: 13px; margin-bottom: 24px;">Mínimo 8 caracteres.</p>
-                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <div class="acciones-derecha">
                     <button type="button" class="btn-outline" onclick="closeModal('changePasswordModal')">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Actualizar Contraseña</button>
                 </div>

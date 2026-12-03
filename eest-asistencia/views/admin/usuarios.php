@@ -20,46 +20,7 @@ $filters = $data['filters'];
     <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
 
     <main class="main-content">
-        <header class="dashboard-header">
-            <div class="dashboard-header-left">
-                <h1>Excelencia Administrativa</h1>
-            </div>
-            <div class="dashboard-header-right">
-                <div class="header-actions">
-                    <a href="index.php?page=admin/comunicados" class="header-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                        </svg>
-                        Comunicado Global
-                    </a>
-                    <button class="header-icon-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                        </svg>
-                    </button>
-                    <a href="index.php?page=admin/configuracion" class="header-icon-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                        </svg>
-                    </a>
-                </div>
-                <a href="index.php?page=admin/perfil" class="header-user">
-                    <div class="header-user-info">
-                        <div class="name"><?= e($admin_user['nombre'] . ' ' . $admin_user['apellido']) ?></div>
-                        <div class="role">Administrador del Sistema</div>
-                    </div>
-                    <div class="header-avatar">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                            <circle cx="12" cy="7" r="4"/>
-                        </svg>
-                    </div>
-                </a>
-            </div>
-        </header>
+        <?php require __DIR__ . '/../layouts/header.php'; ?>
 
         <div class="dashboard-body">
             <div class="page-header">
@@ -77,20 +38,20 @@ $filters = $data['filters'];
 
             <!-- Mensajes flash -->
             <?php if (has_flash('password_provisoria')): $prov = flash('password_provisoria'); ?>
-                <div class="alert alert-success" id="aviso-password-provisoria" style="padding: 16px; border-radius: 8px; background: #d4edda; color: #155724; margin-bottom: 24px;">
+                <div class="alert alert-success" id="aviso-password-provisoria">
                     <div style="font-weight: 700; margin-bottom: 6px;">Contraseña restablecida para <?= e($prov['nombre']) ?> (<?= e($prov['email']) ?>)</div>
                     <div>Contraseña provisoria: <code id="password-provisoria" style="font-size: 18px; font-weight: 800; background: #fff; padding: 2px 8px; border-radius: 6px; letter-spacing: 1px;"><?= e($prov['password']) ?></code></div>
                     <div style="font-size: 13px; margin-top: 6px;">Anotala y dásela al usuario: no se vuelve a mostrar. Al entrar, el sistema le pide que elija una contraseña nueva.</div>
                 </div>
             <?php endif; ?>
             <?php if (has_flash('success')): ?>
-                <div class="alert alert-success" style="padding: 16px; border-radius: 8px; background: #d4edda; color: #155724; margin-bottom: 24px;">
+                <div class="alert alert-success">
                     <?= e(flash('success')) ?>
                 </div>
             <?php endif; ?>
 
             <?php if (has_flash('errors')): ?>
-                <div class="alert alert-danger" style="padding: 16px; border-radius: 8px; background: #f8d7da; color: #721c24; margin-bottom: 24px;">
+                <div class="alert alert-danger">
                     <?php foreach (flash('errors') as $error): ?>
                         <div><?= e($error) ?></div>
                     <?php endforeach; ?>
@@ -166,27 +127,27 @@ $filters = $data['filters'];
                     </div>
                 </form>
 
-                <table class="data-table" style="width: 100%;">
+                <table class="data-table">
                     <thead>
-                        <tr style="background: #E8F4FC;">
-                            <th style="text-align: left; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Información de Usuario</th>
-                            <th style="text-align: left; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">DNI</th>
-                            <th style="text-align: left; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Rol</th>
-                            <th style="text-align: left; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Estado</th>
-                            <th style="text-align: right; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Acciones</th>
+                        <tr class="fondo-celeste">
+                            <th class="th-tabla">Información de Usuario</th>
+                            <th class="th-tabla">DNI</th>
+                            <th class="th-tabla">Rol</th>
+                            <th class="th-tabla">Estado</th>
+                            <th class="th-tabla al-derecha">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($usuarios)): ?>
                             <tr>
-                                <td colspan="5" style="padding: 48px 24px; text-align: center; color: #6C757D;">
+                                <td class="estado-vacio" colspan="5">
                                     No hay usuarios para mostrar.
                                 </td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($usuarios as $usuario): ?>
                                 <tr>
-                                    <td style="padding: 16px 24px;">
+                                    <td class="celda">
                                         <div style="display: flex; align-items: center; gap: 16px;">
                                             <div style="width: 48px; height: 48px; background: #DEE2E6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6C757D" stroke-width="2">
@@ -201,7 +162,7 @@ $filters = $data['filters'];
                                         </div>
                                     </td>
                                     <td style="padding: 16px 24px; font-size: 14px; color: #071D3A;"><?= e($usuario['dni'] ?? 'N/A') ?></td>
-                                    <td style="padding: 16px 24px;">
+                                    <td class="celda">
                                         <span class="role-badge"><?= e(get_role_name($usuario['rol'])) ?></span>
                                         <?php if ($usuario['rol'] === 'alumno'): ?>
                                             <div style="font-size: 12px; margin-top: 6px; color: <?= $usuario['curso_label'] ? '#6C757D' : '#DC3545' ?>;">
@@ -209,7 +170,7 @@ $filters = $data['filters'];
                                             </div>
                                         <?php endif; ?>
                                     </td>
-                                    <td style="padding: 16px 24px;">
+                                    <td class="celda">
                                         <span class="status-badge <?= $usuario['estado'] === 'activo' ? 'active' : 'inactive' ?>">
                                             <?= e(ucfirst($usuario['estado'])) ?>
                                         </span>
@@ -267,47 +228,47 @@ $filters = $data['filters'];
     <!-- Modal Crear Usuario -->
     <div id="createModal" class="modal">
         <div class="modal-content">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-                <h2 style="margin: 0; color: #071D3A;">Agregar Usuario</h2>
-                <button onclick="closeModal('createModal')" style="background: transparent; border: none; cursor: pointer; font-size: 24px; color: #6C757D;">&times;</button>
+            <div class="modal-header">
+                <h2 class="titulo-oscuro">Agregar Usuario</h2>
+                <button class="modal-close-btn" onclick="closeModal('createModal')">&times;</button>
             </div>
             <form method="POST" action="index.php">
                 <input type="hidden" name="action" value="admin_create_usuario">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-grid-2">
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Nombre</label>
-                        <input type="text" name="nombre" required class="filter-input" style="width: 100%;">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" name="nombre" required class="filter-input form-control">
                     </div>
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Apellido</label>
-                        <input type="text" name="apellido" required class="filter-input" style="width: 100%;">
-                    </div>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
-                    <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">DNI</label>
-                        <input type="text" name="dni" required class="filter-input" style="width: 100%;">
-                    </div>
-                    <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Email</label>
-                        <input type="email" name="email" required class="filter-input" style="width: 100%;">
+                        <label class="form-label">Apellido</label>
+                        <input type="text" name="apellido" required class="filter-input form-control">
                     </div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-grid-2">
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Teléfono</label>
-                        <input type="text" name="telefono" class="filter-input" style="width: 100%;">
+                        <label class="form-label">DNI</label>
+                        <input type="text" name="dni" required class="filter-input form-control">
                     </div>
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Contraseña</label>
-                        <input type="password" name="password" required class="filter-input" style="width: 100%;">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" required class="filter-input form-control">
+                    </div>
+                </div>
+                <div class="form-grid-2">
+                    <div>
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" name="telefono" class="filter-input form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" name="password" required class="filter-input form-control">
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Rol</label>
-                        <select name="rol" required class="filter-input" style="width: 100%;">
+                        <label class="form-label">Rol</label>
+                        <select name="rol" required class="filter-input form-control">
                             <option value="">Seleccionar rol</option>
                             <option value="admin">Administrador</option>
                             <option value="directivo">Directivo</option>
@@ -315,14 +276,14 @@ $filters = $data['filters'];
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Estado</label>
-                        <select name="estado" class="filter-input" style="width: 100%;">
+                        <label class="form-label">Estado</label>
+                        <select name="estado" class="filter-input form-control">
                             <option value="activo" selected>Activo</option>
                             <option value="inactivo">Inactivo</option>
                         </select>
                     </div>
                 </div>
-                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <div class="acciones-derecha">
                     <button type="button" class="btn-outline" onclick="closeModal('createModal')">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Crear Usuario</button>
                 </div>
@@ -333,12 +294,12 @@ $filters = $data['filters'];
     <!-- Modal Ver Usuario -->
     <div id="viewModal" class="modal">
         <div class="modal-content">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-                <h2 style="margin: 0; color: #071D3A;">Detalle de Usuario</h2>
-                <button onclick="closeModal('viewModal')" style="background: transparent; border: none; cursor: pointer; font-size: 24px; color: #6C757D;">&times;</button>
+            <div class="modal-header">
+                <h2 class="titulo-oscuro">Detalle de Usuario</h2>
+                <button class="modal-close-btn" onclick="closeModal('viewModal')">&times;</button>
             </div>
             <div id="viewModalContent"></div>
-            <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+            <div class="modal-actions">
                 <button type="button" class="btn-outline" onclick="closeModal('viewModal')">Cerrar</button>
             </div>
         </div>
@@ -347,49 +308,49 @@ $filters = $data['filters'];
     <!-- Modal Editar Usuario -->
     <div id="editModal" class="modal">
         <div class="modal-content">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-                <h2 style="margin: 0; color: #071D3A;">Editar Usuario</h2>
-                <button onclick="closeModal('editModal')" style="background: transparent; border: none; cursor: pointer; font-size: 24px; color: #6C757D;">&times;</button>
+            <div class="modal-header">
+                <h2 class="titulo-oscuro">Editar Usuario</h2>
+                <button class="modal-close-btn" onclick="closeModal('editModal')">&times;</button>
             </div>
             <form id="editForm" method="POST" action="index.php">
                 <input type="hidden" name="action" value="admin_update_usuario">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                 <input type="hidden" name="id" id="edit_id">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-grid-2">
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Nombre</label>
-                        <input type="text" name="nombre" id="edit_nombre" required class="filter-input" style="width: 100%;">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" name="nombre" id="edit_nombre" required class="filter-input form-control">
                     </div>
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Apellido</label>
-                        <input type="text" name="apellido" id="edit_apellido" required class="filter-input" style="width: 100%;">
-                    </div>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
-                    <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">DNI</label>
-                        <input type="text" name="dni" id="edit_dni" class="filter-input" style="width: 100%;">
-                    </div>
-                    <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Email</label>
-                        <input type="email" name="email" id="edit_email" required class="filter-input" style="width: 100%;">
+                        <label class="form-label">Apellido</label>
+                        <input type="text" name="apellido" id="edit_apellido" required class="filter-input form-control">
                     </div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-grid-2">
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Teléfono</label>
-                        <input type="text" name="telefono" id="edit_telefono" class="filter-input" style="width: 100%;">
+                        <label class="form-label">DNI</label>
+                        <input type="text" name="dni" id="edit_dni" class="filter-input form-control">
                     </div>
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Nueva Contraseña (opcional)</label>
-                        <input type="password" name="password" id="edit_password" class="filter-input" style="width: 100%;">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" id="edit_email" required class="filter-input form-control">
+                    </div>
+                </div>
+                <div class="form-grid-2">
+                    <div>
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" name="telefono" id="edit_telefono" class="filter-input form-control">
+                    </div>
+                    <div>
+                        <label class="form-label">Nueva Contraseña (opcional)</label>
+                        <input type="password" name="password" id="edit_password" class="filter-input form-control">
                         <div style="font-size: 12px; color: #6C757D; margin-top: 4px;">Es provisoria: el usuario la cambia en el próximo ingreso.</div>
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Rol</label>
-                        <select name="rol" id="edit_rol" required class="filter-input" style="width: 100%;">
+                        <label class="form-label">Rol</label>
+                        <select name="rol" id="edit_rol" required class="filter-input form-control">
                             <option value="admin">Administrador</option>
                             <option value="directivo">Directivo</option>
                             <option value="preceptor">Preceptor</option>
@@ -398,8 +359,8 @@ $filters = $data['filters'];
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Estado</label>
-                        <select name="estado" id="edit_estado" class="filter-input" style="width: 100%;">
+                        <label class="form-label">Estado</label>
+                        <select name="estado" id="edit_estado" class="filter-input form-control">
                             <option value="activo">Activo</option>
                             <option value="inactivo">Inactivo</option>
                             <option value="pendiente">Pendiente</option>
@@ -407,8 +368,8 @@ $filters = $data['filters'];
                     </div>
                 </div>
                 <div id="edit_curso_wrap" style="display: none; margin-bottom: 24px;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #071D3A;">Curso del alumno (ciclo <?= e((string) $data['ciclo']) ?>)</label>
-                    <select name="curso_id" id="edit_curso_id" class="filter-input" style="width: 100%;">
+                    <label class="form-label">Curso del alumno (ciclo <?= e((string) $data['ciclo']) ?>)</label>
+                    <select name="curso_id" id="edit_curso_id" class="filter-input form-control">
                         <option value="">Sin cambios / sin curso</option>
                         <?php foreach ($data['cursos'] as $c): ?>
                             <option value="<?= (int) $c['id'] ?>"><?= e($c['etiqueta']) ?></option>
@@ -416,7 +377,7 @@ $filters = $data['filters'];
                     </select>
                     <div style="font-size: 12px; color: #6C757D; margin-top: 6px;">Cambiar el curso mueve al alumno de lista de asistencia desde ahora; las asistencias ya tomadas no se modifican.</div>
                 </div>
-                <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <div class="acciones-derecha">
                     <button type="button" class="btn-outline" onclick="closeModal('editModal')">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Guardar Cambios</button>
                 </div>
@@ -450,39 +411,39 @@ function openViewModal(usuario) {
         <div style="display: flex; flex-direction: column; gap: 12px;">
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
                 <div>
-                    <strong style="color: #071D3A;">Nombre:</strong>
+                    <strong class="texto-oscuro">Nombre:</strong>
                     <div>${esc(usuario.nombre)} ${esc(usuario.apellido)}</div>
                 </div>
                 <div>
-                    <strong style="color: #071D3A;">DNI:</strong>
+                    <strong class="texto-oscuro">DNI:</strong>
                     <div>${esc(usuario.dni || 'N/A')}</div>
                 </div>
                 <div>
-                    <strong style="color: #071D3A;">Email:</strong>
+                    <strong class="texto-oscuro">Email:</strong>
                     <div>${esc(usuario.email)}</div>
                 </div>
                 <div>
-                    <strong style="color: #071D3A;">Teléfono:</strong>
+                    <strong class="texto-oscuro">Teléfono:</strong>
                     <div>${esc(usuario.telefono || 'N/A')}</div>
                 </div>
                 <div>
-                    <strong style="color: #071D3A;">Rol:</strong>
+                    <strong class="texto-oscuro">Rol:</strong>
                     <div>${getRoleNameHTML(usuario.rol)}</div>
                 </div>
                 <div>
-                    <strong style="color: #071D3A;">Estado:</strong>
+                    <strong class="texto-oscuro">Estado:</strong>
                     <div>${getStatusBadgeHTML(usuario.estado)}</div>
                 </div>
                 ${usuario.rol === 'alumno' ? `<div>
-                    <strong style="color: #071D3A;">Curso:</strong>
+                    <strong class="texto-oscuro">Curso:</strong>
                     <div>${esc(usuario.curso_label || 'Sin curso asignado')}</div>
                 </div>` : ''}
                 <div>
-                    <strong style="color: #071D3A;">Último Acceso:</strong>
+                    <strong class="texto-oscuro">Último Acceso:</strong>
                     <div>${esc(usuario.ultimo_acceso || 'Nunca')}</div>
                 </div>
                 <div>
-                    <strong style="color: #071D3A;">Fecha de Creación:</strong>
+                    <strong class="texto-oscuro">Fecha de Creación:</strong>
                     <div>${esc(usuario.created_at)}</div>
                 </div>
             </div>

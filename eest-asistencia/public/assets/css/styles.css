@@ -1765,3 +1765,264 @@ body > *:first-child {
     .kpi-card { min-width: 0; }
     .btn-generar-reporte { max-width: 100%; }
 }
+
+/* =============================================================
+   COMPONENTES COMUNES DE TODOS LOS PANELES
+   El diseño de referencia es el del Administrador: menú lateral
+   (views/layouts/sidebar.php), encabezado (views/layouts/header.php),
+   título de página, tarjetas, tablas, botones, insignias, formularios,
+   pestañas, modales, avisos y estados vacíos. Directivo, Preceptor,
+   Alumno y Padre/Tutor usan estas mismas clases; su CSS propio solo
+   tiene los elementos que no existen en el Admin (calendario, chat,
+   botones de presente/ausente, etc.).
+   ============================================================= */
+
+/* ── Menú lateral: enlaces (Admin) y botones (paneles de una página) ── */
+.sidebar-nav > a,
+.sidebar-nav > button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 14px 20px;
+    margin-bottom: 6px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.7);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: var(--transition);
+}
+.sidebar-nav > a:hover,
+.sidebar-nav > button:hover,
+.sidebar-nav > .active,
+.sidebar-nav > .activo,
+.sidebar-nav > .nav__item--activo {
+    background: var(--accent);
+    color: #FFFFFF;
+}
+.sidebar-nav .nav-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    margin-right: 14px;
+}
+.sidebar-nav .nav-icon svg { width: 24px; height: 24px; }
+.sidebar-nav .nav-texto { flex: 1; min-width: 0; }
+.sidebar-nav .nav__contador,
+.header-contador {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    margin-left: 8px;
+    border-radius: 999px;
+    background: var(--danger);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+}
+.sidebar-logo img { display: block; }
+.sidebar-overlay { display: none; }
+@media (max-width: 768px) {
+    body.menu-lateral-abierto .sidebar-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        background: rgba(7, 29, 58, 0.45);
+    }
+    .sidebar { overflow-y: auto; }
+}
+
+/* ── Encabezado ── */
+.header-btn { text-decoration: none; font-family: inherit; }
+button.header-user {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: inherit;
+}
+.header-icon-btn { position: relative; text-decoration: none; font-family: inherit; }
+.header-icon-btn .header-contador {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    margin: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+}
+
+/* ── Título de página (h1 + subtítulo) ── */
+.page-title h1,
+.page-title h2 { font-size: 32px; font-weight: 800; color: var(--primary-dark); margin-bottom: 6px; }
+.page-title p { color: var(--support-gray); font-size: 18px; }
+@media (max-width: 768px) {
+    .page-title h1, .page-title h2 { font-size: 26px; }
+    .page-title p { font-size: 15px; }
+}
+
+/* ── Tarjetas ── */
+.tarjeta-comun {
+    background: #FFFFFF;
+    padding: 28px;
+    border-radius: var(--border-radius);
+    box-shadow: var(--box-shadow);
+    border: 2px solid #DEE2E6;
+    min-width: 0;
+}
+.tarjeta-comun-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.tarjeta-comun-header h3,
+.tarjeta-comun-titulo { font-size: 19px; font-weight: 700; color: var(--primary-dark); margin: 0; }
+@media (max-width: 768px) { .tarjeta-comun { padding: 20px 16px; } }
+
+/* ── Tablas: encabezados y celdas ── */
+.th-tabla {
+    text-align: left;
+    padding: 16px 24px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--support-gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.th-tabla.th-compacta { padding: 14px 24px; font-size: 12px; letter-spacing: 0; }
+.th-tabla.al-centro { text-align: center; }
+.th-tabla.al-derecha { text-align: right; }
+.data-table td.celda { padding: 16px 24px; }
+
+/* ── Botones: primario (.btn-primary), contorno (.btn-outline),
+      secundario (.btn-secondary) y peligro (.btn-danger) ── */
+.btn-secondary,
+.btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: var(--transition);
+}
+.btn-secondary { background: #F1F3F5; color: var(--primary-dark); border-color: #F1F3F5; }
+.btn-secondary:hover { background: #E2E6EA; border-color: #E2E6EA; }
+.btn-danger { background: var(--danger); color: #FFFFFF; border-color: var(--danger); }
+.btn-primary.btn-sm, .btn-secondary.btn-sm, .btn-outline.btn-sm, .btn-danger.btn-sm { padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+.btn-primary { font-family: inherit; text-decoration: none; }
+button:disabled, .btn-primary:disabled, .btn-outline:disabled, .btn-secondary:disabled, .btn-danger:disabled { opacity: .6; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* ── Insignias de estado ── */
+.status-badge.danger { background: #F8D7DA; color: #721C24; }
+.status-badge.info { background: #E8F4FC; color: #006397; }
+
+/* ── Formularios ── */
+.form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: var(--primary-dark);
+}
+.form-control {
+    width: 100%;
+    padding: 10px 14px;
+    border: 2px solid #DEE2E6;
+    border-radius: 8px;
+    background: #F1F5F9;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--primary-dark);
+}
+.form-control:focus { outline: none; border-color: var(--accent); }
+textarea.form-control { resize: vertical; }
+.form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+@media (max-width: 600px) { .form-grid-2 { grid-template-columns: 1fr; } }
+.filtro-etiqueta { color: var(--support-gray); font-weight: 700; font-size: 14px; text-transform: uppercase; }
+
+/* ── Pestañas ── */
+.pestanas {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: #F1F5F9;
+    border-radius: 10px;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+}
+.pestana {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--support-gray);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.pestana.active, .pestana.activo { background: var(--primary-dark); color: #FFFFFF; }
+
+/* ── Avisos ── */
+.alert-danger { background: #F8D7DA; border: 1px solid #F5C6CB; color: #721C24; }
+.alert-warning { background: #FFF3CD; border: 1px solid #FFEEBA; color: #856404; }
+.alert-info { background: #E8F4FC; border: 1px solid #BEE0F5; color: #0B4F79; }
+.alert { flex-wrap: wrap; }
+
+/* ── Toasts (avisos flotantes de los paneles) ── */
+.toast-container {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: calc(100vw - 32px);
+}
+
+/* ── Estado vacío ── */
+.estado-vacio {
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--support-gray);
+}
+
+/* ── Utilidades ── */
+.fila-flex { display: flex; align-items: center; gap: 12px; }
+.fila-entre { display: flex; justify-content: space-between; }
+.acciones-derecha { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
+.titulo-oscuro { margin: 0; color: var(--primary-dark); }
+.texto-oscuro { color: var(--primary-dark); }
+.fondo-celeste { background: #E8F4FC; }
+.mb-16 { margin-bottom: 16px; }
+.mb-24 { margin-bottom: 24px; }
+.scroll-x { overflow-x: auto; }

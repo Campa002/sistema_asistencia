@@ -64,44 +64,11 @@ foreach ($presentismo_por_division as $item) {
     <?php require __DIR__ . '/../layouts/sidebar.php'; ?>
     
     <main class="main-content">
-        <header class="dashboard-header">
-            <div class="dashboard-header-left">
-                <h1>Excelencia Administrativa</h1>
-            </div>
-            <div class="dashboard-header-right">
-                <div class="header-actions">
-                    <a href="index.php?page=admin/comunicados" class="header-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                        </svg>
-                        Comunicado Global
-                    </a>
-                    <a href="index.php?page=admin/configuracion" class="header-icon-btn">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                        </svg>
-                    </a>
-                </div>
-                <a href="index.php?page=admin/perfil" class="header-user">
-                    <div class="header-user-info">
-                        <div class="name"><?php echo e($admin_user['nombre'] . ' ' . $admin_user['apellido']); ?></div>
-                        <div class="role">Administrador del Sistema</div>
-                    </div>
-                    <div class="header-avatar">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                            <circle cx="12" cy="7" r="4"/>
-                        </svg>
-                    </div>
-                </a>
-            </div>
-        </header>
+        <?php require __DIR__ . '/../layouts/header.php'; ?>
 
         <div class="dashboard-body">
             <!-- Page Header -->
-            <div class="page-header" style="margin-bottom: 24px;">
+            <div class="page-header mb-24">
                 <div class="page-title">
                     <h1>Estadísticas Institucionales</h1>
                     <p>Visualización analítica para la toma de decisiones directivas</p>
@@ -178,7 +145,7 @@ foreach ($presentismo_por_division as $item) {
             </div>
 
             <!-- Filters -->
-            <div class="dashboard-card" style="margin-bottom: 24px;">
+            <div class="dashboard-card mb-24">
                 <div class="table-header" style="padding: 20px 24px;">
                     <form method="GET" action="index.php" id="form-filtros">
                         <input type="hidden" name="page" value="admin/reportes">
@@ -189,8 +156,8 @@ foreach ($presentismo_por_division as $item) {
                         <input type="hidden" name="alumno_id" id="alumno_id_hidden" value="<?php echo e($filters['alumno_id']); ?>">
 
                         <div class="table-toolbar" style="flex-wrap: wrap; gap: 16px;">
-                            <div style="display: flex; align-items: center; gap: 12px;">
-                                <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Periodo</label>
+                            <div class="fila-flex">
+                                <label class="filtro-etiqueta">Periodo</label>
                                 <select name="periodo" class="filter-input" style="min-width: 180px;" onchange="toggleCustomDates(this.value)">
                                     <option value="hoy" <?php echo $filters['periodo'] === 'hoy' ? 'selected' : ''; ?>>Hoy</option>
                                     <option value="semana" <?php echo $filters['periodo'] === 'semana' ? 'selected' : ''; ?>>Esta Semana</option>
@@ -200,8 +167,8 @@ foreach ($presentismo_por_division as $item) {
                                     <option value="personalizado" <?php echo $filters['periodo'] === 'personalizado' ? 'selected' : ''; ?>>Personalizado</option>
                                 </select>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 12px;">
-                                <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Curso</label>
+                            <div class="fila-flex">
+                                <label class="filtro-etiqueta">Curso</label>
                                 <select name="curso_id" class="filter-input" id="curso-select" style="min-width: 180px;" onchange="clearAlumnoSelection()">
                                     <option value="">Todos los cursos</option>
                                     <?php foreach ($cursos as $curso): ?>
@@ -211,8 +178,8 @@ foreach ($presentismo_por_division as $item) {
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 12px;">
-                                <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Turno</label>
+                            <div class="fila-flex">
+                                <label class="filtro-etiqueta">Turno</label>
                                 <select name="turno" class="filter-input" style="min-width: 140px;">
                                     <option value="">Todos</option>
                                     <option value="mañana" <?php echo $filters['turno'] === 'mañana' ? 'selected' : ''; ?>>Mañana</option>
@@ -221,7 +188,7 @@ foreach ($presentismo_por_division as $item) {
                                 </select>
                             </div>
                             <div style="display: flex; align-items: center; gap: 12px; position: relative;">
-                                <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Alumno</label>
+                                <label class="filtro-etiqueta">Alumno</label>
                                 <div style="position: relative; min-width: 250px;">
                                     <svg style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #6C757D; width: 18px; height: 18px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <circle cx="11" cy="11" r="8"/>
@@ -245,19 +212,19 @@ foreach ($presentismo_por_division as $item) {
                             </div>
                         </div>
                         <div id="customDates" class="table-toolbar" style="margin-top: 16px; display: <?php echo $filters['periodo'] === 'personalizado' ? 'flex' : 'none'; ?>;">
-                            <div style="display: flex; align-items: center; gap: 12px;">
-                                <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Desde</label>
+                            <div class="fila-flex">
+                                <label class="filtro-etiqueta">Desde</label>
                                 <input type="date" name="fecha_desde" class="filter-input" style="min-width: 160px;" value="<?php echo e($filters['fecha_desde']); ?>">
                             </div>
-                            <div style="display: flex; align-items: center; gap: 12px;">
-                                <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Hasta</label>
+                            <div class="fila-flex">
+                                <label class="filtro-etiqueta">Hasta</label>
                                 <input type="date" name="fecha_hasta" class="filter-input" style="min-width: 160px;" value="<?php echo e($filters['fecha_hasta']); ?>">
                             </div>
                         </div>
                         <div id="moreFilters" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #E9ECEF; display: none;">
                             <div class="table-toolbar" style="flex-wrap: wrap; gap: 16px;">
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Tipo de Registro</label>
+                                <div class="fila-flex">
+                                    <label class="filtro-etiqueta">Tipo de Registro</label>
                                     <select name="tipo_registro" class="filter-input" style="min-width: 180px;">
                                         <option value="">Todos</option>
                                         <option value="presente" <?php echo $filters['tipo_registro'] === 'presente' ? 'selected' : ''; ?>>Presentes</option>
@@ -268,8 +235,8 @@ foreach ($presentismo_por_division as $item) {
                                         <option value="retirado_anticipado" <?php echo $filters['tipo_registro'] === 'retirado_anticipado' ? 'selected' : ''; ?>>Retiros Anticipados</option>
                                     </select>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Especialidad</label>
+                                <div class="fila-flex">
+                                    <label class="filtro-etiqueta">Especialidad</label>
                                     <select name="especialidad_id" class="filter-input" style="min-width: 180px;">
                                         <option value="">Todas</option>
                                         <?php foreach ($especialidades as $esp): ?>
@@ -279,8 +246,8 @@ foreach ($presentismo_por_division as $item) {
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Materia</label>
+                                <div class="fila-flex">
+                                    <label class="filtro-etiqueta">Materia</label>
                                     <select name="materia_id" class="filter-input" style="min-width: 180px;">
                                         <option value="">Todas</option>
                                         <?php foreach ($materias as $mat): ?>
@@ -290,8 +257,8 @@ foreach ($presentismo_por_division as $item) {
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Preceptor</label>
+                                <div class="fila-flex">
+                                    <label class="filtro-etiqueta">Preceptor</label>
                                     <select name="preceptor_id" class="filter-input" style="min-width: 180px;">
                                         <option value="">Todos</option>
                                         <?php foreach ($preceptores as $pre): ?>
@@ -301,8 +268,8 @@ foreach ($presentismo_por_division as $item) {
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">División</label>
+                                <div class="fila-flex">
+                                    <label class="filtro-etiqueta">División</label>
                                     <select name="division" class="filter-input" style="min-width: 140px;">
                                         <option value="">Todas</option>
                                         <?php foreach (array_unique(array_column($cursos, 'division')) as $div): ?>
@@ -314,8 +281,8 @@ foreach ($presentismo_por_division as $item) {
                                 </div>
                             </div>
                             <div class="table-toolbar" style="margin-top: 16px; flex-wrap: wrap; gap: 16px;">
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Rango de Faltas</label>
+                                <div class="fila-flex">
+                                    <label class="filtro-etiqueta">Rango de Faltas</label>
                                     <select name="rango_faltas" class="filter-input" style="min-width: 180px;">
                                         <option value="">Todos</option>
                                         <option value="sin_faltas" <?php echo $filters['rango_faltas'] === 'sin_faltas' ? 'selected' : ''; ?>>Sin faltas</option>
@@ -325,8 +292,8 @@ foreach ($presentismo_por_division as $item) {
                                         <option value="28+" <?php echo $filters['rango_faltas'] === '28+' ? 'selected' : ''; ?>>28 o más faltas</option>
                                     </select>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">% Asistencia</label>
+                                <div class="fila-flex">
+                                    <label class="filtro-etiqueta">% Asistencia</label>
                                     <select name="rango_asistencia" class="filter-input" style="min-width: 180px;">
                                         <option value="">Todos</option>
                                         <option value="90+" <?php echo $filters['rango_asistencia'] === '90+' ? 'selected' : ''; ?>>90% o más</option>
@@ -335,16 +302,16 @@ foreach ($presentismo_por_division as $item) {
                                         <option value="menos70" <?php echo $filters['rango_asistencia'] === 'menos70' ? 'selected' : ''; ?>>Menos de 70%</option>
                                     </select>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Bloque Horario</label>
+                                <div class="fila-flex">
+                                    <label class="filtro-etiqueta">Bloque Horario</label>
                                     <select name="bloque_horario" class="filter-input" style="min-width: 140px;">
                                         <option value="">Todos</option>
                                         <option value="primera_hora" <?php echo $filters['bloque_horario'] === 'primera_hora' ? 'selected' : ''; ?>>1ra Hora</option>
                                         <option value="segunda_hora" <?php echo $filters['bloque_horario'] === 'segunda_hora' ? 'selected' : ''; ?>>2da Hora</option>
                                     </select>
                                 </div>
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <label style="color: #6C757D; font-weight: 700; font-size: 14px; text-transform: uppercase;">Incluir Anuladas</label>
+                                <div class="fila-flex">
+                                    <label class="filtro-etiqueta">Incluir Anuladas</label>
                                     <select name="incluir_anuladas" class="filter-input" style="min-width: 140px;">
                                         <option value="no" <?php echo $filters['incluir_anuladas'] === 'no' ? 'selected' : ''; ?>>No</option>
                                         <option value="si" <?php echo $filters['incluir_anuladas'] === 'si' ? 'selected' : ''; ?>>Sí</option>
@@ -370,7 +337,7 @@ foreach ($presentismo_por_division as $item) {
                         </div>
                     </div>
                     <div class="kpi-label">Asistencia General</div>
-                    <div class="kpi-value" style="color: #071D3A;"><?php echo e($report_stats['asistencia_general']); ?>%</div>
+                    <div class="kpi-value texto-oscuro"><?php echo e($report_stats['asistencia_general']); ?>%</div>
                     <div style="font-size: 12px; color: #6C757D; margin-top: 6px;">Acumulado institucional</div>
                 </div>
 
@@ -384,7 +351,7 @@ foreach ($presentismo_por_division as $item) {
                         </div>
                     </div>
                     <div class="kpi-label">Llegadas Tarde</div>
-                    <div class="kpi-value" style="color: #071D3A;"><?php echo e($report_stats['llegadas_tarde']); ?></div>
+                    <div class="kpi-value texto-oscuro"><?php echo e($report_stats['llegadas_tarde']); ?></div>
                     <div style="font-size: 12px; color: #6C757D; margin-top: 6px;">Total acumulado</div>
                 </div>
 
@@ -401,7 +368,7 @@ foreach ($presentismo_por_division as $item) {
                         </div>
                     </div>
                     <div class="kpi-label">Justificaciones Cargadas</div>
-                    <div class="kpi-value" style="color: #071D3A;"><?php echo e($report_stats['justificaciones_total']); ?></div>
+                    <div class="kpi-value texto-oscuro"><?php echo e($report_stats['justificaciones_total']); ?></div>
                 </div>
 
                 <div class="kpi-card kpi-card-blue">
@@ -421,7 +388,7 @@ foreach ($presentismo_por_division as $item) {
             </div>
 
             <!-- Main Content Grid -->
-            <div class="dash-row" style="margin-bottom: 24px;">
+            <div class="dash-row mb-24">
                 <!-- Chart Section -->
                 <div class="dash-col-main">
                     <div class="dashboard-card">
@@ -499,7 +466,7 @@ foreach ($presentismo_por_division as $item) {
             <div class="dashboard-card" id="resultados" style="margin-bottom: 24px; padding: 0; scroll-margin-top: 24px;">
                 <div class="table-header" style="padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                     <h3 style="margin: 0; color: #071D3A; font-size: 16px;">Resumen por Alumno</h3>
-                    <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="fila-flex">
                         <span style="color: #6C757D; font-size: 14px; font-weight: 700;">Por página:</span>
                         <select class="filter-input" style="width: auto;" onchange="cambiarPerPage(this.value)">
                             <?php foreach ([10, 25, 50, 'all'] as $pp): ?>
@@ -524,29 +491,29 @@ foreach ($presentismo_por_division as $item) {
                     </div>
                 <?php endif; ?>
 
-                <div class="data-table-scroll" style="overflow-x: auto;">
-                    <table class="data-table" style="width: 100%;">
+                <div class="data-table-scroll scroll-x">
+                    <table class="data-table">
                         <thead>
-                            <tr style="background: #E8F4FC;">
-                                <th style="text-align: left; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Alumno</th>
-                                <th style="text-align: left; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Curso/División</th>
-                                <th style="text-align: left; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Especialidad</th>
-                                <th style="text-align: left; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Turno</th>
-                                <th style="text-align: center; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Presentes</th>
-                                <th style="text-align: center; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Ausentes</th>
-                                <th style="text-align: center; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Tarde</th>
-                                <th style="text-align: center; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Aus. c/Pres.</th>
-                                <th style="text-align: center; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Justif.</th>
-                                <th style="text-align: center; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Retiros</th>
-                                <th style="text-align: center; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Faltas</th>
-                                <th style="text-align: center; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">% Asist.</th>
-                                <th style="text-align: center; padding: 16px 24px; font-size: 13px; font-weight: 700; color: #6C757D; text-transform: uppercase; letter-spacing: 0.5px;">Acciones</th>
+                            <tr class="fondo-celeste">
+                                <th class="th-tabla">Alumno</th>
+                                <th class="th-tabla">Curso/División</th>
+                                <th class="th-tabla">Especialidad</th>
+                                <th class="th-tabla">Turno</th>
+                                <th class="th-tabla al-centro">Presentes</th>
+                                <th class="th-tabla al-centro">Ausentes</th>
+                                <th class="th-tabla al-centro">Tarde</th>
+                                <th class="th-tabla al-centro">Aus. c/Pres.</th>
+                                <th class="th-tabla al-centro">Justif.</th>
+                                <th class="th-tabla al-centro">Retiros</th>
+                                <th class="th-tabla al-centro">Faltas</th>
+                                <th class="th-tabla al-centro">% Asist.</th>
+                                <th class="th-tabla al-centro">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (empty($datos_reporte['alumnos'])): ?>
                                 <tr>
-                                    <td colspan="13" style="padding: 48px 24px; text-align: center; color: #6C757D;">
+                                    <td class="estado-vacio" colspan="13">
                                         No hay resultados para los filtros seleccionados.
                                     </td>
                                 </tr>
