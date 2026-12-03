@@ -27,7 +27,6 @@ const PRECACHE_URLS = [
   'manifest.webmanifest',
   'offline.html',
   'assets/css/styles.css',
-  'assets/css/toast.css',
   'assets/img/logo.webp',
   'assets/img/icons/icon-192.png',
   'assets/img/icons/icon-512.png',

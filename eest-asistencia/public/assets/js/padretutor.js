@@ -36,8 +36,7 @@ function showView(name){
   if(name==='mensajes') renderMsgList();
   if(name==='registro') renderDayRows();
   if(name==='justificaciones') renderJustificaciones();
-  closeSidebar();
-  syncBNav(name);
+  cerrarMenuLateral();
   window.scrollTo(0,0);
   document.getElementById('notif-panel').classList.remove('open');
   // Se recuerda la sección activa: si alguna acción necesita recargar la
@@ -76,10 +75,10 @@ function marcarNotificacionLeidaPT(notificacionId){
       actualizarBadgeNotifPT(data.noLeidas);
       var item = document.getElementById('pt-notif-' + notificacionId);
       if (item) {
-        item.style.cursor = 'default';
-        item.style.background = '';
+        item.classList.remove('notif-p-item--nueva');
+        item.onclick = null;
         item.removeAttribute('onclick');
-        var badge = item.querySelector('.notif-p-title span');
+        var badge = item.querySelector('.notif-p-nueva');
         if (badge) badge.remove();
       }
     })
@@ -101,27 +100,27 @@ function renderJustificaciones(){
 
   contAus.innerHTML = ausenciasJustificablesData.length
     ? ausenciasJustificablesData.map(function (a) {
-        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F1F3F5;">'
-          + '<div><div style="font-weight:600;font-size:13.5px;">' + esc(a.fecha) + '</div>'
-          + '<div style="font-size:12px;color:#6C757D;">' + esc(a.materia) + '</div></div>'
-          + '<button class="btn-soporte" style="padding:7px 14px;font-size:12.5px;" onclick="abrirModalJustificar(' + a.detalleId + ', \'' + esc(a.fecha) + '\', ' + esc(JSON.stringify(a.materia)) + ')">Justificar</button>'
+        return '<div class="just-fila">'
+          + '<div><div class="just-fecha">' + esc(a.fecha) + '</div>'
+          + '<div class="just-detalle">' + esc(a.materia) + '</div></div>'
+          + '<button type="button" class="btn-primary-sm btn-sm" onclick="abrirModalJustificar(' + a.detalleId + ', \'' + esc(a.fecha) + '\', ' + esc(JSON.stringify(a.materia)) + ')">Justificar</button>'
           + '</div>';
       }).join('')
-    : '<div style="padding:12px 0;color:#6C757D;font-size:13px;">No hay ausencias pendientes de justificar.</div>';
+    : '<div class="estado-vacio">No hay ausencias pendientes de justificar.</div>';
 
   contEnv.innerHTML = justificacionesEnviadasData.length
     ? justificacionesEnviadasData.map(function (j) {
-        var color = j.estado === 'aprobada' ? '#28A745' : (j.estado === 'rechazada' ? '#DC3545' : '#F39C12');
-        return '<div style="padding:10px 0;border-bottom:1px solid #F1F3F5;">'
-          + '<div style="display:flex;justify-content:space-between;align-items:center;">'
-          + '<div style="font-weight:600;font-size:13.5px;">' + esc(j.fecha + ' — ' + j.materia) + '</div>'
-          + '<span style="color:' + color + ';font-weight:700;font-size:12px;">' + esc(ETIQUETAS_ESTADO_JUST[j.estado] || j.estado) + '</span>'
+        var insignia = j.estado === 'aprobada' ? 'active' : (j.estado === 'rechazada' ? 'danger' : 'pending');
+        return '<div class="just-fila just-fila--enviada">'
+          + '<div class="just-cabecera">'
+          + '<div class="just-fecha">' + esc(j.fecha + ' — ' + j.materia) + '</div>'
+          + '<span class="status-badge ' + insignia + '">' + esc(ETIQUETAS_ESTADO_JUST[j.estado] || j.estado) + '</span>'
           + '</div>'
-          + '<div style="font-size:12px;color:#6C757D;">' + esc(ETIQUETAS_TIPO_JUST[j.tipo] || j.tipo) + ': ' + esc(j.motivo) + '</div>'
-          + (j.comentarioRevisor ? '<div style="font-size:12px;color:#6C757D;margin-top:2px;"><i>' + esc(j.comentarioRevisor) + '</i></div>' : '')
+          + '<div class="just-detalle">' + esc(ETIQUETAS_TIPO_JUST[j.tipo] || j.tipo) + ': ' + esc(j.motivo) + '</div>'
+          + (j.comentarioRevisor ? '<div class="just-detalle"><i>' + esc(j.comentarioRevisor) + '</i></div>' : '')
           + '</div>';
       }).join('')
-    : '<div style="padding:12px 0;color:#6C757D;font-size:13px;">Todavía no enviaste ninguna justificación.</div>';
+    : '<div class="estado-vacio">Todavía no enviaste ninguna justificación.</div>';
 }
 
 var justificarDetalleActual = null;
@@ -187,22 +186,11 @@ function restaurarSeccionActivaPT(){
   showView(guardada);
 }
 
-function syncBNav(name){
-  document.querySelectorAll('.bottom-nav-item').forEach(b=>b.classList.remove('active'));
-  const el = document.getElementById('bnav-'+name);
-  if(el) el.classList.add('active');
-}
-
 // ═══════════════════════════════════════
-//  SIDEBAR MOBILE
+//  MENÚ LATERAL (el común, ver views/layouts/sidebar.php)
 // ═══════════════════════════════════════
-function toggleSidebar(){
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('sidebar-overlay').classList.toggle('open');
-}
 function closeSidebar(){
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('sidebar-overlay').classList.remove('open');
+  cerrarMenuLateral();
 }
 
 // ═══════════════════════════════════════
@@ -224,25 +212,27 @@ document.addEventListener('click',function(e){
 function renderDayRows(){
   const key = currentYear+'-'+currentMonth;
   const dias = DIAS_DATA[key] || [];
-  document.getElementById('month-label').textContent = MONTHS[currentMonth-1]+' '+currentYear;
+  const label = document.getElementById('month-label');
   const container = document.getElementById('day-rows');
+  if(!label || !container) return; // sin alumno vinculado no hay Registro
+  label.textContent = MONTHS[currentMonth-1]+' '+currentYear;
   if(dias.length===0){
-    container.innerHTML='<div class="card" style="text-align:center;padding:30px;color:var(--gray-400);">Sin registros para este mes.</div>';
+    container.innerHTML='<div class="estado-vacio">Sin registros para este mes.</div>';
     return;
   }
   container.innerHTML = dias.map(d=>{
     let borderClass, badgeHtml, horaText;
     if(d.estado==='presente'){
       borderClass='border-green';
-      badgeHtml='<span class="badge badge-green">PRESENTE</span>';
+      badgeHtml='<span class="status-badge active">Presente</span>';
       horaText='Ingreso: '+esc(d.ingreso);
     } else if(d.estado==='tarde'){
       borderClass='border-yellow';
-      badgeHtml='<span class="badge badge-yellow">TARDE</span>';
+      badgeHtml='<span class="status-badge pending">Tarde</span>';
       horaText='Ingreso: '+esc(d.ingreso);
     } else {
       borderClass='border-red';
-      badgeHtml='<span class="badge badge-red">AUSENTE</span>';
+      badgeHtml='<span class="status-badge danger">Ausente</span>';
       horaText='Sin registro de ingreso';
     }
     return `
@@ -255,7 +245,7 @@ function renderDayRows(){
         <div>
           <div class="day-type">${esc(d.tipo)}</div>
           <div class="day-hour">${horaText}</div>
-          ${d.sinToma && d.sinToma.length ? '<div class="day-hour" style="color:#6C757D;font-style:italic;">Sin toma: ' + esc(d.sinToma.join(', ')) + '</div>' : ''}
+          ${d.sinToma && d.sinToma.length ? '<div class="day-hour day-sin-toma">Sin toma: ' + esc(d.sinToma.join(', ')) + '</div>' : ''}
         </div>
         ${badgeHtml}
       </div>
@@ -289,7 +279,16 @@ function nowTime(){
 // ═══════════════════════════════════════
 //  MENSAJES
 // ═══════════════════════════════════════
+function actualizarContadorMensajesPT(){
+  const el = document.getElementById('nav-msgs-count');
+  if (!el) return;
+  const n = msgsData.filter(m => m.unread).length;
+  el.textContent = n;
+  el.style.display = n > 0 ? '' : 'none';
+}
+
 function renderMsgList(){
+  actualizarContadorMensajesPT();
   const list = document.getElementById('msg-list');
   if (!filteredMsgs.length) {
     list.innerHTML = msgsData.length
@@ -345,8 +344,7 @@ function openConv(id){
 
   // Mobile: show panel, hide list
   if(window.innerWidth<=768){
-    document.getElementById('msg-panel').classList.add('mobile-open');
-    document.getElementById('msg-list-panel').style.display='none';
+    document.querySelector('#view-mensajes .msg-layout').classList.add('chat-abierto');
   }
 }
 
@@ -430,9 +428,7 @@ function sendMsg(){
 }
 
 function closeChatMobile(){
-  document.getElementById('msg-panel').classList.remove('mobile-open');
-  document.getElementById('msg-list-panel').style.display='flex';
-  document.getElementById('msg-list-panel').style.flexDirection='column';
+  document.querySelector('#view-mensajes .msg-layout').classList.remove('chat-abierto');
   activeConv = null;
   renderMsgList();
 }
@@ -519,12 +515,10 @@ Polling.iniciar({
       nuevas.forEach(function (n) {
         if (document.getElementById('pt-notif-' + n.id)) return;
         const item = document.createElement('div');
-        item.className = 'notif-p-item';
+        item.className = 'notif-p-item notif-p-item--nueva';
         item.id = 'pt-notif-' + n.id;
-        item.style.cursor = 'pointer';
-        item.style.background = '#F1F5FB';
         item.onclick = function () { marcarNotificacionLeidaPT(n.id); };
-        item.innerHTML = '<div class="notif-p-title">' + esc(n.titulo) + ' <span style="color:var(--blue-btn,#3498DB);font-size:11px;">● nueva</span></div>'
+        item.innerHTML = '<div class="notif-p-title">' + esc(n.titulo) + ' <span class="notif-p-nueva">● nueva</span></div>'
           + '<div class="notif-p-body">' + esc(n.contenido) + '</div>'
           + '<div class="notif-p-time">' + esc(n.fecha) + '</div>';
         if (cont) cont.insertBefore(item, cont.firstChild);
