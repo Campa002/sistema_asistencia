@@ -45,15 +45,8 @@ hr.div { border: none; border-top: 1px solid #E9ECEF; margin: 16px 0; }
 .search-row { display: flex; gap: 12px; margin-bottom: 24px; }
 .search-row .filter-input { flex: 1; min-width: 0; }
 
-/* ── Avisos del Panel ── */
-.aviso { padding: 14px 16px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid; }
-.aviso-red { background: #FFF3F3; border-color: var(--danger); }
-.aviso-gray { background: #F8F9FA; border-color: #CED4DA; }
-.aviso-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; color: var(--primary-dark); }
-.aviso-red .aviso-title { color: var(--danger); }
-.aviso-body { font-size: 14px; color: var(--support-gray); line-height: 1.4; }
-.aviso-tag { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin-top: 6px; color: #ADB5BD; }
-.aviso-red .aviso-tag { color: var(--danger); }
+/* ── Avisos recientes del Panel: separación de la tabla de arriba ── */
+.tarjeta-avisos.mt-16 { margin-top: 16px; }
 
 /* ── Tarjetas de curso (Asistencia) ── */
 .courses-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }

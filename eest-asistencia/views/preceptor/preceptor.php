@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=8">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=9">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -138,23 +138,10 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         </table>
       </div>
 
-      <div class="tarjeta-comun" style="margin-top:16px">
-        <div class="tarjeta-comun-header tarjeta-comun-titulo">
-          <span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
-            Avisos de los directivos
-          </span>
-        </div>
-        <?php if (empty($portal['avisos'])): ?>
-          <div style="padding:12px 0;color:var(--gray-400);font-size:13px">Sin avisos por el momento.</div>
-        <?php else: foreach ($portal['avisos'] as $aviso): ?>
-          <div class="aviso <?= $aviso['prioridad'] === 'urgente' || $aviso['prioridad'] === 'alta' ? 'aviso-red' : 'aviso-gray' ?>">
-            <div class="aviso-title" style="<?= $aviso['prioridad'] === 'normal' ? 'color:var(--gray-700)' : '' ?>"><?= e($aviso['titulo']) ?></div>
-            <div class="aviso-body"><?= e($aviso['contenido']) ?></div>
-            <div class="aviso-tag">PRIORIDAD <?= e(mb_strtoupper($aviso['prioridad'])) ?></div>
-          </div>
-        <?php endforeach; endif; ?>
-      </div>
+      <!-- Avisos recientes (comunicados vigentes; cada uno abre el modal) -->
+      <?php $avisosRecientes = array_map([Notificacion::class, 'paraPanel'], $portal['avisos']);
+            $avisosClase = 'mt-16';
+            require __DIR__ . '/../partials/avisos_recientes.php'; ?>
     </section>
 
     <!-- ══════════ ASISTENCIA – selección ══════════ -->
@@ -716,21 +703,17 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'contactos' => $portal['contactos'],
       'justificaciones' => $justificacionesJs,
       'retiros' => $retirosJs,
-      'notificaciones' => array_map(fn($n) => [
-        'id' => (int) $n['id'],
-        'titulo' => $n['titulo'],
-        'contenido' => $n['contenido'],
-        'tipo' => $n['tipo'],
-        'prioridad' => $n['prioridad'],
-        'fecha' => format_date_short_argentina($n['created_at']),
-        'leida' => (bool) $n['leida'],
-      ], $portal['notificaciones']),
+      'notificaciones' => array_map([Notificacion::class, 'paraPanel'], $portal['notificaciones']),
+      'avisos' => array_map([Notificacion::class, 'paraPanel'], $portal['avisos']),
+      'notifNoLeidas' => (int) $portal['notifNoLeidas'],
       'csrfToken' => csrf_token(),
       'regla15' => ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1',
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/preceptor.js?v=15"></script>
+<?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
+<script src="../public/assets/js/notificaciones.js?v=2"></script>
+<script src="../public/assets/js/preceptor.js?v=16"></script>
 
 </div>

@@ -1775,16 +1775,14 @@ function actualizarContador(id, valor) {
 }
 
 function actualizarContadoresNotificaciones(noLeidas) {
-  const total = typeof noLeidas === 'number'
-    ? noLeidas
-    : notificacionesData.filter(function (n) { return !n.leida; }).length;
-  actualizarContador('notif-badge-count', total);
-  actualizarContador('nav-notif-count', total);
+  if (typeof noLeidas === 'number') Notificaciones.setNoLeidas(noLeidas);
 }
 
 function renderNotificaciones() {
   const cont = document.getElementById('notificaciones-list');
   if (!cont) return;
+  // Comunicados que el Directivo desactivó: ya no están en el estado común.
+  notificacionesData = notificacionesData.filter(function (n) { return Notificaciones.obtener(n.id); });
   if (notificacionesData.length === 0) {
     cont.innerHTML = '<div class="tarjeta-comun" style="padding:24px;text-align:center;color:var(--gray-400)">No tenés notificaciones.</div>';
     return;
@@ -1812,6 +1810,29 @@ function marcarNotificacionLeida(id) {
     })
     .catch(function () { showToast('No se pudo marcar como leída. Verificá tu conexión.', 'error'); });
 }
+
+// Agrega a la lista lo que trajo el polling (nuevas, reactivadas o editadas).
+function sumarRecientesPreceptor(datos) {
+  const ids = new Set(notificacionesData.map(function (n) { return n.id; }));
+  (datos.recientes || datos.nuevas || []).forEach(function (n) {
+    if (!ids.has(n.id)) notificacionesData.push(Notificaciones.obtener(n.id) || n);
+  });
+  notificacionesData.sort(function (a, b) { return (b.orden || 0) - (a.orden || 0) || b.id - a.id; });
+}
+
+// Avisos recientes del Panel y modal de detalle (comunes a Alumno, Tutor y Preceptor).
+Notificaciones.iniciar({
+  rol: 'preceptor',
+  csrfToken: SD.csrfToken,
+  avisos: SD.avisos,
+  conocidas: notificacionesData,
+  noLeidas: SD.notifNoLeidas,
+  contadores: ['notif-badge-count', 'nav-notif-count'],
+  irANotificaciones: function () { showView('notificaciones'); },
+  alMarcarLeida: function () {
+    if (document.getElementById('view-notificaciones').classList.contains('active')) renderNotificaciones();
+  }
+});
 
 // ─── POLLING (mensajes cada 12 s, notificaciones cada 45 s) ───
 function actualizarContadorMensajes() {
@@ -1884,13 +1905,12 @@ function iniciarPollingPreceptor() {
       ultimoId: function () {
         return notificacionesData.reduce(function (max, n) { return Math.max(max, n.id); }, 0);
       },
-      onNotificaciones: function (noLeidas, nuevas) {
-        const ids = new Set(notificacionesData.map(function (n) { return n.id; }));
-        const agregar = nuevas.filter(function (n) { return !ids.has(n.id); });
-        if (agregar.length) {
-          notificacionesData = agregar.concat(notificacionesData);
-          if (document.getElementById('view-notificaciones').classList.contains('active')) renderNotificaciones();
-          showToast(agregar.length === 1 ? 'Nueva notificación: ' + agregar[0].titulo : agregar.length + ' notificaciones nuevas.', 'info');
+      onNotificaciones: function (noLeidas, nuevas, ultimoId, datos) {
+        const llegaron = Notificaciones.aplicarPolling(datos);
+        sumarRecientesPreceptor(datos);
+        if (document.getElementById('view-notificaciones').classList.contains('active')) renderNotificaciones();
+        if (llegaron.length) {
+          showToast(llegaron.length === 1 ? 'Nueva notificación: ' + llegaron[0].titulo : llegaron.length + ' notificaciones nuevas.', 'info');
         }
         actualizarContadoresNotificaciones(noLeidas);
       }
