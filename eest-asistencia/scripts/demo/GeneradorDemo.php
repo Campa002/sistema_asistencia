@@ -9,6 +9,7 @@ require_once __DIR__ . '/CalendarioEscolar.php';
 require_once __DIR__ . '/NombresDemo.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/Asistencia.php';
+require_once __DIR__ . '/../../models/AvisoAutomatico.php';
 require_once __DIR__ . '/../../models/CalculadoraFaltas.php';
 require_once __DIR__ . '/../../models/CierreMensual.php';
 require_once __DIR__ . '/../../models/Comunicado.php';
@@ -197,6 +198,8 @@ class GeneradorDemo {
                 $this->crearSolicitudesRecientes();
             }
             $this->reemplazoVigente();
+            $this->lecturasComunicados();
+            $this->comunicadoDelDia();
             $this->limpiezaFinal();
             return $this->resumen($n);
         } finally {
@@ -732,7 +735,8 @@ class GeneradorDemo {
             [$alumnoId => ['estado' => 'retirado_anticipado', 'hora_retiro' => $datos['hora_retiro']]],
             $reg['preceptor'], 'Retiro anticipado: ' . $datos['motivo']);
         if (!$res['ok']) throw new RuntimeException('No se pudo registrar el retiro.');
-        RetiroAnticipado::crear($this->db, (int) $res['detalles'][$alumnoId], $alumnoId, $reg['id'], $fecha, $datos, $reg['preceptor']);
+        $retiroId = RetiroAnticipado::crear($this->db, (int) $res['detalles'][$alumnoId], $alumnoId, $reg['id'], $fecha, $datos, $reg['preceptor']);
+        AvisoAutomatico::retiro($retiroId, $reg['preceptor']);
     }
 
     // ------------------------------------------------------------------
@@ -813,11 +817,15 @@ class GeneradorDemo {
                 $tipo = $this->r->ponderado("tipo-just|$aid|$dia", ['medica' => 62, 'personal' => 20, 'otro' => 10, 'academica' => 8]);
                 $motivo = $this->r->elegir("motivo-just|$aid|$dia", self::MOTIVOS_JUSTIFICACION[$tipo]);
                 $this->reloj($fecha, sprintf('%02d:%02d', $this->r->entero("hora-just|$aid|$dia", 18, 22), $this->r->entero("min-just|$aid|$dia", 0, 59)));
+                $ultima = 0;
                 foreach ($detalles as $detalleId) {
                     $stmtDup->execute([$detalleId]);
                     if ($stmtDup->fetchColumn()) continue;
                     $stmtIns->execute([$aid, $detalleId, $alumno['tutor']['id'], $tipo, $motivo]);
+                    $ultima = (int) $this->db->lastInsertId();
                 }
+                // Un aviso por alumno y día a los preceptores del curso.
+                if ($ultima) AvisoAutomatico::justificacionPendiente($ultima, $alumno['tutor']['id']);
             }
         }
     }
@@ -857,6 +865,7 @@ class GeneradorDemo {
                         ->execute([$preceptor, $this->r->elegir("coment-no|$aid|$dia", self::COMENTARIOS_RECHAZO), $j['id']]);
                 }
             }
+            AvisoAutomatico::justificacionResuelta((int) $lista[0]['id'], $preceptor);
             if ($decision === 'aprobar') NotificacionFaltas::verificarYNotificar($aid, $preceptor);
         }
     }
@@ -1030,9 +1039,18 @@ class GeneradorDemo {
                     $this->db->prepare("UPDATE reemplazos_preceptores SET preceptor_reemplazante_id = ?, estado = 'asignado', asignado_por = ?, notas = ?
                                         WHERE fecha = ? AND curso_id = ? AND estado = 'sin_asignar'")
                         ->execute([$reemplazante, $this->u['directivo_demo'], 'Cubre todas las clases del turno.', $dia, $cursoId]);
+                    $this->avisarReemplazo($cursoId, $dia);
                 }
             }
         }
+    }
+
+    /** Aviso al reemplazante (uno por curso y día, AvisoAutomatico lo agrupa). */
+    private function avisarReemplazo(int $cursoId, string $dia): void {
+        $stmt = $this->db->prepare("SELECT id FROM reemplazos_preceptores WHERE fecha = ? AND curso_id = ? AND estado = 'asignado' ORDER BY id LIMIT 1");
+        $stmt->execute([$dia, $cursoId]);
+        $id = (int) $stmt->fetchColumn();
+        if ($id) AvisoAutomatico::reemplazo($id, $this->u['directivo_demo']);
     }
 
     /** Un pedido por cada clase del turno principal del curso ese día (como lo genera el Preceptor). */
@@ -1070,6 +1088,7 @@ class GeneradorDemo {
         $this->db->prepare("UPDATE reemplazos_preceptores SET preceptor_reemplazante_id = ?, estado = 'asignado', asignado_por = ?, notas = ?
                             WHERE fecha = ? AND curso_id = 15 AND estado = 'sin_asignar'")
             ->execute([$this->u['sofia'], $this->u['directivo_demo'], 'Cubre todas las clases del turno.', $proximo]);
+        $this->avisarReemplazo(15, $proximo);
         $siguiente = $this->diaHabil($proximo, 2);
         if ($siguiente) $this->crearPedidoReemplazo(1, $siguiente, $ayer, 'Turno médico', 'urgente');
     }
@@ -1239,9 +1258,10 @@ class GeneradorDemo {
             Mensaje::marcarComoLeido((int) $p['conversacion_id'], (int) $p['usuario_id']);
         }
 
-        // Alertas: algunas no se leen nunca.
+        // Alertas y avisos (los de mensajes se leen al abrir el chat): algunos no se leen nunca.
         $stmt = $this->db->prepare("SELECT n.id, n.usuario_destino_id, n.rol_destino, n.created_at FROM notificaciones n
-                                    WHERE n.tipo = 'alerta' AND n.usuario_destino_id IS NOT NULL AND n.created_at >= ?
+                                    WHERE n.tipo IN ('alerta', 'aviso') AND n.usuario_destino_id IS NOT NULL AND n.created_at >= ?
+                                      AND n.clave_dedup NOT LIKE 'msg:%'
                                       AND NOT EXISTS (SELECT 1 FROM notificaciones_leidas nl WHERE nl.notificacion_id = n.id AND nl.usuario_id = n.usuario_destino_id)
                                     ORDER BY n.id");
         $stmt->execute([(new DateTimeImmutable($fecha))->modify('-12 days')->format('Y-m-d')]);
@@ -1254,6 +1274,63 @@ class GeneradorDemo {
             if ($leida > $finDia) continue;
             $ins->execute([$n['id'], $n['usuario_destino_id'], $leida]);
         }
+    }
+
+    /**
+     * Cada destinatario lee los comunicados horas o días después de
+     * publicados; algunos no los abren nunca. Las cuentas demo (Lucas,
+     * Carlos y los preceptores de prueba) leyeron los de hace más de 10
+     * días y tienen sin leer los más nuevos.
+     */
+    private function lecturasComunicados(): void {
+        $finDia = "{$this->hasta} 23:59:59";
+        $limiteDemo = (new DateTimeImmutable($this->hasta))->modify('-10 days')->format('Y-m-d 00:00:00');
+        $demo = [$this->u['lucas'], $this->u['carlos'], $this->u['preceptor_demo'], $this->u['preceptor']];
+        $comunicados = $this->db->query("SELECT id, rol_destino, COALESCE(publicado_en, created_at) AS publicado FROM notificaciones
+                                         WHERE tipo = 'comunicado' AND activo = 1 ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+        $usuarios = $this->db->query("SELECT id, rol FROM usuarios WHERE estado = 'activo' AND rol IN ('alumno', 'padre_tutor', 'preceptor')")->fetchAll(PDO::FETCH_ASSOC);
+        $ins = $this->db->prepare("INSERT IGNORE INTO notificaciones_leidas (notificacion_id, usuario_id, leida_en) VALUES (?, ?, ?)");
+        $lee = ['alumno' => 0.55, 'padre_tutor' => 0.7, 'preceptor' => 0.85];
+        $this->db->beginTransaction();
+        foreach ($comunicados as $c) {
+            $roles = explode(',', $c['rol_destino']);
+            foreach ($usuarios as $u) {
+                if (!in_array('todos', $roles, true) && !in_array($u['rol'], $roles, true)) continue;
+                $uid = (int) $u['id'];
+                if (in_array($uid, $demo, true)) {
+                    if ($c['publicado'] >= $limiteDemo) continue;
+                } elseif (!$this->r->si("com-lee|{$c['id']}|$uid", $lee[$u['rol']])) {
+                    continue;
+                }
+                $horas = $this->r->ponderado("com-horas|{$c['id']}|$uid", [2 => 35, 8 => 25, 20 => 20, 48 => 12, 96 => 8]);
+                $leida = (new DateTimeImmutable($c['publicado']))->modify("+$horas hours")->format('Y-m-d H:i:s');
+                if ($leida > $finDia) continue;
+                $ins->execute([$c['id'], $uid, $leida]);
+            }
+        }
+        $this->db->commit();
+    }
+
+    /**
+     * Comunicado publicado el último día de la demo para alumnos y familias,
+     * que todavía nadie leyó (para mostrar cómo llega como notificación).
+     */
+    private function comunicadoDelDia(): void {
+        $titulo = 'Credencial escolar obligatoria';
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'comunicado' AND titulo = ?");
+        $stmt->execute([$titulo]);
+        if ((int) $stmt->fetchColumn() > 0) return;
+        $this->reloj($this->hasta, '07:45');
+        Comunicado::create([
+            'creado_por' => $this->u['directivo_demo'],
+            'titulo' => $titulo,
+            'contenido' => "Desde el lunes, para entrar a la escuela hay que mostrar la credencial escolar en la puerta.\n\n"
+                . "Quien no la tenga o la haya perdido, que pase por Preceptoría en el recreo para tramitarla: lleva 2 días hábiles.\n\n"
+                . "Las familias pueden consultar dudas por Mensajes con el preceptor del curso.",
+            'prioridad' => 'alta',
+            'rol_destino' => 'alumno,padre_tutor',
+            'fecha_expiracion' => (new DateTimeImmutable($this->hasta))->modify('+14 days')->format('Y-m-d'),
+        ]);
     }
 
     // ------------------------------------------------------------------
@@ -1331,6 +1408,7 @@ class GeneradorDemo {
                     ->execute([$this->u['directivo_demo'], 'Los datos del adulto no coinciden con la ficha de inscripción del alumno.', $sol]);
                 $this->db->prepare("UPDATE vinculaciones SET estado = 'rechazado' WHERE padre_tutor_id = ?")->execute([$id]);
                 $this->db->prepare("UPDATE usuarios SET estado = 'rechazado' WHERE id = ?")->execute([$id]);
+                AvisoAutomatico::vinculacion($sol, $aid, $id, false, 'Los datos del adulto no coinciden con la ficha de inscripción del alumno.', $this->u['directivo_demo']);
             }
             $id++;
         }

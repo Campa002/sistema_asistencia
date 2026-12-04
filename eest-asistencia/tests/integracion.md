@@ -219,6 +219,11 @@ script borra y vuelve a generar todos los datos demo).
   adulto que retira, justificaciones aprobadas, rechazadas y pendientes,
   y la bandeja de Correcciones del Directivo tiene justificaciones de
   meses cerrados.
+- [ ] Los comunicados tienen lecturas: Lucas, Carlos y Natalia Ferrari
+  tienen leídos los anteriores y sin leer los más nuevos ("Credencial
+  escolar obligatoria", publicado el último día generado para alumnos y
+  tutores). Los retiros, las justificaciones, los mensajes y los
+  reemplazos dejan su aviso en Notificaciones.
 - [ ] Por web, `scripts/generar_datos_demo.php` y `scripts/demo/*.php`
   responden 403.
 
