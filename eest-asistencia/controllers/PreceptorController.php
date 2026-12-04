@@ -526,14 +526,15 @@ class PreceptorController {
         int $cicloLectivo,
         array $estadosPorAlumno
     ): array {
-        $mapaEstados = self::MAPA_ESTADOS;
         $turno = in_array($turno, ['mañana', 'tarde', 'vespertino'], true) ? $turno : 'mañana';
-        // El bloque (1ra/2da hora) sale del horario real de la clase dentro
-        // de su turno. Antes se comparaba modulo_horario con '2da Hora', pero
-        // en asignaciones_materias ese campo guarda el turno ("Mañana",
-        // "Tarde"...), así que todo quedaba como primera_hora (hallazgo N6).
-        $bloqueHorario = Asistencia::inferirBloqueHorario($turno, $horaInicio);
-
+        $estados = [];
+        foreach ($estadosPorAlumno as $alumnoId => $entrada) {
+            $estados[(int) $alumnoId] = [
+                'estado' => self::MAPA_ESTADOS[$entrada['codigo']] ?? 'ausente',
+                'hora_llegada' => $entrada['hora_llegada'],
+                'minutos_tarde' => $entrada['minutos_tarde'],
+            ];
+        }
         $db = Database::getConnection();
 
         // ¿Ya existe una toma para este contexto exacto? (mismo índice único
@@ -548,49 +549,19 @@ class PreceptorController {
                 return ['ok' => false, 'error' => 'Ya existe una toma de asistencia cerrada o corregida por la Dirección para este curso, materia, fecha y módulo. No se puede volver a cargar; pedile a la Dirección que la corrija.'];
             }
 
-            $alumnosParaUpdate = [];
-            foreach ($estadosPorAlumno as $alumnoId => $entrada) {
-                $alumnosParaUpdate[(int) $alumnoId] = [
-                    'estado' => $mapaEstados[$entrada['codigo']] ?? 'ausente',
-                    'hora_llegada' => $entrada['hora_llegada'],
-                    'minutos_tarde' => $entrada['minutos_tarde'],
-                ];
-            }
             // Edición "de preceptor": no pasa el registro a 'modificada'
             // (ese estado queda reservado a las correcciones del Admin).
-            $res = Asistencia::actualizarDetallesPreceptor((int) $existenteId, $alumnosParaUpdate, $preceptorId, 'Actualización de toma de asistencia desde el portal de Preceptor.');
+            $res = Asistencia::actualizarDetallesPreceptor((int) $existenteId, $estados, $preceptorId, 'Actualización de toma de asistencia desde el portal de Preceptor.');
             if (!$res['ok']) {
                 return ['ok' => false, 'error' => 'No se pudo actualizar la toma existente.'];
             }
             return ['ok' => true, 'accion' => 'actualizado', 'registroId' => (int) $existenteId];
         }
 
-        $db->beginTransaction();
         try {
-            $stmt = $db->prepare("INSERT INTO registros_asistencia
-                (curso_id, materia_id, preceptor_id, fecha, modulo_horario, bloque_horario, hora_inicio, hora_fin, turno, estado, ciclo_lectivo)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'abierta', ?)");
-            $stmt->execute([$cursoId, $materiaId, $preceptorId, $fecha, $moduloHorario, $bloqueHorario, $horaInicio, $horaFin, $turno, $cicloLectivo]);
-            $registroId = (int) $db->lastInsertId();
-
-            $stmtDet = $db->prepare("INSERT INTO detalles_asistencia (registro_id, alumno_id, estado, hora_llegada, minutos_tarde) VALUES (?, ?, ?, ?, ?)");
-            foreach ($estadosPorAlumno as $alumnoId => $entrada) {
-                $estado = $mapaEstados[$entrada['codigo']] ?? 'ausente';
-                $stmtDet->execute([$registroId, (int) $alumnoId, $estado, $entrada['hora_llegada'], $entrada['minutos_tarde']]);
-            }
-
-            // Auditoría por SQL directo: Asistencia::registrarAuditoria() es
-            // privada y no está expuesta para uso externo.
-            $stmtAud = $db->prepare("INSERT INTO auditoria_asistencias
-                (registro_id, alumno_id, usuario_id, accion, campo_modificado, valor_anterior, valor_nuevo, observaciones)
-                VALUES (?, NULL, ?, 'crear', 'estado', NULL, 'abierta', ?)");
-            $stmtAud->execute([$registroId, $preceptorId, 'Toma de asistencia creada desde el portal de Preceptor.']);
-
-            Asistencia::calcularResumenDiario($cursoId, $fecha);
-
-            $db->commit();
+            $registroId = Asistencia::crearToma($cursoId, $materiaId, $preceptorId, $fecha, $turno, $moduloHorario,
+                $horaInicio, $horaFin, $cicloLectivo, $estados);
         } catch (Exception $e) {
-            $db->rollBack();
             // Condición de carrera (doble clic / dos pestañas): otra petición
             // ganó la inserción entre el SELECT y el INSERT — el índice único
             // de la tabla es la última línea de defensa contra el duplicado.

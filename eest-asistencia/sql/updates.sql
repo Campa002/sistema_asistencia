@@ -282,12 +282,16 @@ PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 -- veces (ids 100 a 129: mismo título y texto). Se deja el de menor id de
 -- cada uno y se borran las copias con sus lecturas. Solo toca ese rango de
 -- ids de la demo: los comunicados publicados por la escuela no se tocan.
--- Correrlo de nuevo no cambia nada.
+-- Solo mira comunicados generales (tipo 'comunicado', sin destinatario
+-- puntual): las alertas por alumno repiten título y texto a propósito,
+-- una por destinatario. Correrlo de nuevo no cambia nada.
 DELETE nl FROM notificaciones_leidas nl
   JOIN notificaciones n ON n.id = nl.notificacion_id
   JOIN notificaciones m ON m.titulo = n.titulo AND m.contenido = n.contenido AND m.tipo = n.tipo AND m.id < n.id
- WHERE n.id BETWEEN 100 AND 129 AND m.id BETWEEN 100 AND 129;
+ WHERE n.id BETWEEN 100 AND 129 AND m.id BETWEEN 100 AND 129
+   AND n.tipo = 'comunicado' AND n.usuario_destino_id IS NULL AND m.usuario_destino_id IS NULL;
 
 DELETE n FROM notificaciones n
   JOIN notificaciones m ON m.titulo = n.titulo AND m.contenido = n.contenido AND m.tipo = n.tipo AND m.id < n.id
- WHERE n.id BETWEEN 100 AND 129 AND m.id BETWEEN 100 AND 129;
+ WHERE n.id BETWEEN 100 AND 129 AND m.id BETWEEN 100 AND 129
+   AND n.tipo = 'comunicado' AND n.usuario_destino_id IS NULL AND m.usuario_destino_id IS NULL;

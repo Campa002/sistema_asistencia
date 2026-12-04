@@ -196,3 +196,28 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   `padre_tutor/detalle_dia_ajax` con un alumno no vinculado, con un vínculo
   pendiente o sin `alumno_id` responde 403.
 - [ ] En el celular (390 px) el detalle entra sin desplazarse de costado.
+
+## 16. Generador de datos demo (scripts/generar_datos_demo.php)
+
+Sobre una base de prueba con `sql/eest_asistencia.sql` importado (el
+script borra y vuelve a generar todos los datos demo).
+
+- [ ] `php scripts/generar_datos_demo.php` termina sin errores y el
+  resumen muestra alumnos en los 26 cursos, días con clase desde el
+  2/3 hasta ayer, 0 emails fuera de los dominios de la escuela y
+  `log_actividad` vacío.
+- [ ] Misma semilla, mismos datos: correrlo dos veces con las mismas
+  opciones da la misma "Huella de los datos".
+- [ ] `--continuar`: generar con `--hasta=2026-11-20` y después correr
+  `--continuar` deja la misma cantidad de tomas, detalles, faltas y
+  justificaciones que la corrida completa hasta ayer. Correr
+  `--continuar` otra vez agrega 0 días y no hay dos tomas de la misma
+  clase (curso, materia, fecha y módulo).
+- [ ] Los meses de marzo a octubre quedan cerrados (Gestión Técnica →
+  Cierre mensual) y noviembre y diciembre abiertos.
+- [ ] Hay alumnos con 10, 20 y 28 o más faltas, retiros con motivo y
+  adulto que retira, justificaciones aprobadas, rechazadas y pendientes,
+  y la bandeja de Correcciones del Directivo tiene justificaciones de
+  meses cerrados.
+- [ ] Por web, `scripts/generar_datos_demo.php` y `scripts/demo/*.php`
+  responden 403.

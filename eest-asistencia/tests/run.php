@@ -329,6 +329,66 @@ check('script sin argumentos: todo el ciclo lectivo', ['desde' => '2026-01-01', 
 check('script con --desde, --hasta, --curso y --simular', ['desde' => '2026-03-01', 'hasta' => '2026-03-31', 'curso' => 7, 'simular' => true],
     RangoFechas::desdeArgumentos(['x', '--desde=2026-03-01', '--hasta=2026-03-31', '--curso=7', '--simular'], 2026));
 
+echo "\nGenerador de datos demo: azar reproducible\n";
+require_once __DIR__ . '/../scripts/demo/Aleatorio.php';
+require_once __DIR__ . '/../scripts/demo/CalendarioEscolar.php';
+require_once __DIR__ . '/../scripts/demo/NombresDemo.php';
+$r1 = new Aleatorio('semilla-test');
+$r2 = new Aleatorio('semilla-test');
+$r3 = new Aleatorio('otra-semilla');
+$serie = fn(Aleatorio $r) => array_map(fn($i) => $r->entero("x|$i", 1, 1000), range(1, 50));
+check('misma semilla, mismos valores', $serie($r1), $serie($r2));
+check('otra semilla, otros valores', false, $serie($r1) === $serie($r3));
+check('el valor no depende del orden en que se pide', $r1->real('b'), (function () { $r = new Aleatorio('semilla-test'); $r->real('a'); return $r->real('b'); })());
+$enRango = true;
+foreach (range(1, 500) as $i) { $v = $r1->entero("rango|$i", -1, 1); if ($v < -1 || $v > 1) $enRango = false; }
+check('entero() respeta el rango', true, $enRango);
+$items = array_fill_keys(range(1, 30), 1.0);
+$m = $r1->muestraPonderada('muestra', $items, 7);
+check('muestraPonderada elige la cantidad pedida, sin repetir', 7, count(array_unique($m)));
+check('muestraPonderada es reproducible', $m, $r2->muestraPonderada('muestra', $items, 7));
+check('ponderado() con un solo peso positivo', 'b', $r1->ponderado('p', ['a' => 0, 'b' => 5]));
+
+echo "\nGenerador de datos demo: calendario escolar\n";
+$cal = new CalendarioEscolar([
+    'inicio_clases' => '2026-03-02', 'fin_clases' => '2026-12-22', 'receso_invierno' => ['2026-07-20', '2026-07-31'],
+    'feriados' => ['2026-03-24' => ['Memoria', true], '2026-06-15' => ['Güemes', false]],
+    'jornadas_institucionales' => ['2026-05-15' => ['Jornada', false]],
+]);
+check('lunes 2/3: hay clases', true, $cal->hayClases('2026-03-02'));
+check('sábado: sin clases', 'Fin de semana', $cal->motivoSinClases('2026-03-07'));
+check('feriado: sin clases', 'Memoria', $cal->motivoSinClases('2026-03-24'));
+check('receso de invierno: sin clases', 'Receso de invierno', $cal->motivoSinClases('2026-07-22'));
+check('jornada institucional: sin clases', false, $cal->hayClases('2026-05-15'));
+check('antes del inicio: sin clases', false, $cal->hayClases('2026-02-27'));
+check('después del fin: sin clases', false, $cal->hayClases('2026-12-23'));
+check('días de clase de la primera semana de marzo', ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06'], $cal->diasDeClase('2026-03-01', '2026-03-08'));
+check('semana del 24/3: 4 días de clase', 4, count($cal->diasDeClase('2026-03-23', '2026-03-27')));
+check('fechas a confirmar', ['2026-05-15' => 'Jornada', '2026-06-15' => 'Güemes'], $cal->aConfirmar());
+
+echo "\nGenerador de datos demo: nombres y emails\n";
+check('email sin tildes ni ñ', 'ines.nunez@familias.eest1.edu.ar', NombresDemo::email('Inés', 'Núñez', 'familias.eest1.edu.ar'));
+check('email con número si se repite', 'mateo.alvarez2@alumnos.eest1.edu.ar', NombresDemo::email('Mateo', 'Álvarez', 'alumnos.eest1.edu.ar', 2));
+check('email de nombre compuesto: primer nombre', 'ana.ruiz@alumnos.eest1.edu.ar', NombresDemo::email('Ana Paula', 'Ruiz', 'alumnos.eest1.edu.ar'));
+$todos = array_merge(NombresDemo::ALUMNAS, NombresDemo::ALUMNOS, NombresDemo::MADRES, NombresDemo::PADRES, NombresDemo::APELLIDOS);
+check('ningún nombre deja caracteres raros en el email', 0, count(array_filter($todos, fn($n) => NombresDemo::paraEmail($n) === '' || !preg_match('/^[a-z]+$/', NombresDemo::paraEmail(str_replace(' ', '', $n))))));
+$personal = ['Basarte', 'Triguero', 'Ramirez', 'Muñoz', 'Diaz', 'Rubio', 'Petina', 'Aguilera', 'Ledesma', 'Giorgini', 'Diegues',
+             'Conti', 'Olivera', 'Barci', 'Porreca', 'Delgado', 'Morales', 'Pereyra', 'Gómez', 'Rivas', 'Fernández', 'Suárez',
+             'Gutiérrez', 'Acosta', 'Sánchez', 'Romero', 'Castillo', 'Ferrari', 'Villalba', 'Medina', 'Ortiz', 'Caballero'];
+check('los apellidos del personal y de las cuentas demo no se usan', [], array_values(array_intersect($personal, NombresDemo::APELLIDOS)));
+check('combinación de persona conocida detectada', true, NombresDemo::esConocido('Lautaro', 'Martínez'));
+check('combinación común no detectada', false, NombresDemo::esConocido('Tomás', 'Quiroga'));
+
+echo "\nGenerador de datos demo: opciones de la consola\n";
+require_once __DIR__ . '/../scripts/demo/GeneradorDemo.php';
+[$op] = GeneradorDemo::leerOpciones(['x'], '2026-12-04', 's', 11);
+check('sin opciones: hasta ayer', ['hasta' => '2026-12-03', 'alumnos_por_curso' => 11, 'continuar' => false, 'semilla' => 's'], $op);
+[$op] = GeneradorDemo::leerOpciones(['x', '--hasta=2026-06-30', '--alumnos-por-curso=15', '--continuar'], '2026-12-04', 's', 11);
+check('--hasta, --alumnos-por-curso y --continuar', ['hasta' => '2026-06-30', 'alumnos_por_curso' => 15, 'continuar' => true, 'semilla' => 's'], $op);
+check('--hasta en el futuro rechazado', null, GeneradorDemo::leerOpciones(['x', '--hasta=2026-12-10'], '2026-12-04', 's', 11)[0]);
+check('--hasta inexistente rechazado', null, GeneradorDemo::leerOpciones(['x', '--hasta=2026-02-30'], '2026-12-04', 's', 11)[0]);
+check('opción desconocida rechazada', null, GeneradorDemo::leerOpciones(['x', '--borrar-todo'], '2026-12-04', 's', 11)[0]);
+
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";
 echo "Resultado: $pasados/$total tests pasados";

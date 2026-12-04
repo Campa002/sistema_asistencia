@@ -633,6 +633,60 @@ class Asistencia {
         }
     }
 
+    /**
+     * Crea una toma de asistencia: el registro de la clase, un detalle por
+     * alumno y la auditoría de creación; después recalcula el resumen del
+     * día del curso. La usan la toma del Preceptor y el generador de datos
+     * demo (scripts/generar_datos_demo.php).
+     *
+     * $estados: [alumno_id => ['estado' => 'presente'|'ausente'|...,
+     *            'hora_llegada' => 'HH:MM:SS'|null, 'minutos_tarde' => int|null]]
+     * $recalcularResumen = false deja el resumen para después (quien llama
+     * lo recalcula una vez por curso y día con calcularResumenDiario()).
+     *
+     * Si ya hay una transacción abierta, participa de ella; si no, abre la
+     * suya. Lanza la excepción de PDO si falla (por ejemplo, el índice
+     * único uq_curso_materia_fecha_modulo ante una toma duplicada).
+     * @return int id del registro creado
+     */
+    public static function crearToma(int $cursoId, int $materiaId, int $preceptorId, string $fecha, string $turno,
+                                     string $moduloHorario, string $horaInicio, string $horaFin, int $cicloLectivo,
+                                     array $estados, bool $recalcularResumen = true): int {
+        $turno = in_array($turno, ['mañana', 'tarde', 'vespertino'], true) ? $turno : 'mañana';
+        // El bloque (1ra/2da hora) sale del horario real de la clase dentro
+        // de su turno (hallazgo N6: modulo_horario guarda el turno).
+        $bloqueHorario = self::inferirBloqueHorario($turno, $horaInicio);
+
+        $db = Database::getConnection();
+        $externa = $db->inTransaction();
+        if (!$externa) $db->beginTransaction();
+        try {
+            $db->prepare("INSERT INTO registros_asistencia
+                (curso_id, materia_id, preceptor_id, fecha, modulo_horario, bloque_horario, hora_inicio, hora_fin, turno, estado, ciclo_lectivo)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'abierta', ?)")
+               ->execute([$cursoId, $materiaId, $preceptorId, $fecha, $moduloHorario, $bloqueHorario, $horaInicio, $horaFin, $turno, $cicloLectivo]);
+            $registroId = (int) $db->lastInsertId();
+
+            $stmtDet = $db->prepare("INSERT INTO detalles_asistencia (registro_id, alumno_id, estado, hora_llegada, minutos_tarde) VALUES (?, ?, ?, ?, ?)");
+            foreach ($estados as $alumnoId => $e) {
+                $stmtDet->execute([$registroId, (int) $alumnoId, self::normalizeDetalleEstado($e['estado'] ?? null),
+                                   $e['hora_llegada'] ?? null, $e['minutos_tarde'] ?? null]);
+            }
+
+            self::registrarAuditoria($registroId, null, $preceptorId, 'crear', 'estado', null, 'abierta',
+                'Toma de asistencia creada desde el portal de Preceptor.');
+
+            if ($recalcularResumen) {
+                self::calcularResumenDiario($cursoId, $fecha);
+            }
+            if (!$externa) $db->commit();
+        } catch (Exception $e) {
+            if (!$externa && $db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+        return $registroId;
+    }
+
     private static function registrarAuditoria($registroId, $alumnoId, $usuarioId, $accion, $campoModificado, $valorAnterior, $valorNuevo, $observaciones = '') {
         $db = Database::getConnection();
         $sql = "INSERT INTO auditoria_asistencias (registro_id, alumno_id, usuario_id, accion, campo_modificado, valor_anterior, valor_nuevo, observaciones)
@@ -662,8 +716,11 @@ class Asistencia {
             return false;
         }
 
+        // Ordenadas por horario: así el detalle del cálculo siempre lista
+        // la 1ra hora antes que la 2da.
         $stmt = $db->prepare("SELECT id, bloque_horario, turno, hora_inicio FROM registros_asistencia
-                              WHERE curso_id = ? AND fecha = ? AND estado != 'anulada'");
+                              WHERE curso_id = ? AND fecha = ? AND estado != 'anulada'
+                              ORDER BY hora_inicio, id");
         $stmt->execute([$cursoId, $fecha]);
         $registros = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
