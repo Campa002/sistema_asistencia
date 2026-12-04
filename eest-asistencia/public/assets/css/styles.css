@@ -2191,7 +2191,8 @@ textarea.form-control { resize: vertical; }
 .toast-error .toast-icon { color: var(--danger); }
 .toast-warning .toast-icon { color: #F39C12; }
 .toast-info .toast-icon { color: var(--accent); }
-.toast-icon { font-weight: 700; flex-shrink: 0; }
+.toast-icon { font-weight: 700; flex-shrink: 0; display: inline-flex; align-items: center; }
+.toast-icon svg { display: block; }
 .toast-msg { flex: 1; line-height: 1.4; }
 .toast-close { background: none; border: none; cursor: pointer; color: var(--support-gray); font-size: 18px; line-height: 1; padding: 0 2px; }
 .toast-close:hover { color: var(--primary-dark); }

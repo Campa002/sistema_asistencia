@@ -154,7 +154,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       </div>
 
       <div class="search-row">
-        <input class="filter-input" type="text" placeholder="🔍  Buscar por año o división..." oninput="filterCourses(this.value)">
+        <input class="filter-input" type="text" placeholder="Buscar por año o división..." oninput="filterCourses(this.value)">
         <button class="btn btn-primary-sm">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
           Filtrar
@@ -267,7 +267,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       </div>
 
       <div style="display:flex;gap:10px;margin-bottom:16px">
-        <input class="filter-input" type="text" placeholder="🔍  Buscar curso ..." id="hist-search" oninput="filterHistorial(this.value)">
+        <input class="filter-input" type="text" placeholder="Buscar curso ..." id="hist-search" oninput="filterHistorial(this.value)">
       </div>
 
       <div class="filter-bar pestanas">
@@ -297,7 +297,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       </div>
 
       <div class="search-row">
-        <input class="filter-input" type="text" placeholder="🔍  Buscar por nombre, apellido o DNI..." oninput="filterAlumnos(this.value)">
+        <input class="filter-input" type="text" placeholder="Buscar por nombre, apellido o DNI..." oninput="filterAlumnos(this.value)">
       </div>
 
       <div class="alumnos-filters pestanas" id="alumnos-filter-bar">
@@ -716,6 +716,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=3"></script>
-<script src="../public/assets/js/preceptor.js?v=17"></script>
+<script src="../public/assets/js/preceptor.js?v=18"></script>
 
 </div>

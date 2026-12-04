@@ -491,7 +491,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
-<script src="../public/assets/js/toast.js?v=2"></script>
+<script src="../public/assets/js/toast.js?v=3"></script>
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/detalle-dia.js?v=2"></script>

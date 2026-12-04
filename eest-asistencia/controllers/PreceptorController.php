@@ -145,15 +145,35 @@ class PreceptorController {
         $totalFinalizadas = 0;
         $totalModificadas = 0;
         if (!empty($cursoIds)) {
+            // Contadores del ciclo lectivo (no solo de los 30 que se listan). Una toma guardada ya está
+            // finalizada (su estado en la base queda 'abierta' mientras el mes es editable); modificada =
+            // corregida por Dirección o con algún alumno cambiado después de tomarla (detalles.modificado).
+            $stmtTot = $db->prepare("SELECT COUNT(*) AS total,
+                                            COALESCE(SUM(ra.estado = 'modificada' OR EXISTS (
+                                                SELECT 1 FROM detalles_asistencia d WHERE d.registro_id = ra.id AND d.modificado = 1)), 0) AS modificadas
+                                     FROM registros_asistencia ra
+                                     WHERE ra.preceptor_id = ? AND ra.estado != 'anulada' AND ra.ciclo_lectivo = ?");
+            $stmtTot->execute([$preceptorId, $cicloActual]);
+            $tot = $stmtTot->fetch(PDO::FETCH_ASSOC) ?: [];
+            $totalFinalizadas = (int) ($tot['total'] ?? 0);
+            $totalModificadas = (int) ($tot['modificadas'] ?? 0);
+
             $resAsist = Asistencia::getAll(['preceptor_id' => $preceptorId], 1, 30);
-            $conteos = Asistencia::conteoEstadosPorRegistro(array_column($resAsist['registros'], 'id'));
+            $ids = array_map('intval', array_column($resAsist['registros'], 'id'));
+            $conteos = Asistencia::conteoEstadosPorRegistro($ids);
+            $conCambios = [];
+            if ($ids) {
+                $inIds = implode(',', array_fill(0, count($ids), '?'));
+                $stmtMod = $db->prepare("SELECT DISTINCT registro_id FROM detalles_asistencia WHERE modificado = 1 AND registro_id IN ($inIds)");
+                $stmtMod->execute($ids);
+                $conCambios = array_flip(array_map('intval', $stmtMod->fetchAll(PDO::FETCH_COLUMN)));
+            }
             foreach ($resAsist['registros'] as $reg) {
                 $conteo = $conteos[(int) $reg['id']] ?? [];
                 $presentes = ($conteo['presente'] ?? 0) + ($conteo['llegada_tarde'] ?? 0) + ($conteo['ausente_con_presente'] ?? 0);
                 $ausentes = $conteo['ausente'] ?? 0;
-                $esFinalizada = in_array($reg['estado'], ['cerrada', 'modificada'], true);
-                if ($esFinalizada) $totalFinalizadas++;
-                if ($reg['estado'] === 'modificada') $totalModificadas++;
+                $esFinalizada = $reg['estado'] !== 'anulada';
+                $modificada = $reg['estado'] === 'modificada' || isset($conCambios[(int) $reg['id']]);
 
                 $horario = self::formatHorario($reg['hora_inicio'], $reg['hora_fin']);
                 $historial[] = [
@@ -164,8 +184,8 @@ class PreceptorController {
                     'turno' => ucfirst($reg['curso_turno']) . ' (' . $horario . ')',
                     'presentes' => $presentes,
                     'ausentes' => $ausentes,
-                    'status' => $esFinalizada ? 'completa' : 'abierta',
-                    'modified' => $reg['estado'] === 'modificada',
+                    'status' => $esFinalizada ? 'completa' : 'anulada',
+                    'modified' => $modificada,
                     // editable_normal viene de Asistencia::decorateRegistro(): true
                     // mientras el registro esté dentro del período editable por el
                     // preceptor: mes actual o anterior sin cierre mensual

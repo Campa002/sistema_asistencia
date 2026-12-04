@@ -180,7 +180,7 @@ function campoAjuste(array $conf): void {
 
             <?php if (ConfiguracionSistema::getValor('mantenimiento_modo', '0') == '1'): ?>
                 <div class="alert alert-danger" style="padding: 16px; border-radius: 8px; background: #fff3cd; color: #856404; margin-top: 24px;">
-                    ⚠ El modo mantenimiento está <strong>activado</strong>: todos los roles excepto Administrador están bloqueados en todo el sistema y ven una pantalla de mantenimiento. Tu sesión de administrador puede seguir trabajando con normalidad.
+                    <strong>Atención:</strong> el modo mantenimiento está <strong>activado</strong>: todos los roles excepto Administrador están bloqueados en todo el sistema y ven una pantalla de mantenimiento. Tu sesión de administrador puede seguir trabajando con normalidad.
                 </div>
             <?php endif; ?>
 

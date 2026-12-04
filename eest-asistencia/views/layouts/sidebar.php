@@ -31,7 +31,7 @@ if ($menu_lateral === null) {
     ];
 }
 ?>
-<button type="button" class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Abrir menú">☰</button>
+<button type="button" class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Abrir menú"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
 <div class="sidebar-overlay" onclick="cerrarMenuLateral()"></div>
 <div class="sidebar" id="menu-lateral">
     <div class="sidebar-header">

@@ -12,12 +12,8 @@ function showToast(message, type) {
     return;
   }
 
-  const iconos = {
-    success: '✓',
-    error: '✕',
-    warning: '⚠',
-    info: 'ℹ'
-  };
+  // Íconos dibujados (SVG), sin emojis
+  const iconos = { success: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>', error: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>', warning: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>', info: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>' };
 
   const toast = document.createElement('div');
   toast.className = 'toast toast-' + type;
@@ -40,7 +36,7 @@ function showToast(message, type) {
 }
 
 // ─── MENÚ LATERAL (views/layouts/sidebar.php) ───
-// En celular se abre con el botón ☰ y se cierra al elegir una sección.
+// En celular se abre con el botón de menú y se cierra al elegir una sección.
 function abrirSidebarPreceptor() {
   if (typeof toggleSidebar === 'function' && !document.querySelector('.sidebar.open')) toggleSidebar();
 }
@@ -746,16 +742,18 @@ function renderHistorial() {
               </div>
 
               <div class="hist-date">
-                📅 ${esc(history.date)}
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> ${esc(history.date)}
                 | Turno:
                 ${esc(history.turno)}
               </div>
             </div>
 
             <div class="hist-badges">
-              <span class="status-badge active">
-                Completa
-              </span>
+              ${
+                history.status === 'anulada'
+                  ? '<span class="status-badge inactive">Anulada</span>'
+                  : '<span class="status-badge active">Completa</span>'
+              }
 
               ${
                 history.modified
@@ -879,7 +877,7 @@ function renderModalDetalle() {
   if (cursoEl) cursoEl.textContent = data.curso + ' – ' + data.materia;
 
   const subEl = document.getElementById('detalle-sub');
-  if (subEl) subEl.textContent = '📅 ' + data.fecha + ' | Turno: ' + data.turno;
+  if (subEl) subEl.textContent = 'Fecha: ' + data.fecha + ' | Turno: ' + data.turno;
 
   const aviso = document.getElementById('detalle-solo-lectura-aviso');
   if (aviso) aviso.style.display = (!data.editable) ? 'block' : 'none';

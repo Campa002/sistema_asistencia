@@ -1333,4 +1333,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=16"></script>
+<script src="../public/assets/js/directivo.js?v=17"></script>
