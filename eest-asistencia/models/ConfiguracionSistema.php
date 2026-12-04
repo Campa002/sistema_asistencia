@@ -44,17 +44,27 @@ class ConfiguracionSistema {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Valores ya leídos en este pedido (una sola consulta para todas las claves). */
+    private static ?array $cache = null;
+
     public static function getValor(string $clave, $default = null) {
-        $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT valor FROM configuracion_sistema WHERE clave = ? LIMIT 1");
-        $stmt->execute([$clave]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row ? $row['valor'] : $default;
+        if (self::$cache === null) {
+            $db = Database::getConnection();
+            self::$cache = $db->query("SELECT clave, valor FROM configuracion_sistema")->fetchAll(PDO::FETCH_KEY_PAIR);
+        }
+        return array_key_exists($clave, self::$cache) ? self::$cache[$clave] : $default;
+    }
+
+    /** Olvida los valores leídos (después de cambiar la tabla por fuera de actualizarValor). */
+    public static function limpiarCache(): void {
+        self::$cache = null;
     }
 
     public static function actualizarValor(string $clave, string $valor): bool {
         $db = Database::getConnection();
         $stmt = $db->prepare("UPDATE configuracion_sistema SET valor = ?, updated_at = NOW() WHERE clave = ?");
-        return $stmt->execute([$valor, $clave]);
+        $ok = $stmt->execute([$valor, $clave]);
+        self::limpiarCache();
+        return $ok;
     }
 }

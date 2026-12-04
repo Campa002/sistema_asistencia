@@ -50,35 +50,75 @@ class Mensaje {
         $stmt->execute($params);
         $conversaciones = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Now get additional data for each conversation
+        // Datos de todas las conversaciones en tres consultas (no una por
+        // conversación): participantes, último mensaje y no leídos.
+        $ids = array_map(fn($c) => (int) $c['id'], $conversaciones);
+        $extras = self::datosDeConversaciones($ids, (int) $userId);
+
         $result = [];
         foreach ($conversaciones as $conv) {
-            $participantes = self::getParticipantesByConversacionId($conv['id']);
-            $otroParticipante = null;
-            foreach ($participantes as $p) {
-                if ($p['id'] != $userId) {
-                    $otroParticipante = $p;
-                    break;
-                }
-            }
-            
-            // Get last message
-            $lastMsg = self::getUltimoMensajeByConversacionId($conv['id']);
-            
-            // Get unread count
-            $unreadCount = self::getUnreadCountByConversacionId($conv['id'], $userId);
-
+            $id = (int) $conv['id'];
+            $lastMsg = $extras['ultimo'][$id] ?? null;
             $result[] = [
                 'id' => $conv['id'],
                 'titulo' => $conv['titulo'],
-                'otroParticipante' => $otroParticipante,
+                'otroParticipante' => $extras['otro'][$id] ?? null,
                 'ultimo_mensaje' => $lastMsg['contenido'] ?? null,
                 'ultimo_mensaje_fecha' => $lastMsg['created_at'] ?? $conv['created_at'],
-                'no_leidos' => $unreadCount
+                'no_leidos' => $extras['no_leidos'][$id] ?? 0
             ];
         }
 
         return $result;
+    }
+
+    /**
+     * Para varias conversaciones de un usuario: el otro participante (el
+     * primero que no es él), el último mensaje y la cantidad de no leídos.
+     * @return array{otro: array<int, array>, ultimo: array<int, array>, no_leidos: array<int, int>}
+     */
+    public static function datosDeConversaciones(array $ids, int $userId): array {
+        $datos = ['otro' => [], 'ultimo' => [], 'no_leidos' => []];
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if (!$ids) return $datos;
+        $db = Database::getConnection();
+        $in = implode(',', array_fill(0, count($ids), '?'));
+
+        $stmt = $db->prepare("SELECT cp.conversacion_id, u.id, u.nombre, u.apellido, u.rol, u.email, u.estado, u.created_at, cp.ultimo_leido
+                              FROM conversacion_participantes cp
+                              JOIN usuarios u ON cp.usuario_id = u.id
+                              WHERE cp.conversacion_id IN ($in) AND cp.usuario_id != ?
+                              ORDER BY cp.conversacion_id, cp.id");
+        $stmt->execute([...$ids, $userId]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $p) {
+            $conv = (int) $p['conversacion_id'];
+            unset($p['conversacion_id']);
+            $datos['otro'][$conv] ??= $p;
+        }
+
+        $stmt = $db->prepare("SELECT m.conversacion_id, m.id, m.contenido, m.created_at
+                              FROM mensajes m
+                              WHERE m.id IN (
+                                  SELECT (SELECT m2.id FROM mensajes m2
+                                          WHERE m2.conversacion_id = c.id AND m2.eliminado = 0
+                                          ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1)
+                                  FROM conversaciones c WHERE c.id IN ($in))");
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $m) {
+            $datos['ultimo'][(int) $m['conversacion_id']] = $m;
+        }
+
+        $stmt = $db->prepare("SELECT m.conversacion_id, COUNT(*) AS n
+                              FROM mensajes m
+                              JOIN conversacion_participantes cp ON cp.conversacion_id = m.conversacion_id AND cp.usuario_id = ?
+                              WHERE m.conversacion_id IN ($in) AND m.remitente_id != ? AND m.eliminado = 0
+                                AND (cp.ultimo_leido IS NULL OR m.created_at > cp.ultimo_leido)
+                              GROUP BY m.conversacion_id");
+        $stmt->execute([$userId, ...$ids, $userId]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $datos['no_leidos'][(int) $r['conversacion_id']] = (int) $r['n'];
+        }
+        return $datos;
     }
 
     public static function getParticipantesByConversacionId($conversacionId) {
@@ -108,6 +148,27 @@ class Mensaje {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     
+    /**
+     * Mensajes de varias conversaciones en una sola consulta (mismo formato
+     * y orden que getMensajesByConversacionId): [conversacion_id => mensajes].
+     */
+    public static function getMensajesDeConversaciones(array $ids): array {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $resultado = array_fill_keys($ids, []);
+        if (!$ids) return $resultado;
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT m.*, u.nombre as remitente_nombre, u.apellido as remitente_apellido, u.rol as remitente_rol
+                              FROM mensajes m
+                              JOIN usuarios u ON m.remitente_id = u.id
+                              WHERE m.conversacion_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ") AND m.eliminado = 0
+                              ORDER BY m.conversacion_id, m.created_at ASC, m.id ASC");
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $m) {
+            $resultado[(int) $m['conversacion_id']][] = $m;
+        }
+        return $resultado;
+    }
+
     public static function getUltimoMensajeByConversacionId($conversacionId) {
         $db = Database::getConnection();
         $sql = "

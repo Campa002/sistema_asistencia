@@ -364,6 +364,7 @@ class GeneradorDemo {
             ->execute([$desde, NotificacionFaltas::CLAVE_ALERTAS_TARDE_DESDE]);
         $this->db->prepare("UPDATE configuracion_sistema SET valor = ? WHERE clave = 'ciclo_lectivo_actual'")
             ->execute([(string) $this->ciclo]);
+        ConfiguracionSistema::limpiarCache();
     }
 
     /** Alumnos, tutores, matrículas y vinculaciones (antes del inicio de clases). */

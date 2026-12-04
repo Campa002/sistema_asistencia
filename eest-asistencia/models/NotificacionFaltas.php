@@ -175,6 +175,7 @@ class NotificacionFaltas {
         $db->prepare("INSERT INTO configuracion_sistema (clave, valor, descripcion, tipo) VALUES (?, ?, ?, 'texto')
                       ON DUPLICATE KEY UPDATE valor = VALUES(valor)")
            ->execute([self::CLAVE_ALERTAS_TARDE_DESDE, $desde, 'Desde cuándo se avisan llegadas tarde (uso interno)']);
+        ConfiguracionSistema::limpiarCache();
         return $desde;
     }
 

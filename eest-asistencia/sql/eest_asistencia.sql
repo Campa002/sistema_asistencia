@@ -31711,6 +31711,7 @@ CREATE TABLE `detalles_asistencia` (
   UNIQUE KEY `uq_registro_alumno` (`registro_id`,`alumno_id`),
   KEY `idx_alumno` (`alumno_id`),
   KEY `idx_estado` (`estado`),
+  KEY `idx_det_registro_estado` (`registro_id`,`estado`,`alumno_id`),
   CONSTRAINT `fk_da_alumno` FOREIGN KEY (`alumno_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_da_registro` FOREIGN KEY (`registro_id`) REFERENCES `registros_asistencia` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=156090 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -206213,6 +206214,7 @@ CREATE TABLE `resumen_asistencia_diaria` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_resumen_asistencia` (`alumno_id`,`curso_id`,`fecha`,`turno`),
   KEY `idx_resumen_curso_fecha` (`curso_id`,`fecha`),
+  KEY `idx_resumen_reporte` (`curso_id`,`fecha`,`sin_toma`,`alumno_id`,`faltas_total`),
   CONSTRAINT `fk_rad_alumno` FOREIGN KEY (`alumno_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_rad_curso` FOREIGN KEY (`curso_id`) REFERENCES `cursos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=88431 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

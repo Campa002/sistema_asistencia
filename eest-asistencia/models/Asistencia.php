@@ -164,10 +164,31 @@ class Asistencia {
         }
 
         $sql .= " ORDER BY ra.fecha DESC, ra.created_at DESC";
+        $today = self::getArgentinaToday();
+
+        // Sin filtro por estado (que se calcula en PHP) se pagina en SQL:
+        // con el ciclo lectivo completo no se traen miles de registros para
+        // mostrar 20.
+        if (empty($filters['estado']) && $per_page !== 'all') {
+            $per_page = max(1, (int) $per_page);
+            $page_num = max(1, (int) $page_num);
+            $stmtT = $db->prepare("SELECT COUNT(*) FROM (" . $sql . ") t");
+            $stmtT->execute($params);
+            $total = (int) $stmtT->fetchColumn();
+            $stmt = $db->prepare($sql . " LIMIT " . $per_page . " OFFSET " . (($page_num - 1) * $per_page));
+            $stmt->execute($params);
+            return [
+                'registros' => array_map(fn($r) => self::decorateRegistro($r, $today), $stmt->fetchAll(PDO::FETCH_ASSOC)),
+                'total' => $total,
+                'page_num' => $page_num,
+                'per_page' => $per_page,
+                'total_pages' => (int) ceil($total / $per_page),
+            ];
+        }
+
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
 
-        $today = self::getArgentinaToday();
         $all_registros = array_map(
             fn($registro) => self::decorateRegistro($registro, $today),
             $stmt->fetchAll(PDO::FETCH_ASSOC)
@@ -208,6 +229,25 @@ class Asistencia {
     public static function getById($id) {
         $registro = self::getByIdRaw((int) $id);
         return $registro ? self::decorateRegistro($registro) : null;
+    }
+
+    /**
+     * Cantidad de alumnos por estado en cada registro, en una sola
+     * consulta: [registro_id => [estado => cantidad]].
+     */
+    public static function conteoEstadosPorRegistro(array $registroIds): array {
+        $ids = array_values(array_unique(array_map('intval', $registroIds)));
+        if (!$ids) return [];
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT registro_id, estado, COUNT(*) AS n FROM detalles_asistencia
+                              WHERE registro_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")
+                              GROUP BY registro_id, estado");
+        $stmt->execute($ids);
+        $conteos = array_fill_keys($ids, []);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $conteos[(int) $r['registro_id']][self::normalizeDetalleEstado($r['estado'])] = (int) $r['n'];
+        }
+        return $conteos;
     }
 
     public static function getDetallesByRegistroId($registroId) {
@@ -781,6 +821,9 @@ class Asistencia {
             $db->prepare("DELETE FROM resumen_asistencia_diaria WHERE curso_id = ? AND fecha = ? AND turno NOT IN ($in)")
                ->execute([$cursoId, $fecha, ...$tg]);
         }
+
+        // Los cálculos de Reportes memorizados en este pedido ya no valen.
+        if (class_exists('Reporte', false)) Reporte::limpiarMemo();
 
         return true;
     }

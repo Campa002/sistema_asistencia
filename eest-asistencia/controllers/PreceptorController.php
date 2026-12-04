@@ -146,17 +146,11 @@ class PreceptorController {
         $totalModificadas = 0;
         if (!empty($cursoIds)) {
             $resAsist = Asistencia::getAll(['preceptor_id' => $preceptorId], 1, 30);
+            $conteos = Asistencia::conteoEstadosPorRegistro(array_column($resAsist['registros'], 'id'));
             foreach ($resAsist['registros'] as $reg) {
-                $detalles = Asistencia::getDetallesByRegistroId($reg['id']);
-                $presentes = 0;
-                $ausentes = 0;
-                foreach ($detalles as $d) {
-                    if ($d['estado'] === 'presente' || $d['estado'] === 'llegada_tarde' || $d['estado'] === 'ausente_con_presente') {
-                        $presentes++;
-                    } elseif ($d['estado'] === 'ausente') {
-                        $ausentes++;
-                    }
-                }
+                $conteo = $conteos[(int) $reg['id']] ?? [];
+                $presentes = ($conteo['presente'] ?? 0) + ($conteo['llegada_tarde'] ?? 0) + ($conteo['ausente_con_presente'] ?? 0);
+                $ausentes = $conteo['ausente'] ?? 0;
                 $esFinalizada = in_array($reg['estado'], ['cerrada', 'modificada'], true);
                 if ($esFinalizada) $totalFinalizadas++;
                 if ($reg['estado'] === 'modificada') $totalModificadas++;
@@ -190,9 +184,10 @@ class PreceptorController {
         // Mensajes: conversaciones reales del preceptor
         $conversaciones = Mensaje::getAllConversations($preceptorId);
         $msgsData = [];
+        $mensajesPorConv = Mensaje::getMensajesDeConversaciones(array_column($conversaciones, 'id'));
         foreach ($conversaciones as $conv) {
             $otro = $conv['otroParticipante'];
-            $mensajes = Mensaje::getMensajesByConversacionId($conv['id']);
+            $mensajes = $mensajesPorConv[(int) $conv['id']] ?? [];
             $msgsData[] = [
                 'id' => (int) $conv['id'],
                 'from' => $otro ? ($otro['apellido'] . ', ' . $otro['nombre'] . ' (' . ucfirst(str_replace('_', ' ', $otro['rol'])) . ')') : ($conv['titulo'] ?? 'Conversación'),

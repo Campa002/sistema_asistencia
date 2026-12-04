@@ -84,24 +84,28 @@ class Polling {
             FROM conversaciones c
             JOIN conversacion_participantes cp ON cp.conversacion_id = c.id AND cp.usuario_id = ? AND cp.activo = 1");
         $stmt->execute([$userId, $userId]);
-        $lista = [];
-        $stmtUlt = $db->prepare("SELECT contenido, created_at FROM mensajes WHERE id = ?");
+        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        // Último mensaje y otro participante de todas, en dos consultas.
+        $ultimos = [];
+        $ids = array_values(array_filter(array_map(fn($c) => (int) $c['ultimo_id'], $filas)));
+        if ($ids) {
+            $stmtUlt = $db->prepare("SELECT id, contenido, created_at FROM mensajes WHERE id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")");
+            $stmtUlt->execute($ids);
+            foreach ($stmtUlt->fetchAll(PDO::FETCH_ASSOC) as $m) $ultimos[(int) $m['id']] = $m;
+        }
         // Otro participante (para que el panel pueda dibujar una conversación
         // nueva sin recargar).
-        $stmtOtro = $db->prepare("SELECT u.id, u.nombre, u.apellido, u.rol FROM conversacion_participantes cp
-                                  JOIN usuarios u ON u.id = cp.usuario_id
-                                  WHERE cp.conversacion_id = ? AND cp.usuario_id != ? ORDER BY cp.id LIMIT 1");
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $c) {
+        $otros = Mensaje::datosDeConversaciones(array_map(fn($c) => (int) $c['id'], $filas), $userId)['otro'];
+        $lista = [];
+        foreach ($filas as $c) {
             $preview = '';
             $hora = '';
-            if ($c['ultimo_id']) {
-                $stmtUlt->execute([$c['ultimo_id']]);
-                $u = $stmtUlt->fetch(PDO::FETCH_ASSOC);
+            $u = $ultimos[(int) $c['ultimo_id']] ?? null;
+            if ($u) {
                 $preview = mb_strimwidth((string) $u['contenido'], 0, 90, '…');
                 $hora = date('H:i', strtotime($u['created_at']));
             }
-            $stmtOtro->execute([$c['id'], $userId]);
-            $otro = $stmtOtro->fetch(PDO::FETCH_ASSOC) ?: null;
+            $otro = $otros[(int) $c['id']] ?? null;
             $lista[] = [
                 'id' => (int) $c['id'],
                 'noLeidos' => (int) $c['no_leidos'],

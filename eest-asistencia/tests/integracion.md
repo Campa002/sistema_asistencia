@@ -221,3 +221,24 @@ script borra y vuelve a generar todos los datos demo).
   meses cerrados.
 - [ ] Por web, `scripts/generar_datos_demo.php` y `scripts/demo/*.php`
   responden 403.
+
+## 17. Mismas cifras en todos los paneles y tiempos con el ciclo completo
+
+Con `sql/eest_asistencia.sql` recién importado (todo el ciclo lectivo):
+
+- [ ] Elegir un alumno con faltas en un día de doble turno con tarde y
+  vespertino (por ejemplo, de 4° 1° o 4° 2°). Sus faltas, días con clase
+  y % de asistencia son los mismos en: su panel (Alumno), el del tutor,
+  la lista del curso del Preceptor, las alertas del Directivo y Admin →
+  Reportes (resumen por alumno, filtrado por el ciclo lectivo).
+- [ ] En Admin → Reportes, la suma de las faltas de la tabla por curso
+  es igual al total de faltas de las tarjetas.
+- [ ] Cada página carga en menos de 1 segundo: Inicio de cada rol,
+  Admin → Reportes (sin filtros, con filtro de materia y ordenado por
+  faltas) y el panel del Directivo.
+- [ ] Inicio del Admin en un día sin tomas: dice "Todavía no se tomó
+  asistencia hoy", muestra el último día con datos y el ausentismo de
+  todos los cursos.
+- [ ] `sql/updates.sql` corrido dos veces seguidas no da error (los
+  índices `idx_resumen_reporte` e `idx_det_registro_estado` se crean una
+  sola vez).

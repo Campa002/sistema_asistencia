@@ -259,6 +259,11 @@ class Reporte {
     public static function diasConClasePorCurso(array $cursoIds, array $filters = []): array {
         $cursoIds = array_values(array_unique(array_filter(array_map('intval', $cursoIds))));
         if (!$cursoIds) return [];
+        sort($cursoIds);
+        return self::memo('dias', $filters + ['__cursos' => $cursoIds], fn() => self::calcularDiasConClase($cursoIds, $filters));
+    }
+
+    private static function calcularDiasConClase(array $cursoIds, array $filters): array {
         $filtrosRegistro = array_diff_key($filters, array_flip(['alumno_busqueda', 'alumno_id', 'tipo_registro', 'rango_faltas', 'rango_asistencia']));
         $hoy = date('Y-m-d');
         $filtrosRegistro['fecha_hasta'] = min($filtrosRegistro['fecha_hasta'] ?? $hoy, $hoy);
@@ -330,40 +335,141 @@ class Reporte {
     }
 
     /**
-     * Devuelve un mapa [alumno_id => faltas_total] calculado a partir de
-     * resumen_asistencia_diaria, deduplicando primero los pares
-     * (alumno, curso, fecha, turno) que cumplen los filtros — así una
-     * jornada con más de un detalle (una materia por bloque) no infla la
-     * falta de ese día al sumarla más de una vez.
+     * Filtros que miran cada toma (materia, preceptor, estado del detalle,
+     * bloque, estado del registro): con alguno de ellos los días de cada
+     * alumno salen de los detalles; sin ellos, directo del resumen diario.
      */
+    private const FILTROS_DE_TOMA = ['materia_id', 'preceptor_id', 'tipo_registro', 'registro_estado', 'bloque_horario'];
+
+    /** Resultados ya calculados en este pedido (los paneles piden lo mismo varias veces). */
+    private static array $memo = [];
+
+    /** Vacía los resultados memorizados (después de guardar tomas, en scripts y tests). */
+    public static function limpiarMemo(): void {
+        self::$memo = [];
+    }
+
+    private static function memo(string $tipo, array $clave, callable $calcular) {
+        ksort($clave);
+        $k = $tipo . '|' . md5(serialize($clave));
+        if (!array_key_exists($k, self::$memo)) self::$memo[$k] = $calcular();
+        return self::$memo[$k];
+    }
+
+    /**
+     * NÚCLEO del cálculo de faltas de Reportes y de los paneles: para cada
+     * curso y alumno, los días con toma y las faltas de esos días según
+     * resumen_asistencia_diaria (la misma tabla que usa el panel del
+     * alumno). Se suman las filas del día completo (turno principal y
+     * contraturno), así un día con tomas de tarde y vespertino no pierde
+     * la falta del contraturno.
+     *
+     * @return array<int, array<int, array{dias: int, faltas: float}>> curso_id => alumno_id => datos
+     */
+    private static function faltasPorCursoYAlumno(array $filters, string $anio = ''): array {
+        return self::memo('faltas', $filters + ['__anio' => $anio], function () use ($filters, $anio) {
+            $db = Database::getConnection();
+            $params = [];
+            $porToma = !empty($filters['incluir_anuladas']) && $filters['incluir_anuladas'] === 'si';
+            foreach (self::FILTROS_DE_TOMA as $f) {
+                if (!empty($filters[$f])) $porToma = true;
+            }
+
+            if (!$porToma) {
+                // Una fila del resumen sin "sin_toma" = el alumno tuvo al
+                // menos una toma no anulada ese día y turno.
+                $sql = "SELECT res.curso_id, res.alumno_id, COUNT(DISTINCT res.fecha) AS dias,
+                               COALESCE(SUM(res.faltas_total), 0) AS faltas
+                        FROM resumen_asistencia_diaria res"
+                        . (!empty($filters['alumno_busqueda']) ? " JOIN usuarios alu ON alu.id = res.alumno_id" : '')
+                        . ($anio !== '' || !empty($filters['division']) || !empty($filters['especialidad_id']) ? " JOIN cursos cur ON cur.id = res.curso_id" : '') . "
+                        WHERE res.sin_toma = 0";
+                $sql = self::aplicarFiltrosResumen($sql, $filters, $params);
+                if ($anio !== '') {
+                    $sql .= " AND cur.anio = ?";
+                    $params[] = $anio;
+                }
+                $sql .= " GROUP BY res.curso_id, res.alumno_id";
+            } else {
+                $sub = "SELECT DISTINCT det.alumno_id, reg.curso_id, reg.fecha
+                        FROM detalles_asistencia det
+                        JOIN registros_asistencia reg ON det.registro_id = reg.id"
+                        . self::joinsDeFiltros($filters, $anio !== '') . "
+                        WHERE 1=1";
+                $sub = self::aplicarFiltrosComunes($sub, $filters, $params, false);
+                if ($anio !== '') {
+                    $sub .= " AND cur.anio = ?";
+                    $params[] = $anio;
+                }
+                $turno = '';
+                if (!empty($filters['turno'])) {
+                    $turno = " AND res.turno = ?";
+                    $params[] = $filters['turno'];
+                }
+                $sql = "SELECT dias.curso_id, dias.alumno_id, COUNT(DISTINCT dias.fecha) AS dias,
+                               COALESCE(SUM(res.faltas_total), 0) AS faltas
+                        FROM ($sub) dias
+                        LEFT JOIN resumen_asistencia_diaria res
+                            ON res.alumno_id = dias.alumno_id AND res.curso_id = dias.curso_id
+                           AND res.fecha = dias.fecha$turno
+                        GROUP BY dias.curso_id, dias.alumno_id";
+            }
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $mapa = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $mapa[(int) $r['curso_id']][(int) $r['alumno_id']] = ['dias' => (int) $r['dias'], 'faltas' => (float) $r['faltas']];
+            }
+            return $mapa;
+        });
+    }
+
+    /**
+     * JOIN a usuarios (alu) y cursos (cur) solo si algún filtro los usa:
+     * sobre los detalles de todo el ciclo, unir tablas que no filtran nada
+     * cuesta más que la consulta misma.
+     */
+    private static function joinsDeFiltros(array $filters, bool $conCurso = false): string {
+        $joins = '';
+        if (!empty($filters['alumno_busqueda']) || !empty($filters['alumno_id'])) {
+            $joins .= " JOIN usuarios alu ON det.alumno_id = alu.id";
+        }
+        if ($conCurso || !empty($filters['division']) || !empty($filters['especialidad_id'])) {
+            $joins .= " JOIN cursos cur ON reg.curso_id = cur.id";
+        }
+        return $joins;
+    }
+
+    /** Los filtros de Reportes aplicados a resumen_asistencia_diaria (alias res, alu, cur). */
+    private static function aplicarFiltrosResumen(string $sql, array $filters, array &$params): string {
+        $mapa = [
+            'fecha_desde' => 'res.fecha >= ?', 'fecha_hasta' => 'res.fecha <= ?',
+            'curso_id' => 'res.curso_id = ?', 'division' => 'cur.division = ?',
+            'turno' => 'res.turno = ?', 'especialidad_id' => 'cur.especialidad_id = ?',
+            'alumno_id' => 'res.alumno_id = ?',
+        ];
+        foreach ($mapa as $clave => $condicion) {
+            if (!empty($filters[$clave])) {
+                $sql .= " AND $condicion";
+                $params[] = $filters[$clave];
+            }
+        }
+        if (!empty($filters['alumno_busqueda'])) {
+            $sql .= " AND (alu.nombre LIKE ? OR alu.apellido LIKE ?)";
+            $busqueda = '%' . $filters['alumno_busqueda'] . '%';
+            $params[] = $busqueda;
+            $params[] = $busqueda;
+        }
+        return $sql;
+    }
+
+    /** [alumno_id => faltas] para los filtros (suma de todos sus cursos). */
     private static function getFaltasPorAlumno(array $filters): array {
-        $db = Database::getConnection();
-        $params = [];
-
-        $sql = "SELECT dias.alumno_id, COALESCE(SUM(res.faltas_total), 0) as faltas_total
-                FROM (
-                    SELECT DISTINCT det.alumno_id, reg.curso_id, reg.fecha, reg.turno
-                    FROM detalles_asistencia det
-                    JOIN registros_asistencia reg ON det.registro_id = reg.id
-                    JOIN usuarios alu ON det.alumno_id = alu.id
-                    JOIN cursos cur ON reg.curso_id = cur.id
-                    WHERE 1=1";
-        $sql = self::aplicarFiltrosComunes($sql, $filters, $params, false);
-        $sql .= "
-                ) dias
-                LEFT JOIN resumen_asistencia_diaria res
-                    ON res.alumno_id = dias.alumno_id
-                    AND res.curso_id = dias.curso_id
-                    AND res.fecha = dias.fecha
-                    AND res.turno = dias.turno
-                GROUP BY dias.alumno_id";
-
-        $stmt = $db->prepare($sql);
-        $stmt->execute($params);
-
         $mapa = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $fila) {
-            $mapa[$fila['alumno_id']] = (float) $fila['faltas_total'];
+        foreach (self::faltasPorCursoYAlumno($filters) as $alumnos) {
+            foreach ($alumnos as $alumnoId => $d) {
+                $mapa[$alumnoId] = ($mapa[$alumnoId] ?? 0.0) + $d['faltas'];
+            }
         }
         return $mapa;
     }
@@ -482,32 +588,46 @@ class Reporte {
     }
 
     public static function getStats($filters = []) {
-        $db = Database::getConnection();
-        $params = [];
-
-        // faltas_total NO se trae acá: se calcula aparte con self::getFaltasTotalPoblacion()
-        // para no inflarla cuando un alumno tiene más de un detalle el mismo día+turno.
-        $sql = "SELECT
-                    COUNT(DISTINCT det.id) as registros,
-                    COUNT(DISTINCT det.alumno_id) as alumnos,
-                    SUM(CASE WHEN det.estado = 'presente' THEN 1 ELSE 0 END) as presentes,
-                    SUM(CASE WHEN det.estado = 'ausente' THEN 1 ELSE 0 END) as ausentes,
-                    SUM(CASE WHEN det.estado = 'llegada_tarde' THEN 1 ELSE 0 END) as llegadas_tarde,
-                    SUM(CASE WHEN det.estado = 'retirado_anticipado' THEN 1 ELSE 0 END) as retiros_anticipados
-                FROM detalles_asistencia det
-                JOIN registros_asistencia reg ON det.registro_id = reg.id
-                JOIN usuarios alu ON det.alumno_id = alu.id
-                JOIN cursos cur ON reg.curso_id = cur.id
-                WHERE 1=1";
-
-        $sql = self::aplicarFiltrosComunes($sql, $filters, $params, false);
-
-        $stmt = $db->prepare($sql);
-        $stmt->execute($params);
-        $stats = $stmt->fetch(PDO::FETCH_ASSOC);
+        $stats = self::conteosPorEstado($filters);
         $stats['faltas_total'] = self::getFaltasTotalPoblacion($filters);
-
         return $stats;
+    }
+
+    /**
+     * Conteos de detalles por estado para los filtros (una sola pasada,
+     * sin COUNT DISTINCT), más las justificaciones de esos detalles.
+     */
+    private static function conteosPorEstado(array $filters): array {
+        return self::memo('estados', $filters, function () use ($filters) {
+            $db = Database::getConnection();
+            $params = [];
+            $sql = "SELECT COUNT(*) AS registros,
+                        COUNT(DISTINCT det.alumno_id) AS alumnos,
+                        COALESCE(SUM(det.estado = 'presente'), 0) AS presentes,
+                        COALESCE(SUM(det.estado = 'ausente'), 0) AS ausentes,
+                        COALESCE(SUM(det.estado = 'llegada_tarde'), 0) AS llegadas_tarde,
+                        COALESCE(SUM(det.estado = 'retirado_anticipado'), 0) AS retiros_anticipados
+                    FROM detalles_asistencia det
+                    JOIN registros_asistencia reg ON det.registro_id = reg.id"
+                    . self::joinsDeFiltros($filters) . "
+                    WHERE 1=1";
+            $sql = self::aplicarFiltrosComunes($sql, $filters, $params, false);
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $stats = array_map('intval', $stmt->fetch(PDO::FETCH_ASSOC));
+
+            $params = [];
+            $sql = "SELECT COUNT(*) FROM justificaciones j
+                    JOIN detalles_asistencia det ON det.id = j.detalle_id
+                    JOIN registros_asistencia reg ON det.registro_id = reg.id"
+                    . self::joinsDeFiltros($filters) . "
+                    WHERE 1=1";
+            $sql = self::aplicarFiltrosComunes($sql, $filters, $params, false);
+            $stmt = $db->prepare($sql);
+            $stmt->execute($params);
+            $stats['justificaciones_total'] = (int) $stmt->fetchColumn();
+            return $stats;
+        });
     }
 
     private static function buildOrdenamientoSQL($ordenamiento) {
@@ -594,40 +714,14 @@ class Reporte {
     }
 
     public static function getReportStats($filters = []) {
-        $db = Database::getConnection();
-        $params = [];
-
-        // faltas_total NO se trae acá: se calcula aparte con self::getFaltasTotalPoblacion()
-        // para no inflarla cuando un alumno tiene más de un detalle el mismo día+turno
-        // (ver nota en getResumenPorAlumno/getFaltasPorAlumno).
-        // Usa aplicarFiltrosComunes() (los mismos filtros que el resto de Reportes,
-        // incluida división, bloque horario e "incluir anuladas") para que las
-        // KPI cards y la tabla de resultados respondan siempre a la misma población.
-        $sql = "SELECT
-                    COUNT(DISTINCT det.id) as registros,
-                    COALESCE(SUM(CASE WHEN det.estado = 'llegada_tarde' THEN 1 ELSE 0 END), 0) as llegadas_tarde,
-                    COUNT(DISTINCT j.id) as justificaciones_total,
-                    COALESCE(SUM(CASE WHEN det.estado = 'retirado_anticipado' THEN 1 ELSE 0 END), 0) as retiros_anticipados,
-                    COALESCE(SUM(CASE WHEN det.estado = 'ausente' THEN 1 ELSE 0 END), 0) as ausentes,
-                    COUNT(DISTINCT CONCAT(reg.fecha, reg.turno, det.alumno_id)) as jornadas_computables
-                FROM detalles_asistencia det
-                JOIN registros_asistencia reg ON det.registro_id = reg.id
-                JOIN usuarios alu ON det.alumno_id = alu.id
-                JOIN cursos cur ON reg.curso_id = cur.id
-                LEFT JOIN justificaciones j ON j.detalle_id = det.id
-                WHERE 1=1";
-        $sql = self::aplicarFiltrosComunes($sql, $filters, $params, false);
-
-        $stmt = $db->prepare($sql);
-        $stmt->execute($params);
-        $stats = $stmt->fetch(PDO::FETCH_ASSOC);
-
+        // Mismos filtros que el resto de Reportes (aplicarFiltrosComunes),
+        // así las tarjetas y la tabla responden siempre a la misma población.
+        $stats = self::conteosPorEstado($filters);
         $faltas_total = self::getFaltasTotalPoblacion($filters);
         $alumnoDias = self::alumnoDias($filters);
-        $asistencia_general = self::porcentajeAsistencia($alumnoDias, $faltas_total) ?? 0;
 
         return [
-            'asistencia_general' => $asistencia_general,
+            'asistencia_general' => self::porcentajeAsistencia($alumnoDias, $faltas_total) ?? 0,
             'llegadas_tarde' => $stats['llegadas_tarde'],
             'justificaciones_total' => $stats['justificaciones_total'],
             'retiros_anticipados' => $stats['retiros_anticipados'],
@@ -642,29 +736,11 @@ class Reporte {
      * pero sin agrupar por alumno (para las KPI cards de Reportes).
      */
     private static function getFaltasTotalPoblacion(array $filters): float {
-        $db = Database::getConnection();
-        $params = [];
-
-        $sql = "SELECT COALESCE(SUM(res.faltas_total), 0) as faltas_total
-                FROM (
-                    SELECT DISTINCT det.alumno_id, reg.curso_id, reg.fecha, reg.turno
-                    FROM detalles_asistencia det
-                    JOIN registros_asistencia reg ON det.registro_id = reg.id
-                    JOIN usuarios alu ON det.alumno_id = alu.id
-                    JOIN cursos cur ON reg.curso_id = cur.id
-                    WHERE 1=1";
-        $sql = self::aplicarFiltrosComunes($sql, $filters, $params, false);
-        $sql .= "
-                ) dias
-                LEFT JOIN resumen_asistencia_diaria res
-                    ON res.alumno_id = dias.alumno_id
-                    AND res.curso_id = dias.curso_id
-                    AND res.fecha = dias.fecha
-                    AND res.turno = dias.turno";
-
-        $stmt = $db->prepare($sql);
-        $stmt->execute($params);
-        return (float) $stmt->fetch(PDO::FETCH_ASSOC)['faltas_total'];
+        $total = 0.0;
+        foreach (self::faltasPorCursoYAlumno($filters) as $alumnos) {
+            $total += array_sum(array_column($alumnos, 'faltas'));
+        }
+        return $total;
     }
 
 
@@ -730,52 +806,36 @@ class Reporte {
      * asistencia y % de ausentismo.
      */
     public static function asistenciaPorCurso(array $filters = [], string $anio = ''): array {
-        $db = Database::getConnection();
-        $params = [];
-        $sub = "SELECT DISTINCT det.alumno_id, reg.curso_id, reg.fecha, reg.turno
-                FROM detalles_asistencia det
-                JOIN registros_asistencia reg ON det.registro_id = reg.id
-                JOIN usuarios alu ON det.alumno_id = alu.id
-                JOIN cursos cur ON reg.curso_id = cur.id
-                WHERE 1=1";
-        $sub = self::aplicarFiltrosComunes($sub, $filters, $params, false);
-        if ($anio !== '') {
-            $sub .= " AND cur.anio = ?";
-            $params[] = $anio;
-        }
-        $sql = "SELECT c.id, c.anio, c.division, c.turno, esp.nombre AS especialidad,
-                       COUNT(DISTINCT dias.alumno_id) AS alumnos,
-                       COALESCE(SUM(res.faltas_total), 0) AS faltas
-                FROM ($sub) dias
-                JOIN cursos c ON c.id = dias.curso_id
-                LEFT JOIN especialidades esp ON esp.id = c.especialidad_id
-                LEFT JOIN resumen_asistencia_diaria res
-                    ON res.alumno_id = dias.alumno_id AND res.curso_id = dias.curso_id
-                   AND res.fecha = dias.fecha AND res.turno = dias.turno
-                GROUP BY c.id, c.anio, c.division, c.turno, esp.nombre
-                ORDER BY c.anio, c.division";
-        $stmt = $db->prepare($sql);
-        $stmt->execute($params);
-        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $diasPorCurso = self::diasConClasePorCurso(array_column($filas, 'id'), $filters);
-        return array_map(function ($r) use ($diasPorCurso) {
-            $dias = $diasPorCurso[(int) $r['id']] ?? 0;
-            $alumnoDias = $dias * (int) $r['alumnos'];
-            $faltas = (float) $r['faltas'];
-            $asistencia = CalculadoraFaltas::porcentajeCurso($dias, (int) $r['alumnos'], $faltas) ?? 0;
-            return [
-                'curso_id' => (int) $r['id'],
-                'division' => $r['anio'] . '° ' . $r['division'],
-                'especialidad' => $r['especialidad'],
-                'turno' => $r['turno'],
-                'dias_con_clase' => $dias,
-                'alumnos' => (int) $r['alumnos'],
-                'alumno_dias' => $alumnoDias,
-                'faltas' => $faltas,
-                'porcentaje' => $asistencia,
-                'porcentaje_ausentismo' => round(100 - $asistencia, 1),
-            ];
-        }, $filas);
+        return self::memo('cursos', $filters + ['__anio' => $anio], function () use ($filters, $anio) {
+            $porCurso = self::faltasPorCursoYAlumno($filters, $anio);
+            if (!$porCurso) return [];
+            $ids = array_keys($porCurso);
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = Database::getConnection()->prepare("SELECT c.id, c.anio, c.division, c.turno, esp.nombre AS especialidad
+                    FROM cursos c LEFT JOIN especialidades esp ON esp.id = c.especialidad_id
+                    WHERE c.id IN ($in) ORDER BY c.anio, c.division");
+            $stmt->execute($ids);
+            $diasPorCurso = self::diasConClasePorCurso($ids, $filters);
+            return array_map(function ($r) use ($diasPorCurso, $porCurso) {
+                $alumnos = $porCurso[(int) $r['id']];
+                $dias = $diasPorCurso[(int) $r['id']] ?? 0;
+                $cantidad = count($alumnos);
+                $faltas = (float) array_sum(array_column($alumnos, 'faltas'));
+                $asistencia = CalculadoraFaltas::porcentajeCurso($dias, $cantidad, $faltas) ?? 0;
+                return [
+                    'curso_id' => (int) $r['id'],
+                    'division' => $r['anio'] . '° ' . $r['division'],
+                    'especialidad' => $r['especialidad'],
+                    'turno' => $r['turno'],
+                    'dias_con_clase' => $dias,
+                    'alumnos' => $cantidad,
+                    'alumno_dias' => $dias * $cantidad,
+                    'faltas' => $faltas,
+                    'porcentaje' => $asistencia,
+                    'porcentaje_ausentismo' => round(100 - $asistencia, 1),
+                ];
+            }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+        });
     }
 
     /** % de asistencia por división (gráfico de Reportes y del Directivo). */
@@ -832,6 +892,26 @@ class Reporte {
                               WHERE alumno_id = ? AND fecha BETWEEN ? AND ?");
         $stmt->execute([$alumnoId, "$ciclo-01-01", "$ciclo-12-31"]);
         return (float) $stmt->fetch(PDO::FETCH_ASSOC)['total'];
+    }
+
+    /**
+     * getFaltasTotalAlumno para varios alumnos en una sola consulta:
+     * [alumno_id => faltas] (los que no tienen faltas quedan en 0).
+     */
+    public static function faltasTotalesAlumnos(array $alumnoIds, ?int $ciclo = null): array {
+        require_once __DIR__ . '/Matricula.php';
+        $alumnoIds = array_values(array_unique(array_filter(array_map('intval', $alumnoIds))));
+        if (!$alumnoIds) return [];
+        $ciclo = $ciclo ?: Matricula::cicloLectivoActual();
+        $in = implode(',', array_fill(0, count($alumnoIds), '?'));
+        $stmt = Database::getConnection()->prepare("SELECT alumno_id, COALESCE(SUM(faltas_total), 0) AS total
+                FROM resumen_asistencia_diaria
+                WHERE alumno_id IN ($in) AND fecha BETWEEN ? AND ?
+                GROUP BY alumno_id");
+        $stmt->execute([...$alumnoIds, "$ciclo-01-01", "$ciclo-12-31"]);
+        $mapa = array_fill_keys($alumnoIds, 0.0);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) $mapa[(int) $r['alumno_id']] = (float) $r['total'];
+        return $mapa;
     }
 
     /**

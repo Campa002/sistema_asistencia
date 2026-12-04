@@ -114,9 +114,10 @@ class PadreTutorController {
         // Mensajes reales
         $conversaciones = Mensaje::getAllConversations($padreTutorId);
         $msgsData = [];
+        $mensajesPorConv = Mensaje::getMensajesDeConversaciones(array_column($conversaciones, 'id'));
         foreach ($conversaciones as $conv) {
             $otro = $conv['otroParticipante'];
-            $mensajes = Mensaje::getMensajesByConversacionId($conv['id']);
+            $mensajes = $mensajesPorConv[(int) $conv['id']] ?? [];
             $msgsData[] = [
                 'id' => (int) $conv['id'],
                 'from' => $otro ? ($otro['apellido'] . ', ' . $otro['nombre'] . ' (' . ucfirst(str_replace('_', ' ', $otro['rol'])) . ')') : ($conv['titulo'] ?? 'Conversación'),

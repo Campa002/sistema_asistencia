@@ -295,3 +295,23 @@ DELETE n FROM notificaciones n
   JOIN notificaciones m ON m.titulo = n.titulo AND m.contenido = n.contenido AND m.tipo = n.tipo AND m.id < n.id
  WHERE n.id BETWEEN 100 AND 129 AND m.id BETWEEN 100 AND 129
    AND n.tipo = 'comunicado' AND n.usuario_destino_id IS NULL AND m.usuario_destino_id IS NULL;
+
+-- ---------------------------------------------------------------------
+-- Etapa 7 — Índices para el volumen de un ciclo lectivo completo
+-- ---------------------------------------------------------------------
+-- Con todo el año cargado (~150.000 detalles y ~90.000 resúmenes), las
+-- tarjetas y gráficos de Reportes y de los paneles del Directivo y del
+-- Admin recorrían las tablas enteras. Estos índices "cubren" esas
+-- consultas (se responden sin leer las filas). Solo se crean si no
+-- existen: correrlo de nuevo no cambia nada.
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE resumen_asistencia_diaria ADD KEY idx_resumen_reporte (curso_id, fecha, sin_toma, alumno_id, faltas_total)',
+    'SELECT 1') FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'resumen_asistencia_diaria' AND INDEX_NAME = 'idx_resumen_reporte');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE detalles_asistencia ADD KEY idx_det_registro_estado (registro_id, estado, alumno_id)',
+    'SELECT 1') FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'detalles_asistencia' AND INDEX_NAME = 'idx_det_registro_estado');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

@@ -24,7 +24,8 @@ class DirectivoController {
         $db = Database::getConnection();
         $usuario = Usuario::getById($directivoId);
 
-        $stats = Reporte::getReportStats([]);
+        // Tarjetas del ciclo lectivo vigente (no de todo el histórico).
+        $stats = Reporte::getReportStats(Reporte::filtrosCiclo(Matricula::cicloLectivoActual()));
 
         $stmtP = $db->query("SELECT estado, COUNT(*) n FROM detalles_asistencia GROUP BY estado");
         $porEstado = [];
@@ -47,8 +48,9 @@ class DirectivoController {
         $ultimaCarga = $db->query("SELECT MAX(created_at) FROM registros_asistencia")->fetchColumn();
 
         // Gráfico: presentes/ausentes reales por curso, mañana vs. tarde
-        $graficoManana = self::presentesAusentesPorCurso($db, 'mañana');
-        $graficoTarde = self::presentesAusentesPorCurso($db, 'tarde');
+        $porTurno = self::presentesAusentesPorCurso($db, ['mañana', 'tarde']);
+        $graficoManana = $porTurno['mañana'];
+        $graficoTarde = $porTurno['tarde'];
 
         // Avisos recientes (los más nuevos, dirigidos a directivo o a todos)
         $avisos = self::notificacionesPara($db, $directivoId, ['aviso', 'alerta', 'recordatorio'], 2);
@@ -200,18 +202,26 @@ class DirectivoController {
      * Presentes/ausentes reales por curso para un turno, usados en el
      * gráfico de barras apiladas del dashboard (antes con datos inventados).
      */
-    private static function presentesAusentesPorCurso(PDO $db, string $turno): array {
-        $stmt = $db->prepare("SELECT CONCAT(cur.anio, '° ', cur.division) AS division,
-                    SUM(CASE WHEN det.estado != 'ausente' THEN 1 ELSE 0 END) AS presentes,
-                    SUM(CASE WHEN det.estado = 'ausente' THEN 1 ELSE 0 END) AS ausentes
-                FROM detalles_asistencia det
-                JOIN registros_asistencia reg ON det.registro_id = reg.id
-                JOIN cursos cur ON reg.curso_id = cur.id
-                WHERE reg.turno = ? AND reg.estado != 'anulada'
-                GROUP BY cur.id, cur.anio, cur.division
+    private static function presentesAusentesPorCurso(PDO $db, array $turnos): array {
+        // Una sola pasada para todos los turnos, en el ciclo lectivo vigente.
+        $filtros = Reporte::filtrosCiclo(Matricula::cicloLectivoActual());
+        $in = implode(',', array_fill(0, count($turnos), '?'));
+        $stmt = $db->prepare("SELECT t.turno, CONCAT(cur.anio, '° ', cur.division) AS division, t.presentes, t.ausentes
+                FROM (SELECT reg.turno, reg.curso_id,
+                             SUM(det.estado != 'ausente') AS presentes,
+                             SUM(det.estado = 'ausente') AS ausentes
+                      FROM detalles_asistencia det
+                      JOIN registros_asistencia reg ON det.registro_id = reg.id
+                      WHERE reg.turno IN ($in) AND reg.estado != 'anulada' AND reg.fecha BETWEEN ? AND ?
+                      GROUP BY reg.turno, reg.curso_id) t
+                JOIN cursos cur ON cur.id = t.curso_id
                 ORDER BY cur.anio, cur.division");
-        $stmt->execute([$turno]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt->execute([...$turnos, $filtros['fecha_desde'], $filtros['fecha_hasta']]);
+        $resultado = array_fill_keys($turnos, []);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $resultado[$r['turno']][] = ['division' => $r['division'], 'presentes' => $r['presentes'], 'ausentes' => $r['ausentes']];
+        }
+        return $resultado;
     }
 
     /**
@@ -290,19 +300,23 @@ class DirectivoController {
         $stmtA->execute([$ciclo]);
         foreach ($stmtA->fetchAll(PDO::FETCH_ASSOC) as $a) $actas[(int) $a['alumno_id'] . ':' . (float) $a['umbral']] = $a;
 
-        $stmtAl = $db->prepare("SELECT u.nombre, u.apellido, c.id AS curso_id, c.anio, c.division
+        // Datos y faltas de todos los alumnos de las alertas, en dos consultas.
+        $ids = array_values(array_unique(array_map(fn($f) => (int) $f['alumno_id'], $filas)));
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $stmtAl = $db->prepare("SELECT u.id, u.nombre, u.apellido, c.id AS curso_id, c.anio, c.division
                                 FROM usuarios u
                                 LEFT JOIN alumno_cursos ac ON ac.alumno_id = u.id AND ac.ciclo_lectivo = ?
                                 LEFT JOIN cursos c ON c.id = ac.curso_id
-                                WHERE u.id = ? LIMIT 1");
-        $faltasCache = [];
+                                WHERE u.id IN ($in)");
+        $stmtAl->execute([$ciclo, ...$ids]);
+        $alumnos = [];
+        foreach ($stmtAl->fetchAll(PDO::FETCH_ASSOC) as $a) $alumnos[(int) $a['id']] ??= $a;
+        $faltasCache = Reporte::faltasTotalesAlumnos($ids, $ciclo);
         $resultado = [];
         foreach ($filas as $f) {
             $umbral = (float) substr($f['clave_dedup'], strrpos($f['clave_dedup'], ':') + 1);
             $alumnoId = (int) $f['alumno_id'];
-            $stmtAl->execute([$ciclo, $alumnoId]);
-            $al = $stmtAl->fetch(PDO::FETCH_ASSOC) ?: [];
-            $faltasCache[$alumnoId] ??= NotificacionFaltas::faltasDelCiclo($alumnoId, $ciclo);
+            $al = $alumnos[$alumnoId] ?? [];
             $nivel = $niveles[(string) $umbral] ?? 'aviso';
             $acta = $actas[$alumnoId . ':' . $umbral] ?? null;
             $resultado[] = [
@@ -323,9 +337,11 @@ class DirectivoController {
     /** Conversaciones del Directivo con Administración, con sus mensajes. */
     private static function conversacionesInstitucionales(int $directivoId): array {
         $lista = [];
-        foreach (Mensaje::getAllConversations($directivoId) as $conv) {
+        $conversaciones = Mensaje::getAllConversations($directivoId);
+        $mensajesPorConv = Mensaje::getMensajesDeConversaciones(array_column($conversaciones, 'id'));
+        foreach ($conversaciones as $conv) {
             $otro = $conv['otroParticipante'];
-            $mensajes = Mensaje::getMensajesByConversacionId($conv['id']);
+            $mensajes = $mensajesPorConv[(int) $conv['id']] ?? [];
             $lista[] = [
                 'id' => (int) $conv['id'],
                 'nombre' => $otro ? trim($otro['nombre'] . ' ' . $otro['apellido']) : ($conv['titulo'] ?? 'Conversación'),
@@ -1252,12 +1268,13 @@ class DirectivoController {
      */
     private static function buildRegistrosAsistencia(array $filtros): array {
         $resAsist = Asistencia::getAll($filtros, 1, 20);
+        // Conteo por estado de todos los registros de la página, en una consulta.
+        $conteos = Asistencia::conteoEstadosPorRegistro(array_column($resAsist['registros'], 'id'));
         $registrosAsistencia = [];
         foreach ($resAsist['registros'] as $reg) {
-            $detalles = Asistencia::getDetallesByRegistroId($reg['id']);
             $conteo = ['presente' => 0, 'ausente' => 0, 'llegada_tarde' => 0, 'justificado' => 0];
-            foreach ($detalles as $d) {
-                if (isset($conteo[$d['estado']])) $conteo[$d['estado']]++;
+            foreach ($conteos[(int) $reg['id']] ?? [] as $estado => $n) {
+                if (isset($conteo[$estado])) $conteo[$estado] = $n;
             }
             $registrosAsistencia[] = ['reg' => $reg, 'conteo' => $conteo];
         }
