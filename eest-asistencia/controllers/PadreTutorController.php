@@ -7,6 +7,7 @@ require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/NotificacionFaltas.php';
 require_once __DIR__ . '/../models/Comunicado.php';
 require_once __DIR__ . '/../models/Mensaje.php';
+require_once __DIR__ . '/../models/DetalleDia.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
@@ -78,32 +79,33 @@ class PadreTutorController {
         $inasistencias = $asistencia['ausentes'];
         $llegadasTarde = $asistencia['llegadas_tarde'];
 
-        // Registros recientes (últimos 3, para el resumen)
-        $registrosRecientes = self::historialAlumno($db, $alumnoId, 3);
-
-        // Historial completo agrupado por mes (para la vista "Registro")
-        $historialCompleto = self::historialAlumno($db, $alumnoId, 200);
-        // Bloques sin toma: clases según el horario sin asistencia tomada.
-        $sinTomaPorDia = [];
-        $bloquesSinToma = Reporte::bloquesSinTomaAlumno($alumnoId, "$cicloActual-01-01", "$cicloActual-12-31");
-        foreach ($bloquesSinToma as $b) $sinTomaPorDia[$b['fecha']][] = $b['turno'];
+        // Días con clase del alumno, cada uno con el detalle por clase
+        // (models/DetalleDia.php, igual que el panel del alumno): los 10
+        // más recientes para el Resumen y todos, agrupados por mes, para
+        // la vista "Registro".
+        $diasConClaseDetalle = array_values(DetalleDia::deFechas($alumnoId, DetalleDia::fechasConClase($alumnoId)));
+        $registrosRecientes = array_slice($diasConClaseDetalle, 0, 10);
         $porMes = [];
-        foreach ($historialCompleto as $r) {
-            $fecha = new DateTimeImmutable($r['fecha']);
+        foreach ($diasConClaseDetalle as $d) {
+            $fecha = new DateTimeImmutable($d['fecha']);
             $clave = $fecha->format('Y') . '-' . (int) $fecha->format('n');
             $porMes[$clave][] = [
-                'dia' => mb_strtoupper(mb_substr(self::diaSemanaEsp($fecha), 0, 3)),
+                'fecha' => $d['fecha'],
+                'dia' => mb_strtoupper(mb_substr($d['dia_semana'], 0, 3)),
                 'num' => (int) $fecha->format('j'),
-                'tipo' => 'Jornada registrada',
-                'ingreso' => $r['hora_llegada'] ? date('h:i A', strtotime($r['hora_llegada'])) : null,
-                'estado' => $r['estadoDia'],
-                'sinToma' => $sinTomaPorDia[$r['fecha']] ?? [],
+                'tipo' => $d['tipo'],
+                'mensaje' => $d['mensaje'],
+                'falta' => $d['falta'],
+                'faltaTexto' => $d['falta_texto'],
+                'resumen' => $d['resumen'],
+                'resumenTexto' => $d['resumen_texto'],
+                'lineas' => $d['lineas'],
+                'sinToma' => $d['sin_toma'],
             ];
         }
         // El mes más reciente con datos reales (para no arrancar en un mes vacío)
-        $mesesConDatos = array_keys($porMes);
-        rsort($mesesConDatos);
-        $mesInicial = $mesesConDatos[0] ?? (date('Y') . '-' . (int) date('n'));
+        // ($porMes ya viene del día más nuevo al más viejo.)
+        $mesInicial = array_key_first($porMes) ?? (date('Y') . '-' . (int) date('n'));
         [$anioInicial, $mesNumInicial] = array_map('intval', explode('-', $mesInicial));
 
         // Aviso importante: el comunicado activo más reciente dirigido a padres/todos
@@ -189,7 +191,6 @@ class PadreTutorController {
             'llegadasTarde' => $llegadasTarde,
             'registrosRecientes' => $registrosRecientes,
             'porMes' => $porMes,
-            'bloquesSinToma' => count($bloquesSinToma),
             'anioInicial' => $anioInicial,
             'mesInicial' => $mesNumInicial,
             'avisoImportante' => $avisoImportante,
@@ -202,49 +203,6 @@ class PadreTutorController {
         ];
     }
 
-    /**
-     * Historial de un alumno agregado por día (un detalle puede tener varias
-     * materias/bloques en el mismo día; se colapsa a un solo estado por día
-     * con prioridad ausente > llegada_tarde > presente, solo para esta
-     * presentación — no altera ni recalcula faltas_total real).
-     */
-    private static function historialAlumno(PDO $db, int $alumnoId, int $limite): array {
-        $stmt = $db->prepare("SELECT reg.fecha, det.estado, det.hora_llegada
-                               FROM detalles_asistencia det
-                               JOIN registros_asistencia reg ON reg.id = det.registro_id
-                               WHERE det.alumno_id = ? AND reg.estado != 'anulada'
-                               ORDER BY reg.fecha DESC");
-        $stmt->execute([$alumnoId]);
-        $porDia = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
-            $f = $r['fecha'];
-            if (!isset($porDia[$f])) $porDia[$f] = ['fecha' => $f, 'estados' => [], 'hora_llegada' => null];
-            $porDia[$f]['estados'][] = $r['estado'];
-            if ($r['hora_llegada'] && !$porDia[$f]['hora_llegada']) $porDia[$f]['hora_llegada'] = $r['hora_llegada'];
-        }
-        $result = [];
-        foreach ($porDia as $dia) {
-            $estados = $dia['estados'];
-            if (in_array('ausente', $estados, true)) $estadoDia = 'ausente';
-            elseif (in_array('llegada_tarde', $estados, true)) $estadoDia = 'tarde';
-            elseif (in_array('retirado_anticipado', $estados, true) || in_array('justificado', $estados, true)) $estadoDia = 'ausente';
-            else $estadoDia = 'presente';
-            $result[] = ['fecha' => $dia['fecha'], 'estadoDia' => $estadoDia, 'hora_llegada' => $dia['hora_llegada']];
-        }
-        usort($result, fn($a, $b) => strcmp($b['fecha'], $a['fecha']));
-        return array_slice($result, 0, $limite);
-    }
-
-    private static function diaSemanaEsp(DateTimeImmutable $fecha): string {
-        $dias = ['Sunday' => 'Domingo', 'Monday' => 'Lunes', 'Tuesday' => 'Martes', 'Wednesday' => 'Miércoles', 'Thursday' => 'Jueves', 'Friday' => 'Viernes', 'Saturday' => 'Sábado'];
-        return $dias[$fecha->format('l')] ?? $fecha->format('l');
-    }
-
-    /**
-     * Preceptores a los que el tutor puede escribir: los de los cursos (ciclo
-     * actual) de cada hijo vinculado y aprobado.
-     * @return array<int, array{alumnoId: int, alumno: string, preceptores: array<int, array{id: int, nombre: string}>}>
-     */
     private static function preceptoresDeHijos(PDO $db, array $vinculados): array {
         require_once __DIR__ . '/../models/Matricula.php';
         $ciclo = Matricula::cicloLectivoActual();
@@ -271,6 +229,32 @@ class PadreTutorController {
      * de un hijo vinculado y aprobado (N10). Si ya existe una conversación
      * entre los dos, se usa esa en vez de crear otra.
      */
+    /**
+     * Detalle de un día de asistencia de un hijo (vista "Registro").
+     * GET fecha=AAAA-MM-DD & alumno_id: solo de alumnos vinculados y
+     * aprobados de este tutor (403 si no); fecha inválida → 422.
+     */
+    public static function detalleDiaAjax(): void {
+        require_role('padre_tutor');
+        header('Content-Type: application/json');
+        $fecha = (string) ($_GET['fecha'] ?? '');
+        if (!DetalleDia::fechaValida($fecha)) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Fecha inválida: usá el formato AAAA-MM-DD.']);
+            return;
+        }
+        $alumnoId = (int) ($_GET['alumno_id'] ?? 0);
+        $stmt = Database::getConnection()->prepare("SELECT 1 FROM vinculaciones
+                                                     WHERE padre_tutor_id = ? AND alumno_id = ? AND estado = 'aprobado' LIMIT 1");
+        $stmt->execute([(int) $_SESSION['usuario_id'], $alumnoId]);
+        if ($alumnoId <= 0 || !$stmt->fetchColumn()) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'No tenés acceso a la asistencia de ese alumno.']);
+            return;
+        }
+        echo json_encode(['ok' => true, 'dia' => DetalleDia::delAlumno($alumnoId, $fecha)]);
+    }
+
     public static function nuevoMensajeAjax(): void {
         require_role('padre_tutor');
         header('Content-Type: application/json');

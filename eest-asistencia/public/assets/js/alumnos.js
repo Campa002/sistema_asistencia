@@ -211,53 +211,10 @@
   // ── Detalle del día (clic en el calendario) ──
   let diaSeleccionado = null;
 
-  function filaClase(c) {
-    const clase = {
-      presente: 'active', llegada_tarde: 'pending', retirado_anticipado: 'pending',
-      ausente: 'danger', ausente_con_presente: 'danger', justificado: 'info', sin_toma: 'inactive'
-    }[c.estado] || 'inactive';
-    return '<tr>' +
-      '<td class="celda">' + esc(c.horario) + '</td>' +
-      '<td class="celda col-turno">' + esc(c.turno_texto) + '</td>' +
-      '<td class="celda"><strong>' + esc(c.materia) + '</strong></td>' +
-      '<td class="celda"><span class="status-badge ' + clase + '">' + esc(c.estado_texto) + '</span></td>' +
-    '</tr>';
-  }
-
-  function tablaClases(clases) {
-    return '<div class="data-table-container"><table class="data-table tabla-detalle-dia">' +
-      '<thead><tr><th class="th-tabla th-compacta">Horario</th><th class="th-tabla th-compacta col-turno">Turno</th>' +
-      '<th class="th-tabla th-compacta">Materia</th><th class="th-tabla th-compacta">Estado</th></tr></thead>' +
-      '<tbody>' + clases.map(filaClase).join('') + '</tbody></table></div>';
-  }
-
   function renderDetalleDia(dia) {
-    const titulo = byId('detalle-dia-titulo');
-    const falta = byId('detalle-dia-falta');
-    const cuerpo = byId('detalle-dia-cuerpo');
-    titulo.textContent = dia.dia_semana + ' ' + dia.fecha_texto;
-    falta.textContent = dia.tipo === 'con_clases' ? 'Falta del día: ' + dia.falta_texto : '';
-
-    if (dia.tipo !== 'con_clases') {
-      let html = '<div class="estado-vacio detalle-dia-mensaje">' + esc(dia.mensaje) + '</div>';
-      if (dia.previstas && dia.previstas.length) {
-        html += '<p class="detalle-dia-nota">Clases de ese día según el horario:</p>' + tablaClases(dia.previstas);
-      }
-      cuerpo.innerHTML = html;
-      return;
-    }
-
-    cuerpo.innerHTML = dia.bloques.map(function (b) {
-      return '<div class="detalle-bloque" data-bloque="' + esc(b.clave) + '">' +
-        '<div class="detalle-bloque__cabecera">' +
-          '<span>' + esc(b.titulo) + '</span>' +
-          '<span class="detalle-bloque__falta">' +
-            (b.sin_toma ? 'Sin toma de asistencia' : 'Sumó ' + esc(b.falta_texto) + (b.falta > 0 && b.falta <= 1 ? ' falta' : ' faltas')) +
-          '</span>' +
-        '</div>' +
-        tablaClases(b.clases) +
-      '</div>';
-    }).join('');
+    byId('detalle-dia-titulo').textContent = DetalleDiaVista.titulo(dia);
+    byId('detalle-dia-falta').textContent = DetalleDiaVista.textoFalta(dia);
+    byId('detalle-dia-cuerpo').innerHTML = DetalleDiaVista.cuerpo(dia);
   }
 
   function abrirDetalleDia(fecha) {
@@ -267,11 +224,9 @@
     });
     const cuerpo = byId('detalle-dia-cuerpo');
     cuerpo.innerHTML = '<div class="texto-vacio">Cargando…</div>';
-    fetch('index.php?page=alumno/detalle_dia_ajax&fecha=' + encodeURIComponent(fecha), { credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (!res.ok) throw new Error(res.error || 'No se pudo cargar el día.');
-        renderDetalleDia(res.dia);
+    DetalleDiaVista.cargar('index.php?page=alumno/detalle_dia_ajax&fecha=' + encodeURIComponent(fecha))
+      .then(function (dia) {
+        renderDetalleDia(dia);
         if (window.innerWidth <= 1200) {
           byId('detalle-dia').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }

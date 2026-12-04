@@ -62,16 +62,7 @@
 .resumen-cuadricula { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 #pt-portal-root .resumen-cuadricula .tarjeta-comun + .tarjeta-comun { margin-top: 0; }
 
-/* Registros recientes */
-.registro-item { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #F1F3F5; }
-.registro-item:last-child { border-bottom: none; }
-.registro-icon { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.reg-icon-green { background: #D4EDDA; color: #155724; }
-.reg-icon-yellow { background: #FFF3CD; color: #856404; }
-.reg-icon-red { background: #F8D7DA; color: #721C24; }
-.registro-info { flex: 1; min-width: 0; }
-.registro-title { font-size: 15px; font-weight: 700; color: var(--primary-dark); }
-.registro-time { font-size: 13px; color: var(--support-gray); margin-top: 2px; }
+/* Registros recientes: estilos comunes en styles.css (.registro-dia). */
 
 /* Aviso importante */
 .aviso-imp { background: linear-gradient(135deg, var(--primary-medium) 0%, var(--accent) 100%); border: none; color: #FFFFFF; }
@@ -84,8 +75,21 @@
 .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .month-nav button { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: #FFFFFF; border: 2px solid #DEE2E6; border-radius: 8px; color: var(--support-gray); cursor: pointer; transition: var(--transition); }
 .month-nav button:hover { border-color: var(--accent); color: var(--accent); }
-.day-row { display: flex; margin-bottom: 10px; overflow: hidden; border: 2px solid #E9ECEF; border-radius: 10px; }
-.day-row:last-child { margin-bottom: 0; }
+.registro-ayuda--bloque { display: block; margin: -6px 0 14px; }
+.day-item { margin-bottom: 10px; }
+.day-item:last-child { margin-bottom: 0; }
+.day-row { display: flex; width: 100%; overflow: hidden; border: 2px solid #E9ECEF; border-radius: 10px; }
+.day-row--boton { padding: 0; background: #FFFFFF; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: var(--transition); }
+.day-row--boton:hover, .day-row--boton:focus-visible { border-color: var(--accent); }
+.day-row--boton.seleccionado { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 99, 151, .12); }
+.day-texto { display: flex; flex-direction: column; min-width: 0; }
+.day-lineas { display: flex; flex-direction: column; gap: 2px; }
+.day-linea { font-size: 14px; font-weight: 600; color: var(--primary-dark); }
+.day-type.day-resumen--presente_todas { color: var(--success); }
+.day-type.day-resumen--ausente_todas { color: var(--danger); }
+.day-type.day-resumen--sin-toma { color: var(--support-gray); font-style: italic; font-weight: 600; }
+.day-detalle { margin-top: 8px; padding: 16px; border: 2px solid #E9ECEF; border-radius: 10px; background: #FFFFFF; }
+.day-detalle__cabecera { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .day-col { width: 70px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 8px; background: #F8F9FA; }
 .day-name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--support-gray); }
 .day-num { font-size: 22px; font-weight: 800; color: var(--primary-dark); }
@@ -97,6 +101,8 @@
 .border-green { border-left-color: var(--success); }
 .border-yellow { border-left-color: #F39C12; }
 .border-red { border-left-color: var(--danger); }
+.border-blue { border-left-color: var(--accent); }
+.border-gray { border-left-color: #ADB5BD; }
 
 /* Retiros anticipados */
 .retiro-item { padding: 12px 0; border-bottom: 1px solid #F1F3F5; }
@@ -158,4 +164,5 @@
   .bubble, .file-bubble { max-width: 85%; }
   .day-col { width: 58px; }
   .day-content { flex-wrap: wrap; }
+  .day-detalle { padding: 12px 10px; }
 }

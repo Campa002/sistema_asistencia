@@ -48,7 +48,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 // Insignias del estado de las solicitudes de Padre/Tutor.
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=12">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=13">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -308,39 +308,17 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 
             <div class="tarjeta-comun">
               <div class="tarjeta-comun-header">
-                <h3 class="tarjeta-comun-titulo">Registros recientes</h3>
-                <span class="registro-ayuda">Últimos 10 días con clase</span>
+                <div>
+                  <h3 class="tarjeta-comun-titulo">Registros recientes</h3>
+                  <span class="registro-ayuda">Últimos 10 días con clase</span>
+                </div>
               </div>
 
-              <?php if (empty($portal['historialReciente'])): ?>
-                <div class="estado-vacio">Todavía no hay registros de asistencia.</div>
-              <?php else: ?>
-                <div id="registros-recientes">
-                <?php foreach ($portal['historialReciente'] as $dia): ?>
-                  <div class="registro-dia" data-fecha="<?= e($dia['fecha']) ?>" data-tipo="<?= e($dia['tipo']) ?>" data-resumen="<?= e((string) $dia['resumen']) ?>">
-                    <div class="registro-dia__cabecera">
-                      <div>
-                        <div class="registro-fecha-titulo"><?= e($dia['fecha_texto']) ?></div>
-                        <div class="registro-fecha-dia"><?= e($dia['dia_semana']) ?></div>
-                      </div>
-                      <span class="registro-falta<?= $dia['falta'] > 0 ? ' registro-falta--con-falta' : '' ?>">Falta del día: <?= e($dia['falta_texto']) ?></span>
-                    </div>
-                    <?php if ($dia['tipo'] !== 'con_clases'): ?>
-                      <div class="registro-dia__resumen registro-dia__resumen--sin-toma"><?= e($dia['mensaje']) ?></div>
-                    <?php elseif ($dia['resumen_texto'] !== null): ?>
-                      <div class="registro-dia__resumen registro-dia__resumen--<?= e($dia['resumen']) ?>"><?= e($dia['resumen_texto']) ?></div>
-                    <?php else: ?>
-                      <ul class="registro-dia__clases">
-                        <?php foreach ($dia['lineas'] as $linea): ?><li><?= e($linea) ?></li><?php endforeach; ?>
-                      </ul>
-                    <?php endif; ?>
-                    <?php foreach ($dia['sin_toma'] as $st): ?>
-                      <span class="registro-sin-toma"><?= e($st) ?></span>
-                    <?php endforeach; ?>
-                  </div>
-                <?php endforeach; ?>
-                </div>
-              <?php endif; ?>
+              <?php
+                $diasRecientes = $portal['historialReciente'];
+                $registrosRecientesId = 'registros-recientes';
+                require __DIR__ . '/../layouts/registros_recientes.php';
+              ?>
             </div>
 
             <?php if (!empty($portal['retirosDetalle'])): ?>
@@ -633,4 +611,5 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 </script>
 <script src="../public/assets/js/toast.js?v=2"></script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/alumnos.js?v=15"></script>
+<script src="../public/assets/js/detalle-dia.js?v=1"></script>
+<script src="../public/assets/js/alumnos.js?v=16"></script>

@@ -209,6 +209,23 @@ document.addEventListener('click',function(e){
 // ═══════════════════════════════════════
 //  REGISTRO – DAY ROWS
 // ═══════════════════════════════════════
+// Cada día con clase muestra la falta que sumó y qué pasó en cada clase
+// (no un único estado por día). Al tocarlo se abre el detalle completo
+// (padre_tutor/detalle_dia_ajax, solo hijos vinculados y aprobados).
+function estiloDia(d){
+  if(d.tipo!=='con_clases') return { borde:'border-gray', badge:'inactive' };
+  if(d.resumen==='ausente_todas' && /justificado/.test(d.resumenTexto||'')) return { borde:'border-blue', badge:'info' };
+  if(d.falta<=0) return { borde:'border-green', badge:'active' };
+  if(d.falta<1) return { borde:'border-yellow', badge:'pending' };
+  return { borde:'border-red', badge:'danger' };
+}
+
+function contenidoDia(d){
+  if(d.tipo!=='con_clases') return '<span class="day-type day-resumen--sin-toma">'+esc(d.mensaje)+'</span>';
+  if(d.resumenTexto) return '<span class="day-type day-resumen--'+esc(d.resumen)+'">'+esc(d.resumenTexto)+'</span>';
+  return '<span class="day-lineas">'+d.lineas.map(l=>'<span class="day-linea">'+esc(l)+'</span>').join('')+'</span>';
+}
+
 function renderDayRows(){
   const key = currentYear+'-'+currentMonth;
   const dias = DIAS_DATA[key] || [];
@@ -217,41 +234,55 @@ function renderDayRows(){
   if(!label || !container) return; // sin alumno vinculado no hay Registro
   label.textContent = MONTHS[currentMonth-1]+' '+currentYear;
   if(dias.length===0){
-    container.innerHTML='<div class="estado-vacio">Sin registros para este mes.</div>';
+    container.innerHTML='<div class="estado-vacio">No hubo días con clase este mes.</div>';
     return;
   }
   container.innerHTML = dias.map(d=>{
-    let borderClass, badgeHtml, horaText;
-    if(d.estado==='presente'){
-      borderClass='border-green';
-      badgeHtml='<span class="status-badge active">Presente</span>';
-      horaText='Ingreso: '+esc(d.ingreso);
-    } else if(d.estado==='tarde'){
-      borderClass='border-yellow';
-      badgeHtml='<span class="status-badge pending">Tarde</span>';
-      horaText='Ingreso: '+esc(d.ingreso);
-    } else {
-      borderClass='border-red';
-      badgeHtml='<span class="status-badge danger">Ausente</span>';
-      horaText='Sin registro de ingreso';
-    }
+    const est = estiloDia(d);
     return `
-    <div class="day-row">
-      <div class="day-col">
-        <div class="day-name">${esc(d.dia)}</div>
-        <div class="day-num">${esc(d.num)}</div>
-      </div>
-      <div class="day-content day-left-border ${borderClass}">
-        <div>
-          <div class="day-type">${esc(d.tipo)}</div>
-          <div class="day-hour">${horaText}</div>
-          ${d.sinToma && d.sinToma.length ? '<div class="day-hour day-sin-toma">Sin toma: ' + esc(d.sinToma.join(', ')) + '</div>' : ''}
-        </div>
-        ${badgeHtml}
-      </div>
+    <div class="day-item" data-fecha="${esc(d.fecha)}">
+      <button type="button" class="day-row day-row--boton" data-fecha="${esc(d.fecha)}" aria-expanded="false">
+        <span class="day-col">
+          <span class="day-name">${esc(d.dia)}</span>
+          <span class="day-num">${esc(d.num)}</span>
+        </span>
+        <span class="day-content day-left-border ${est.borde}">
+          <span class="day-texto">
+            ${contenidoDia(d)}
+            ${(d.sinToma||[]).map(t=>'<span class="day-hour day-sin-toma">'+esc(t)+'</span>').join('')}
+          </span>
+          <span class="status-badge ${est.badge}">${d.tipo==='con_clases' ? 'Falta del día: '+esc(d.faltaTexto) : 'Sin toma'}</span>
+        </span>
+      </button>
+      <div class="day-detalle" hidden></div>
     </div>`;
   }).join('');
 }
+
+function abrirDetalleDiaHijo(boton){
+  const item = boton.closest('.day-item');
+  const panel = item.querySelector('.day-detalle');
+  const abierto = boton.getAttribute('aria-expanded')==='true';
+  document.querySelectorAll('#day-rows .day-row--boton').forEach(b=>{
+    b.setAttribute('aria-expanded','false'); b.classList.remove('seleccionado');
+    b.closest('.day-item').querySelector('.day-detalle').hidden = true;
+  });
+  if(abierto) return;
+  boton.setAttribute('aria-expanded','true'); boton.classList.add('seleccionado');
+  panel.hidden = false;
+  panel.innerHTML = '<div class="texto-vacio">Cargando…</div>';
+  DetalleDiaVista.cargar('index.php?page=padre_tutor/detalle_dia_ajax&fecha='+encodeURIComponent(boton.dataset.fecha)+'&alumno_id='+encodeURIComponent(SD.alumnoId))
+    .then(dia=>{
+      panel.innerHTML = '<div class="day-detalle__cabecera"><span class="tarjeta-comun-titulo">'+esc(DetalleDiaVista.titulo(dia))+'</span>'+
+        '<span class="detalle-dia-falta">'+esc(DetalleDiaVista.textoFalta(dia))+'</span></div>'+DetalleDiaVista.cuerpo(dia);
+    })
+    .catch(e=>{ panel.innerHTML = '<div class="texto-vacio">'+esc(e.message||'No se pudo cargar el día.')+'</div>'; });
+}
+
+document.addEventListener('click',function(e){
+  const boton = e.target.closest('#day-rows .day-row--boton');
+  if(boton) abrirDetalleDiaHijo(boton);
+});
 
 function changeMonth(dir){
   currentMonth += dir;

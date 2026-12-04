@@ -286,6 +286,12 @@ if ($page === 'directivo/filtrar_asistencia_ajax' && is_post()) {
     exit;
 }
 
+if ($page === 'padre_tutor/detalle_dia_ajax') {
+    require_once __DIR__ . '/../controllers/PadreTutorController.php';
+    PadreTutorController::detalleDiaAjax();
+    exit;
+}
+
 if ($page === 'padre_tutor/enviar_justificacion_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/PadreTutorController.php';
     PadreTutorController::enviarJustificacionAjax();

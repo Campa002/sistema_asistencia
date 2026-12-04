@@ -2196,3 +2196,36 @@ textarea.form-control { resize: vertical; }
 .toast-close { background: none; border: none; cursor: pointer; color: var(--support-gray); font-size: 18px; line-height: 1; padding: 0 2px; }
 .toast-close:hover { color: var(--primary-dark); }
 @media (max-width: 768px) { .toast-container { right: 16px; left: 16px; } .toast { max-width: none; } }
+
+/* ═══ Detalle del día de asistencia (paneles Alumno y Padre/Tutor) ═══ */
+.detalle-dia-falta { font-size: 13px; font-weight: 700; color: var(--danger); }
+.detalle-bloque { margin-top: 12px; }
+.detalle-bloque:first-child { margin-top: 0; }
+.detalle-bloque__cabecera { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; }
+.detalle-bloque__falta { color: var(--support-gray); font-weight: 600; }
+.data-table.tabla-detalle-dia td.celda { padding: 10px 14px; font-size: 13px; }
+.data-table.tabla-detalle-dia .th-tabla { padding: 10px 14px; }
+.detalle-dia-mensaje { padding: 18px 12px; }
+.detalle-dia-nota { font-size: 12px; color: var(--support-gray); margin: 0 0 8px; }
+
+/* Registros recientes: un bloque por día con clase */
+.registro-dia { padding: 14px 0; border-bottom: 1px solid #F1F3F5; }
+.registro-dia:last-child { border-bottom: none; }
+.registro-dia__cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+.registro-dia__resumen { font-size: 14px; font-weight: 600; }
+.registro-dia__resumen--presente_todas { color: var(--success); }
+.registro-dia__resumen--ausente_todas { color: var(--danger); }
+.registro-dia__resumen--sin-toma { color: var(--support-gray); font-style: italic; }
+.registro-dia__clases { margin: 0; padding-left: 18px; font-size: 14px; color: var(--primary-dark); line-height: 1.6; }
+.registro-falta--con-falta { color: var(--danger); font-weight: 700; }
+.registro-fecha-titulo { font-size: 15px; font-weight: 700; color: var(--primary-dark); }
+.registro-fecha-dia, .registro-ayuda { font-size: 12px; color: var(--support-gray); }
+.registro-falta { font-size: 12px; color: var(--support-gray); }
+.registro-sin-toma { display: block; font-size: 12px; color: var(--support-gray); font-style: italic; }
+@media (max-width: 768px) {
+  /* En el celular el turno ya figura en el título de cada bloque. */
+  .detalle-bloque .col-turno { display: none; }
+  .data-table.tabla-detalle-dia .th-tabla,
+  .data-table.tabla-detalle-dia td.celda { padding: 9px 8px; letter-spacing: 0; }
+  .data-table.tabla-detalle-dia td.celda { font-size: 12px; }
+}

@@ -44,7 +44,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn notif-wrap"
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=6">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=7">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -171,33 +171,17 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         <!-- Registros recientes -->
         <div class="tarjeta-comun">
           <div class="tarjeta-comun-header">
-            <h3 class="tarjeta-comun-titulo">Registros Recientes</h3>
+            <div>
+              <h3 class="tarjeta-comun-titulo">Registros recientes</h3>
+              <span class="registro-ayuda">Últimos 10 días con clase</span>
+            </div>
             <button type="button" class="card-action-btn" onclick="showView('registro')">Ver todo</button>
           </div>
-          <?php if (empty($portal['registrosRecientes'])): ?>
-            <div class="estado-vacio">Sin registros de asistencia todavía.</div>
-          <?php else: foreach ($portal['registrosRecientes'] as $r):
-              $estilos = [
-                'presente' => ['icono' => 'reg-icon-green', 'titulo' => 'Presente', 'badge' => 'active', 'texto' => 'A tiempo'],
-                'tarde' => ['icono' => 'reg-icon-yellow', 'titulo' => 'Llegada Tarde', 'badge' => 'pending', 'texto' => 'Tarde'],
-                'ausente' => ['icono' => 'reg-icon-red', 'titulo' => 'Ausente', 'badge' => 'danger', 'texto' => 'Ausente'],
-              ][$r['estadoDia']];
+          <?php
+            $diasRecientes = $portal['registrosRecientes'];
+            $registrosRecientesId = 'registros-recientes-hijo';
+            require __DIR__ . '/../layouts/registros_recientes.php';
           ?>
-            <div class="registro-item">
-              <div class="registro-icon <?= e($estilos['icono']) ?>">
-                <?php if ($r['estadoDia'] === 'ausente'): ?>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
-                <?php else: ?>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                <?php endif; ?>
-              </div>
-              <div class="registro-info">
-                <div class="registro-title"><?= e($estilos['titulo']) ?></div>
-                <div class="registro-time"><?= e(format_date_short_argentina($r['fecha'])) ?><?= $r['hora_llegada'] ? ', ' . e(date('H:i', strtotime($r['hora_llegada']))) . ' hs' : '' ?></div>
-              </div>
-              <span class="status-badge <?= e($estilos['badge']) ?>"><?= e($estilos['texto']) ?></span>
-            </div>
-          <?php endforeach; endif; ?>
         </div>
 
         <!-- Aviso importante -->
@@ -256,6 +240,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
         </div>
+        <p class="registro-ayuda registro-ayuda--bloque">Tocá un día para ver cada clase: horario, turno, materia, estado y la falta que sumó.</p>
         <div id="day-rows"></div>
       </div>
 
@@ -491,6 +476,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
   window.SERVER_DATA = <?php
     echo json_encode([
       'porMes' => $sinAlumno ? [] : $portal['porMes'],
+      'alumnoId' => $sinAlumno ? 0 : (int) $portal['alumno']['id'],
       'anioInicial' => $sinAlumno ? (int) date('Y') : $portal['anioInicial'],
       'mesInicial' => $sinAlumno ? (int) date('n') : $portal['mesInicial'],
       'msgs' => $portal['msgs'],
@@ -517,6 +503,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 </script>
 <script src="../public/assets/js/toast.js?v=2"></script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/padretutor.js?v=13"></script>
+<script src="../public/assets/js/detalle-dia.js?v=1"></script>
+<script src="../public/assets/js/padretutor.js?v=14"></script>
 
 </div>
