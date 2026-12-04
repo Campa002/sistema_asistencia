@@ -42,17 +42,13 @@ $estado_backup_colores = [
 ];
 
 // Ajustes en lenguaje simple (ConfiguracionSistema::AJUSTES): los internos u
-// obsoletos no se muestran; los técnicos van en "Opciones avanzadas".
+// obsoletos no se muestran, y los técnicos (avanzados) tampoco: se cambian
+// solo desde la base de datos si el soporte técnico lo indica.
 $orden = array_keys(ConfiguracionSistema::AJUSTES);
 $visibles = array_values(array_filter($configuraciones, fn($c) => !ConfiguracionSistema::esInterno($c['clave'])));
 usort($visibles, fn($a, $b) => (array_search($a['clave'], $orden, true) === false ? 999 : array_search($a['clave'], $orden, true))
                             <=> (array_search($b['clave'], $orden, true) === false ? 999 : array_search($b['clave'], $orden, true)));
 $ajustes_principales = array_filter($visibles, fn($c) => !ConfiguracionSistema::esAvanzado($c['clave']));
-$ajustes_avanzados = array_filter($visibles, fn($c) => ConfiguracionSistema::esAvanzado($c['clave']));
-$ultimo_backup_fallido = null;
-foreach ($backups as $b) {
-    if ($b['estado'] === 'fallido') { $ultimo_backup_fallido = $b; break; }
-}
 $nombres_estado_backup = ['completado' => 'Lista', 'en_proceso' => 'En curso', 'fallido' => 'Falló'];
 $nombres_tabla = ['usuarios' => 'Usuarios', 'registros_asistencia' => 'Asistencia', 'detalles_asistencia' => 'Asistencia',
     'justificaciones' => 'Justificaciones', 'cursos' => 'Cursos', 'materias' => 'Materias', 'asignaciones_materias' => 'Horarios',
@@ -89,10 +85,6 @@ function campoAjuste(array $conf): void {
     .ajustes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 16px 0; }
     .ajuste__etiqueta { display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 14px; }
     .ajuste__ayuda { font-size: 12px; color: #6C757D; margin-top: 6px; line-height: 1.4; }
-    .opciones-avanzadas { margin-top: 8px; border: 1px solid #E9ECEF; border-radius: 10px; padding: 0 16px; }
-    .opciones-avanzadas > summary { cursor: pointer; padding: 14px 0; font-weight: 700; color: #071D3A; list-style: revert; }
-    .opciones-avanzadas[open] > summary { border-bottom: 1px solid #E9ECEF; }
-    .opciones-avanzadas__detalle { font-size: 12px; color: #6C757D; background: #F8F9FA; border-radius: 8px; padding: 10px 12px; margin: 0 0 16px; white-space: pre-wrap; word-break: break-word; }
     @media (max-width: 900px) { .ajustes-grid { grid-template-columns: 1fr; } .config-grid { grid-template-columns: 1fr !important; } }
 </style>
 <div class="dashboard-wrapper">
@@ -134,17 +126,6 @@ function campoAjuste(array $conf): void {
                         <div class="ajustes-grid">
                             <?php foreach ($ajustes_principales as $conf) campoAjuste($conf); ?>
                         </div>
-                        <details class="opciones-avanzadas" id="opciones-avanzadas">
-                            <summary>Opciones avanzadas</summary>
-                            <p style="font-size: 13px; color: #6C757D; margin: 12px 0 0;">Ajustes técnicos. En general no hace falta tocarlos: cambialos solo si el soporte técnico lo indica.</p>
-                            <div class="ajustes-grid">
-                                <?php foreach ($ajustes_avanzados as $conf) campoAjuste($conf); ?>
-                            </div>
-                            <?php if ($ultimo_backup_fallido): ?>
-                                <div style="font-weight: 600; color: #071D3A; font-size: 13px; margin-bottom: 6px;">Detalle técnico de la última copia de seguridad que falló (<?= e(date('d/m/Y H:i', strtotime($ultimo_backup_fallido['created_at']))) ?>)</div>
-                                <div class="opciones-avanzadas__detalle"><?= e($ultimo_backup_fallido['notas'] ?: 'Sin detalle.') ?></div>
-                            <?php endif; ?>
-                        </details>
                         <div style="padding-top: 16px; border-top: 1px solid #E9ECEF; display: flex; justify-content: flex-end;">
                             <button type="submit" class="btn btn-primary">Guardar ajustes</button>
                         </div>

@@ -266,7 +266,7 @@ class AdminGestionTecnicaController {
             LogActividad::registrar(
                 $_SESSION['usuario_id'],
                 'EJECUTAR_BACKUP',
-                "Intentó hacer una copia de seguridad y no se pudo (detalle en Opciones avanzadas)",
+                "Intentó hacer una copia de seguridad y no se pudo",
                 'backups_registro',
                 $resultado['registro_id'] ?? null,
                 null,
@@ -329,13 +329,13 @@ class AdminGestionTecnicaController {
     /**
      * Mensajes para el Admin cuando falla la copia de seguridad: sin rutas
      * ni nombres de programas. El detalle técnico queda en backups_registro
-     * (notas) y se ve en Gestión Técnica → Opciones avanzadas.
+     * (notas) para el soporte técnico.
      */
     private const MSJ_BACKUP = [
         'carpeta' => 'No se pudo guardar la copia de seguridad en el servidor. Avisá al soporte técnico.',
-        'programa' => 'No se pudo hacer la copia de seguridad: el servidor no tiene disponible el programa de copias. Avisá al soporte técnico (el detalle está en Opciones avanzadas).',
-        'servidor' => 'No se pudo hacer la copia de seguridad: el servidor no permite hacerla desde el sistema. Avisá al soporte técnico (el detalle está en Opciones avanzadas).',
-        'fallo' => 'No se pudo hacer la copia de seguridad. Avisá al soporte técnico (el detalle está en Opciones avanzadas).',
+        'programa' => 'No se pudo hacer la copia de seguridad: el servidor no tiene disponible el programa de copias. Avisá al soporte técnico.',
+        'servidor' => 'No se pudo hacer la copia de seguridad: el servidor no permite hacerla desde el sistema. Avisá al soporte técnico.',
+        'fallo' => 'No se pudo hacer la copia de seguridad. Avisá al soporte técnico.',
     ];
 
     private static function generarBackupReal(): array {

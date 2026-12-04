@@ -179,8 +179,8 @@ La PWA (instalación y service worker) necesita HTTPS en el servidor real
 
 La aplicación ejecuta `mysqldump` con `proc_open`. Lo busca en este orden:
 
-1. Gestión Técnica → Opciones avanzadas → "Programa de copias de seguridad"
-   (clave `mysqldump_path`, ruta completa).
+1. La clave `mysqldump_path` de la tabla `configuracion_sistema` (ruta
+   completa). No se muestra en Gestión Técnica: se carga desde phpMyAdmin.
 2. Rutas típicas: XAMPP Windows (`C:\xampp\mysql\bin\mysqldump.exe`),
    Linux (`/usr/bin/mysqldump`, `/usr/bin/mariadb-dump`,
    `/usr/local/bin/...`, `/opt/lampp/bin/mysqldump`).
