@@ -7,6 +7,7 @@ require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/Comunicado.php';
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../models/NotificacionFaltas.php';
+require_once __DIR__ . '/../models/DetalleDia.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
@@ -34,57 +35,33 @@ class AlumnoController {
         // (misma fuente que el tutor, el preceptor y Reportes).
         $asistencia = Reporte::asistenciaAlumno($alumnoId, $cicloActual);
 
-        // Historial diario real: un detalle puede tener varias materias el
-        // mismo día; se resume a un estado por día (prioridad
-        // ausente > llegada_tarde > justificado > presente, solo para esta
-        // vista) y se toma la falta real de resumen_asistencia_diaria.
-        $stmtH = $db->prepare("SELECT reg.fecha, det.estado, det.hora_llegada, det.hora_retiro
+        // Calendario: color de cada día con tomas del alumno (prioridad
+        // ausente > tarde > justificado > presente, solo para el color) y
+        // "sin toma" en los días con clase en que no figura. El detalle de
+        // cada día (clase por clase) lo da DetalleDia, igual que los
+        // registros recientes.
+        $stmtH = $db->prepare("SELECT reg.fecha, det.estado
                                 FROM detalles_asistencia det
                                 JOIN registros_asistencia reg ON reg.id = det.registro_id
-                                WHERE det.alumno_id = ? AND reg.estado != 'anulada'
-                                ORDER BY reg.fecha DESC");
+                                WHERE det.alumno_id = ? AND reg.estado != 'anulada'");
         $stmtH->execute([$alumnoId]);
-        $porDia = [];
-        foreach ($stmtH->fetchAll(PDO::FETCH_ASSOC) as $r) {
-            $f = $r['fecha'];
-            if (!isset($porDia[$f])) $porDia[$f] = ['estados' => [], 'hora_llegada' => null, 'hora_retiro' => null];
-            $porDia[$f]['estados'][] = $r['estado'];
-            if ($r['hora_llegada'] && !$porDia[$f]['hora_llegada']) $porDia[$f]['hora_llegada'] = $r['hora_llegada'];
-            if ($r['hora_retiro']) $porDia[$f]['hora_retiro'] = $r['hora_retiro'];
+        $estadosPorDia = [];
+        foreach ($stmtH->fetchAll(PDO::FETCH_ASSOC) as $r) $estadosPorDia[$r['fecha']][] = $r['estado'];
+        $calendario = [];
+        foreach (DetalleDia::fechasConClase($alumnoId) as $fecha) $calendario[$fecha] = 'sin-toma';
+        foreach ($estadosPorDia as $fecha => $estados) {
+            if (array_intersect(['ausente', 'ausente_con_presente'], $estados)) $calendario[$fecha] = 'ausente';
+            elseif (array_intersect(['llegada_tarde', 'retirado_anticipado'], $estados)) $calendario[$fecha] = 'tarde';
+            elseif (in_array('justificado', $estados, true)) $calendario[$fecha] = 'justificado';
+            else $calendario[$fecha] = 'presente';
         }
-
-        $stmtF = $db->prepare("SELECT fecha, SUM(faltas_total) AS faltas FROM resumen_asistencia_diaria WHERE alumno_id = ? GROUP BY fecha");
-        $stmtF->execute([$alumnoId]);
-        $faltasPorDia = [];
-        foreach ($stmtF->fetchAll(PDO::FETCH_ASSOC) as $r) $faltasPorDia[$r['fecha']] = (float) $r['faltas'];
 
         // Bloques sin toma del ciclo (turno principal o contraturno con
-        // clases pero sin asistencia tomada): se muestran como "Sin toma".
-        $sinTomaPorDia = [];
+        // clases pero sin asistencia tomada).
         $bloquesSinToma = Reporte::bloquesSinTomaAlumno($alumnoId, "$cicloActual-01-01", "$cicloActual-12-31");
-        foreach ($bloquesSinToma as $b) $sinTomaPorDia[$b['fecha']][] = $b['turno'];
 
-        $historial = [];
-        $calendario = [];
-        foreach ($porDia as $fecha => $d) {
-            $estados = $d['estados'];
-            if (in_array('ausente', $estados, true)) $estado = 'ausente';
-            elseif (in_array('llegada_tarde', $estados, true)) $estado = 'tarde';
-            elseif (in_array('justificado', $estados, true)) $estado = 'justificado';
-            else $estado = 'presente';
-
-            $calendario[$fecha] = $estado === 'justificado' ? 'ausente' : $estado; // el calendario solo soporta 3 colores
-            $historial[] = [
-                'fecha' => $fecha,
-                'estado' => $estado,
-                'hora_llegada' => $d['hora_llegada'],
-                'hora_retiro' => $d['hora_retiro'],
-                'falta' => $faltasPorDia[$fecha] ?? 0.0,
-                'sinToma' => $sinTomaPorDia[$fecha] ?? [],
-            ];
-        }
-        usort($historial, fn($a, $b) => strcmp($b['fecha'], $a['fecha']));
-        $historialReciente = array_slice($historial, 0, 6);
+        // Registros recientes: los últimos 10 días con clase, clase por clase.
+        $historialReciente = DetalleDia::recientesDelAlumno($alumnoId, 10);
 
         // Avisos / Notificaciones (dirigidos a alumno o a todos)
         $avisos = Comunicado::vigentesPara('alumno');
@@ -148,6 +125,23 @@ class AlumnoController {
             'hoyNumero' => $hoyNumero,
             'fechaHoyLarga' => format_date_long_argentina(),
         ];
+    }
+
+    /**
+     * GET alumno/detalle_dia_ajax?fecha=AAAA-MM-DD: detalle del día clase por
+     * clase (calendario del historial). Siempre del alumno logueado: no
+     * recibe ningún id, así que no se puede pedir el día de otro alumno.
+     */
+    public static function detalleDiaAjax(): void {
+        require_role('alumno');
+        header('Content-Type: application/json');
+        $fecha = (string) ($_GET['fecha'] ?? '');
+        if (!DetalleDia::fechaValida($fecha)) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Fecha inválida: usá el formato AAAA-MM-DD.']);
+            return;
+        }
+        echo json_encode(['ok' => true, 'dia' => DetalleDia::delAlumno((int) $_SESSION['usuario_id'], $fecha)]);
     }
 
     /**

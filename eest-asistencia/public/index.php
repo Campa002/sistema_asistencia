@@ -100,6 +100,12 @@ if ($page === 'preceptor/marcar_notificacion_leida_ajax' && is_post()) {
     exit;
 }
 
+if ($page === 'alumno/detalle_dia_ajax') {
+    require_once __DIR__ . '/../controllers/AlumnoController.php';
+    AlumnoController::detalleDiaAjax();
+    exit;
+}
+
 if ($page === 'alumno/marcar_notificacion_leida_ajax' && is_post()) {
     require_once __DIR__ . '/../models/Notificacion.php';
     Notificacion::marcarLeidaAjax('alumno');

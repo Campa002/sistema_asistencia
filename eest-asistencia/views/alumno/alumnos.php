@@ -45,11 +45,10 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn" onclick="m
     . '</button>';
 $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 
-// Insignias de estado de asistencia y de las solicitudes de Padre/Tutor.
-$insigniaAsistencia = ['presente' => 'active', 'tarde' => 'pending', 'ausente' => 'danger', 'justificado' => 'info'];
+// Insignias del estado de las solicitudes de Padre/Tutor.
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=11">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=12">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -291,44 +290,57 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
                 <div class="leyenda-item"><div class="leyenda-circulo amarillo"></div> Tarde</div>
                 <div class="leyenda-item"><div class="leyenda-circulo rojo"></div> Ausente</div>
                 <div class="leyenda-item"><div class="leyenda-circulo azul"></div> Justificado</div>
+                <div class="leyenda-item"><div class="leyenda-circulo gris"></div> Sin toma</div>
+              </div>
+              <p class="calendario-ayuda">Tocá un día para ver cada clase: horario, turno, materia, estado y la falta que sumó.</p>
+            </div>
+
+            <!-- Detalle del día elegido en el calendario (alumno/detalle_dia_ajax) -->
+            <div class="tarjeta-comun detalle-dia" id="detalle-dia" aria-live="polite">
+              <div class="tarjeta-comun-header">
+                <h3 class="tarjeta-comun-titulo" id="detalle-dia-titulo">Detalle del día</h3>
+                <span class="detalle-dia-falta" id="detalle-dia-falta"></span>
+              </div>
+              <div id="detalle-dia-cuerpo">
+                <div class="texto-vacio">Elegí un día del calendario.</div>
               </div>
             </div>
 
             <div class="tarjeta-comun">
               <div class="tarjeta-comun-header">
                 <h3 class="tarjeta-comun-titulo">Registros recientes</h3>
-                <button type="button" class="btn-outline btn-sm">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  Exportar PDF
-                </button>
+                <span class="registro-ayuda">Últimos 10 días con clase</span>
               </div>
 
               <?php if (empty($portal['historialReciente'])): ?>
                 <div class="estado-vacio">Todavía no hay registros de asistencia.</div>
-              <?php else: foreach ($portal['historialReciente'] as $h):
-                  $fechaObj = new DateTimeImmutable($h['fecha']);
-                  $diasEsp = ['Monday' => 'Lunes', 'Tuesday' => 'Martes', 'Wednesday' => 'Miércoles', 'Thursday' => 'Jueves', 'Friday' => 'Viernes', 'Saturday' => 'Sábado', 'Sunday' => 'Domingo'];
-                  $labelEstado = ['presente' => 'Presente', 'tarde' => 'Tarde', 'ausente' => 'Ausente', 'justificado' => 'Justificado'][$h['estado']];
-                  $mesesEsp = [1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril', 5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto', 9 => 'Septiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'];
-              ?>
-                <div class="registro-fila">
-                  <div>
-                    <div class="registro-fecha-titulo"><?= e($fechaObj->format('j')) ?> <?= e($mesesEsp[(int) $fechaObj->format('n')]) ?></div>
-                    <div class="registro-fecha-dia"><?= e($diasEsp[$fechaObj->format('l')] ?? '') ?></div>
-                  </div>
-                  <div class="registro-entrada">
-                    <div class="registro-entrada-label">E/S</div>
-                    <?= $h['hora_llegada'] ? e(substr($h['hora_llegada'], 0, 5)) : '--:--' ?><br><?= $h['hora_retiro'] ? e(substr($h['hora_retiro'], 0, 5)) : '--:--' ?>
-                  </div>
-                  <div class="registro-estado">
-                    <span class="status-badge <?= e($insigniaAsistencia[$h['estado']] ?? 'inactive') ?>"><?= e($labelEstado) ?></span>
-                    <span class="registro-falta"><?= e(number_format($h['falta'], 2)) ?> Falta</span>
-                    <?php if (!empty($h['sinToma'])): ?>
-                      <span class="registro-sin-toma" title="Había clases en ese turno pero no se tomó asistencia">Sin toma: <?= e(implode(', ', $h['sinToma'])) ?></span>
+              <?php else: ?>
+                <div id="registros-recientes">
+                <?php foreach ($portal['historialReciente'] as $dia): ?>
+                  <div class="registro-dia" data-fecha="<?= e($dia['fecha']) ?>" data-tipo="<?= e($dia['tipo']) ?>" data-resumen="<?= e((string) $dia['resumen']) ?>">
+                    <div class="registro-dia__cabecera">
+                      <div>
+                        <div class="registro-fecha-titulo"><?= e($dia['fecha_texto']) ?></div>
+                        <div class="registro-fecha-dia"><?= e($dia['dia_semana']) ?></div>
+                      </div>
+                      <span class="registro-falta<?= $dia['falta'] > 0 ? ' registro-falta--con-falta' : '' ?>">Falta del día: <?= e($dia['falta_texto']) ?></span>
+                    </div>
+                    <?php if ($dia['tipo'] !== 'con_clases'): ?>
+                      <div class="registro-dia__resumen registro-dia__resumen--sin-toma"><?= e($dia['mensaje']) ?></div>
+                    <?php elseif ($dia['resumen_texto'] !== null): ?>
+                      <div class="registro-dia__resumen registro-dia__resumen--<?= e($dia['resumen']) ?>"><?= e($dia['resumen_texto']) ?></div>
+                    <?php else: ?>
+                      <ul class="registro-dia__clases">
+                        <?php foreach ($dia['lineas'] as $linea): ?><li><?= e($linea) ?></li><?php endforeach; ?>
+                      </ul>
                     <?php endif; ?>
+                    <?php foreach ($dia['sin_toma'] as $st): ?>
+                      <span class="registro-sin-toma"><?= e($st) ?></span>
+                    <?php endforeach; ?>
                   </div>
+                <?php endforeach; ?>
                 </div>
-              <?php endforeach; endif; ?>
+              <?php endif; ?>
             </div>
 
             <?php if (!empty($portal['retirosDetalle'])): ?>
@@ -621,4 +633,4 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 </script>
 <script src="../public/assets/js/toast.js?v=2"></script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/alumnos.js?v=14"></script>
+<script src="../public/assets/js/alumnos.js?v=15"></script>

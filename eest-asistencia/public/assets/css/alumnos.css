@@ -94,6 +94,15 @@
 .dia-celda.justificado { background: #E8F4FC; color: #006397; font-weight: 700; }
 .dia-celda.hoy { background: var(--primary-dark); color: #FFFFFF; font-weight: 700; }
 .dia-celda.vacio { color: #CED4DA; }
+.dia-celda.sin-toma { background: #F1F3F5; color: var(--support-gray); border: 1px dashed #ADB5BD; }
+/* Días del mes: botones; los que tienen datos se ven clickeables */
+.dia-boton { border: 0; padding: 0; font: inherit; background: transparent; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+.dia-boton.sin-toma { border: 1px dashed #ADB5BD; }
+.dia-boton:hover { box-shadow: 0 0 0 2px #CED4DA; }
+.dia-boton.con-datos:hover { box-shadow: 0 0 0 2px var(--accent); transform: scale(1.06); }
+.dia-boton:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dia-boton.seleccionado { box-shadow: 0 0 0 3px var(--primary-dark); }
+.calendario-ayuda { margin: 10px 0 0; font-size: 12px; color: var(--support-gray); }
 .calendario-leyenda { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 13px; color: var(--support-gray); }
 .leyenda-item { display: flex; align-items: center; gap: 6px; }
 .leyenda-circulo { width: 12px; height: 12px; border-radius: 50%; border: 2px solid; }
@@ -101,14 +110,31 @@
 .leyenda-circulo.amarillo { border-color: #E67E22; }
 .leyenda-circulo.rojo { border-color: var(--danger); }
 .leyenda-circulo.azul { border-color: var(--accent); }
+.leyenda-circulo.gris { border-color: #ADB5BD; border-style: dashed; }
 
-/* Registros recientes */
-.registro-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #F1F3F5; }
-.registro-fila:last-child { border-bottom: none; }
+/* Detalle del día */
+#detalle-dia { scroll-margin-top: 76px; }
+.detalle-dia-falta { font-size: 13px; font-weight: 700; color: var(--danger); }
+.detalle-bloque { margin-top: 12px; }
+.detalle-bloque:first-child { margin-top: 0; }
+.detalle-bloque__cabecera { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; }
+.detalle-bloque__falta { color: var(--support-gray); font-weight: 600; }
+.tabla-detalle-dia .celda { padding: 10px 12px; font-size: 13px; }
+.detalle-dia-mensaje { padding: 18px 12px; }
+.detalle-dia-nota { font-size: 12px; color: var(--support-gray); margin: 0 0 8px; }
+
+/* Registros recientes: un bloque por día con clase */
+.registro-dia { padding: 14px 0; border-bottom: 1px solid #F1F3F5; }
+.registro-dia:last-child { border-bottom: none; }
+.registro-dia__cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+.registro-dia__resumen { font-size: 14px; font-weight: 600; }
+.registro-dia__resumen--presente_todas { color: var(--success); }
+.registro-dia__resumen--ausente_todas { color: var(--danger); }
+.registro-dia__resumen--sin-toma { color: var(--support-gray); font-style: italic; }
+.registro-dia__clases { margin: 0; padding-left: 18px; font-size: 14px; color: var(--primary-dark); line-height: 1.6; }
+.registro-falta--con-falta { color: var(--danger); font-weight: 700; }
 .registro-fecha-titulo { font-size: 15px; font-weight: 700; color: var(--primary-dark); }
-.registro-fecha-dia, .registro-entrada-label { font-size: 12px; color: var(--support-gray); }
-.registro-entrada { font-size: 14px; font-weight: 600; color: var(--primary-dark); text-align: center; }
-.registro-estado { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.registro-fecha-dia, .registro-ayuda { font-size: 12px; color: var(--support-gray); }
 .registro-falta { font-size: 12px; color: var(--support-gray); }
 .registro-sin-toma { display: block; font-size: 12px; color: var(--support-gray); font-style: italic; }
 
@@ -169,4 +195,9 @@
   .tarjeta-faltas-materia .th-tabla,
   .tarjeta-faltas-materia .data-table td.celda { padding: 10px 8px; }
   .tarjeta-faltas-materia .th-tabla { letter-spacing: 0; }
+  /* En el celular el turno ya figura en el título de cada bloque. */
+  .detalle-bloque .col-turno { display: none; }
+  .tabla-detalle-dia .th-tabla,
+  .tabla-detalle-dia .celda { padding: 9px 8px; letter-spacing: 0; }
+  .tabla-detalle-dia .celda { font-size: 12px; }
 }

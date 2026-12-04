@@ -13,6 +13,7 @@
 
 require_once __DIR__ . '/../models/CalculadoraFaltas.php';
 require_once __DIR__ . '/../models/RangoFechas.php';
+require_once __DIR__ . '/../models/DetalleDia.php';
 
 $pasados = 0;
 $fallados = [];
@@ -273,6 +274,46 @@ check('28 faltas: llegó al máximo', ['maximo', 0.0], [CalculadoraFaltas::adver
 check('más del máximo: nunca restan negativas', 0.0, CalculadoraFaltas::advertenciaFaltas(30.5, 28, 20)['restan']);
 check('el máximo sale de la configuración (otro valor)', 'maximo', CalculadoraFaltas::advertenciaFaltas(15, 15, 10)['nivel']);
 check('máximo desactivado (0): sin advertencia', null, CalculadoraFaltas::advertenciaFaltas(5, 0, 20));
+
+echo "\nDetalle del día (calendario y registros recientes)\n";
+$cl = fn($turno, $horario, $materia, $estado, $llegada = null, $retiro = null) =>
+    ['turno' => $turno, 'horario' => $horario, 'materia' => $materia, 'estado' => $estado, 'hora_llegada' => $llegada, 'hora_retiro' => $retiro];
+$hoyT = '2026-06-30';
+$d = DetalleDia::armar('2026-06-01', $hoyT, true, 'mañana', [
+    $cl('mañana', '09:55–11:55', 'Inglés', 'presente'),
+    $cl('mañana', '07:35–09:35', 'Física', 'ausente'),
+], [['turno' => 'mañana', 'faltas' => 1.0, 'sin_toma' => false]]);
+check('día con una falta: solo esa clase en la lista', ['07:35–09:35 · Mañana · Física · Ausente'], $d['lineas']);
+check('día con una falta: falta del día', '1', $d['falta_texto']);
+check('día con una falta: clases ordenadas por horario', ['Física', 'Inglés'], array_column($d['bloques'][0]['clases'], 'materia'));
+check('lunes 1 de junio', ['Lunes', '1 de junio'], [$d['dia_semana'], $d['fecha_texto']]);
+$d = DetalleDia::armar('2026-06-02', $hoyT, true, 'mañana', [
+    $cl('mañana', '07:35–09:35', 'Física', 'ausente'), $cl('tarde', '12:55–14:55', 'Taller', 'ausente'),
+], [['turno' => 'mañana', 'faltas' => 0.5, 'sin_toma' => false], ['turno' => 'tarde', 'faltas' => 0.5, 'sin_toma' => false]]);
+check('ausente en todo: un solo texto', ['ausente_todas', 'Ausente en todos los horarios', []], [$d['resumen'], $d['resumen_texto'], $d['lineas']]);
+check('doble turno: principal y contraturno con la falta de cada uno', [['principal', '0,5'], ['contraturno', '0,5']],
+    array_map(fn($b) => [$b['clave'], $b['falta_texto']], $d['bloques']));
+$d = DetalleDia::armar('2026-06-03', $hoyT, true, 'mañana', [$cl('mañana', '07:35–09:35', 'Física', 'presente'), $cl('mañana', '09:55–11:55', 'AEA', 'presente')],
+    [['turno' => 'mañana', 'faltas' => 0.0, 'sin_toma' => false]]);
+check('presente en todo', ['presente_todas', 'Presente en todas las clases'], [$d['resumen'], $d['resumen_texto']]);
+check('llegada tarde: "Llegó tarde 07:52 · Mañana · AEA"', 'Llegó tarde 07:52 · Mañana · AEA',
+    DetalleDia::lineaClase(['turno' => 'mañana', 'horario' => '07:35–09:35', 'materia' => 'AEA', 'estado' => 'llegada_tarde', 'estado_texto' => DetalleDia::etiquetaEstado('llegada_tarde', '07:52:00')]));
+check('retiro con hora', 'Se retiró 11:20', DetalleDia::etiquetaEstado('retirado_anticipado', null, '11:20:00'));
+check('justificado', 'Ausente justificado', DetalleDia::etiquetaEstado('justificado'));
+$d = DetalleDia::armar('2026-06-06', $hoyT, false, 'mañana', [], []);
+check('curso sin tomas ese día → "No hubo clase este día"', ['sin_clase', 'No hubo clase este día'], [$d['tipo'], $d['mensaje']]);
+$d = DetalleDia::armar('2026-06-04', $hoyT, true, 'mañana', [], [], [['turno' => 'mañana', 'horario' => '07:35–09:35', 'materia' => 'Física']]);
+check('el curso tuvo toma pero el alumno no figura → "Sin toma de asistencia"', ['sin_toma', 'Sin toma de asistencia', 'Física'], [$d['tipo'], $d['mensaje'], $d['previstas'][0]['materia'] ?? null]);
+$d = DetalleDia::armar('2026-06-05', $hoyT, true, 'mañana', [$cl('mañana', '07:35–09:35', 'Física', 'presente')],
+    [['turno' => 'mañana', 'faltas' => 0.0, 'sin_toma' => false], ['turno' => 'tarde', 'faltas' => 0.0, 'sin_toma' => true]],
+    [['turno' => 'tarde', 'horario' => '12:55–14:55', 'materia' => 'Taller']]);
+check('contraturno sin toma: se marca y lista lo que había', [true, 'Taller', 'Contraturno · Tarde: sin toma de asistencia'],
+    [$d['bloques'][1]['sin_toma'], $d['bloques'][1]['clases'][0]['materia'], $d['sin_toma'][0]]);
+check('día futuro', 'futuro', DetalleDia::armar('2026-07-01', $hoyT, false, 'mañana', [], [])['tipo']);
+check('fecha válida', true, DetalleDia::fechaValida('2026-02-28'));
+check('fecha inexistente (30/02) rechazada', false, DetalleDia::fechaValida('2026-02-30'));
+check('formato inválido rechazado', false, DetalleDia::fechaValida('01/06/2026'));
+check('inyección rechazada', false, DetalleDia::fechaValida("2026-06-01' OR 1=1"));
 
 echo "\nRecálculo de resúmenes: rango de fechas\n";
 check('rango válido', [true, null], RangoFechas::validar('2026-03-01', '2026-06-30'));

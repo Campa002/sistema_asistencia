@@ -30,7 +30,7 @@ class Asistencia {
         return new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires'));
     }
 
-    private static function normalizeTurno(?string $turno): string {
+    public static function normalizeTurno(?string $turno): string {
         return match ($turno) {
             'noche' => 'vespertino',
             default => $turno ?: 'mañana',
@@ -772,7 +772,7 @@ class Asistencia {
     }
 
     /** Turno principal del curso: curso_turnos.es_turno_principal = 1, o cursos.turno. */
-    private static function turnoPrincipalCurso(int $cursoId, array $curso): string {
+    public static function turnoPrincipalCurso(int $cursoId, array $curso): string {
         $db = Database::getConnection();
         $stmt = $db->prepare("SELECT turno FROM curso_turnos WHERE curso_id = ? AND es_turno_principal = 1 ORDER BY id LIMIT 1");
         $stmt->execute([$cursoId]);
