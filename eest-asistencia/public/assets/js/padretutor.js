@@ -36,9 +36,9 @@ function showView(name){
   if(name==='mensajes') renderMsgList();
   if(name==='registro') renderDayRows();
   if(name==='justificaciones') renderJustificaciones();
+  if(name==='notificaciones') Notificaciones.mostrarPantalla();
   cerrarMenuLateral();
   window.scrollTo(0,0);
-  document.getElementById('notif-panel').classList.remove('open');
   // Se recuerda la sección activa: si alguna acción necesita recargar la
   // página completa (ej. cambiar de alumno vinculado), se restaura acá
   // mismo en vez de volver siempre a "Resumen" — mismo mecanismo que ya
@@ -61,39 +61,6 @@ document.addEventListener('click', function (e) {
     dd.style.display = 'none';
   }
 });
-
-// ═══════════════════════════════════════
-//  NOTIFICACIONES (campana) — cada ítem abre el modal de detalle y se
-//  marca como leído (notificaciones.js)
-// ═══════════════════════════════════════
-let notificacionesPT = SD.notificaciones || [];
-
-function renderNotifPanelPT() {
-  const cont = document.getElementById('pt-notif-lista');
-  if (!cont) return;
-  // Comunicados que el Directivo desactivó: ya no están en el estado común.
-  notificacionesPT = notificacionesPT.filter(n => Notificaciones.obtener(n.id));
-  if (!notificacionesPT.length) {
-    cont.innerHTML = '<div class="notif-p-vacio">Sin notificaciones.</div>';
-    return;
-  }
-  cont.innerHTML = notificacionesPT.map(function (n) {
-    return '<button type="button" class="notif-p-item' + (n.leida ? '' : ' notif-p-item--nueva') + '" data-notificacion="' + n.id + '">'
-      + '<span class="notif-p-title">' + esc(n.titulo) + (n.leida ? '' : ' <span class="notif-p-nueva">● nueva</span>') + '</span>'
-      + '<span class="notif-p-body">' + esc(n.contenido) + '</span>'
-      + '<span class="notif-p-time">' + esc(n.fecha) + '</span>'
-      + '</button>';
-  }).join('');
-}
-
-// Agrega a la lista lo que trajo el polling (nuevas, reactivadas o editadas).
-function sumarRecientesPT(datos) {
-  const ids = new Set(notificacionesPT.map(n => n.id));
-  (datos.recientes || datos.nuevas || []).forEach(function (n) {
-    if (!ids.has(n.id)) notificacionesPT.push(Notificaciones.obtener(n.id) || n);
-  });
-  notificacionesPT.sort((a, b) => (b.orden || 0) - (a.orden || 0) || b.id - a.id);
-}
 
 // ═══════════════════════════════════════
 //  JUSTIFICACIONES
@@ -200,19 +167,6 @@ function restaurarSeccionActivaPT(){
 function closeSidebar(){
   cerrarMenuLateral();
 }
-
-// ═══════════════════════════════════════
-//  NOTIF PANEL
-// ═══════════════════════════════════════
-function toggleNotifPanel(){
-  document.getElementById('notif-panel').classList.toggle('open');
-}
-document.addEventListener('click',function(e){
-  const panel = document.getElementById('notif-panel');
-  if(!panel.contains(e.target) && !e.target.closest('.notif-wrap') && !e.target.closest('#avisos-ver-todos')){
-    panel.classList.remove('open');
-  }
-});
 
 // ═══════════════════════════════════════
 //  REGISTRO – DAY ROWS
@@ -488,15 +442,12 @@ Notificaciones.iniciar({
   rol: 'padre_tutor',
   csrfToken: SD.csrfToken,
   avisos: SD.avisos,
-  conocidas: notificacionesPT,
+  conocidas: SD.notificaciones,
   noLeidas: SD.notifNoLeidas,
-  contadores: ['pt-notif-badge'],
-  irANotificaciones: function () {
-    document.getElementById('notif-panel').classList.add('open');
-  }
+  contadores: ['pt-notif-badge', 'nav-notif-count'],
+  pantalla: 'notificaciones-pantalla',
+  irANotificaciones: function () { showView('notificaciones'); }
 });
-Notificaciones.alCambiar(renderNotifPanelPT);
-renderNotifPanelPT();
 
 Polling.iniciar({
   url: 'index.php?page=padre_tutor/poll_ajax',
@@ -552,8 +503,6 @@ Polling.iniciar({
     ultimoId: function () { return ultimaNotifIdPT; },
     onNotificaciones: function (noLeidas, nuevas, ultimoId, datos) {
       const llegaron = Notificaciones.aplicarPolling(datos);
-      sumarRecientesPT(datos);
-      renderNotifPanelPT();
       if (llegaron.length) showToast(llegaron.length === 1 ? 'Nueva notificación: ' + llegaron[0].titulo : llegaron.length + ' notificaciones nuevas.', 'info');
       ultimaNotifIdPT = Math.max(ultimaNotifIdPT, ultimoId || 0);
     }

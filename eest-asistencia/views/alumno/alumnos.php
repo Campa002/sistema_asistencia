@@ -48,7 +48,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 // Insignias del estado de las solicitudes de Padre/Tutor.
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=15">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=16">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -135,19 +135,10 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
               <h3 class="tarjeta-comun-titulo">Notificaciones</h3>
               <button type="button" class="card-action-btn" onclick="mostrarPantalla('pantalla-notificaciones')">Ver todas</button>
             </div>
-            <?php if (empty($portal['notificaciones'])): ?>
+            <!-- Las dibuja notificaciones.js (sin los comunicados, que están en Avisos) -->
+            <div class="notif-lista notif-lista--resumen" id="notif-resumen-inicio">
               <div class="texto-vacio">Sin notificaciones.</div>
-            <?php else: foreach (array_slice($portal['notificaciones'], 0, 5) as $n):
-                $color = ['alerta' => 'rojo', 'aviso' => 'verde', 'recordatorio' => 'amarillo'][$n['tipo']] ?? 'verde';
-            ?>
-              <div class="notificacion-item">
-                <div class="notificacion-dot <?= e($color) ?>"></div>
-                <div>
-                  <div class="notificacion-texto"><?= e($n['titulo']) ?></div>
-                  <div class="notificacion-tiempo"><?= e(format_date_short_argentina($n['created_at'])) ?></div>
-                </div>
-              </div>
-            <?php endforeach; endif; ?>
+            </div>
           </div>
 
           <!-- Hoy tenés (acceso corto a Horarios) -->
@@ -410,7 +401,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
           </div>
         </div>
         <div class="tarjeta-comun">
-          <div id="lista-notificaciones-alumno"></div>
+          <div id="notificaciones-pantalla"></div>
         </div>
       </div>
 
@@ -590,5 +581,5 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/detalle-dia.js?v=2"></script>
-<script src="../public/assets/js/notificaciones.js?v=2"></script>
-<script src="../public/assets/js/alumnos.js?v=18"></script>
+<script src="../public/assets/js/notificaciones.js?v=3"></script>
+<script src="../public/assets/js/alumnos.js?v=19"></script>

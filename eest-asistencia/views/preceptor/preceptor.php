@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=9">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=10">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -361,10 +361,12 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       <div class="page-header">
         <div class="page-title">
           <h1>Notificaciones</h1>
-          <p>Alertas de inasistencias de tus cursos y avisos institucionales.</p>
+          <p>Comunicados de la Dirección, alertas de tus cursos y avisos de tu cuenta.</p>
         </div>
       </div>
-      <div id="notificaciones-list"></div>
+      <div class="tarjeta-comun">
+        <div id="notificaciones-pantalla"></div>
+      </div>
     </section>
 
     <!-- ══════════ MENSAJES ══════════ -->
@@ -713,7 +715,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
-<script src="../public/assets/js/notificaciones.js?v=2"></script>
-<script src="../public/assets/js/preceptor.js?v=16"></script>
+<script src="../public/assets/js/notificaciones.js?v=3"></script>
+<script src="../public/assets/js/preceptor.js?v=17"></script>
 
 </div>

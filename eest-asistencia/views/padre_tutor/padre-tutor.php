@@ -33,18 +33,19 @@ $menu_lateral[] = $opcionMenu('mensajes', 'mensajes', 'Mensajes', ['id' => 'nav-
 if (!$sinAlumno) {
     $menu_lateral[] = $opcionMenu('justificaciones', 'justificaciones', 'Justificaciones');
 }
+$menu_lateral[] = $opcionMenu('notificaciones', 'notificaciones', 'Notificaciones', ['id' => 'nav-notif-count', 'valor' => $ptNoLeidas]);
 $menu_lateral[] = $opcionMenu('perfil', 'perfil', 'Mi Perfil');
 
 $encabezado_rol = $sinAlumno
     ? 'Sin alumno vinculado'
     : 'Tutor/a de ' . trim($portal['alumno']['nombre'] . ' ' . $portal['alumno']['apellido']);
-$encabezado_acciones = '<button type="button" class="header-icon-btn notif-wrap" onclick="toggleNotifPanel()" title="Notificaciones" aria-label="Notificaciones">'
+$encabezado_acciones = '<button type="button" class="header-icon-btn" onclick="showView(\'notificaciones\')" title="Notificaciones" aria-label="Notificaciones">'
     . icono('notificaciones', 22)
     . '<span class="header-contador" id="pt-notif-badge"' . ($ptNoLeidas > 0 ? '' : ' style="display:none"') . '>' . $ptNoLeidas . '</span>'
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=8">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=9">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -52,13 +53,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 
   <main class="main-content">
     <?php require __DIR__ . '/../layouts/header.php'; ?>
-
-    <!-- Panel de notificaciones (se abre con la campana del encabezado; lo
-         dibuja padretutor.js y cada ítem abre el modal de detalle) -->
-    <div class="notif-panel" id="notif-panel">
-      <div class="notif-panel-header">Notificaciones</div>
-      <div id="pt-notif-lista"></div>
-    </div>
 
     <div class="dashboard-body">
 
@@ -320,6 +314,19 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
     </section>
     <?php endif; ?>
 
+    <!-- ══════════ NOTIFICACIONES ══════════ -->
+    <section class="view" id="view-notificaciones">
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Notificaciones</h1>
+          <p>Comunicados de la Dirección y avisos sobre la asistencia de tus hijos.</p>
+        </div>
+      </div>
+      <div class="tarjeta-comun">
+        <div id="notificaciones-pantalla"></div>
+      </div>
+    </section>
+
     <!-- ══════════ PERFIL ══════════ -->
     <section class="view" id="view-perfil">
       <div class="page-header">
@@ -488,7 +495,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/detalle-dia.js?v=2"></script>
-<script src="../public/assets/js/notificaciones.js?v=2"></script>
-<script src="../public/assets/js/padretutor.js?v=15"></script>
+<script src="../public/assets/js/notificaciones.js?v=3"></script>
+<script src="../public/assets/js/padretutor.js?v=16"></script>
 
 </div>

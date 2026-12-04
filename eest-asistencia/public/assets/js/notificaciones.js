@@ -17,7 +17,9 @@
  *     conocidas: SD.notificaciones,        // las que ya trae la página
  *     noLeidas: SD.notifNoLeidas,
  *     contadores: ['nav-notif-count', 'notif-badge-count'],
- *     irANotificaciones: function (filtro) { ... },  // "Ver todos"
+ *     irANotificaciones: function () { ... },  // muestra la pantalla
+ *     pantalla: 'id-del-contenedor',       // pantalla Notificaciones
+ *     resumen: { contenedor: 'id', cantidad: 5 },  // opcional (inicio)
  *     alMarcarLeida: function (id, noLeidas) { ... }  // opcional
  *   });
  *   Notificaciones.aplicarPolling(data.notificaciones);  // en onNotificaciones
@@ -58,8 +60,17 @@
     return '<svg width="' + (tam || 17) + '" height="' + (tam || 17) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
       + (ICONOS[subtipo] || ICONOS.aviso) + '</svg>';
   }
+  // Guarda o actualiza (sin cambiar el objeto: las listas de cada panel
+  // apuntan a los mismos objetos y ven el texto y el estado nuevos).
   function guardar(lista) {
-    (lista || []).forEach(function (n) { if (n && n.id) porId[n.id] = n; });
+    (lista || []).forEach(function (n) {
+      if (!n || !n.id) return;
+      if (marcando[n.id]) n.leida = true;
+      porId[n.id] = porId[n.id] ? Object.assign(porId[n.id], n) : n;
+    });
+  }
+  function ordenados(lista) {
+    return lista.slice().sort(function (a, b) { return (b.orden || 0) - (a.orden || 0) || b.id - a.id; });
   }
   function avisar() {
     oyentes.forEach(function (f) { try { f(); } catch (e) { /* un oyente no frena a los demás */ } });
@@ -160,6 +171,167 @@
       });
   }
 
+  // ─── Pantalla Notificaciones: filtros, lista, "Ver más", marcar todas ───
+  var FILTROS = [
+    ['todas', 'Todas'], ['no_leidas', 'No leídas'], ['comunicados', 'Comunicados'],
+    ['asistencia', 'Asistencia'], ['cuenta', 'Cuenta']
+  ];
+  var VACIOS = {
+    todas: 'No tenés notificaciones.',
+    no_leidas: 'Estás al día: no tenés notificaciones sin leer.',
+    comunicados: 'No tenés comunicados de la Dirección.',
+    asistencia: 'No tenés avisos de asistencia.',
+    cuenta: 'No tenés avisos de tu cuenta.'
+  };
+  var pantalla = null;     // {cont, filtro, ids, hayMas, cargada, pedido}
+  var pedidaAntes = null;  // la pantalla se pidió antes de iniciar (sección restaurada)
+
+  function htmlItem(n) {
+    var etiqueta = ETIQUETAS[n.subtipo] || 'Aviso';
+    return '<button type="button" class="notif-item notif-item--' + esc(n.subtipo || 'aviso') + (n.leida ? '' : ' notif-item--nueva') + '" data-notificacion="' + n.id + '"'
+      + ' aria-label="' + esc((n.leida ? '' : 'No leída: ') + etiqueta + ': ' + n.titulo) + '">'
+      + '<span class="notif-item__icono">' + icono(n.subtipo, 18) + '</span>'
+      + '<span class="notif-item__cuerpo">'
+      + '<span class="notif-item__cabecera"><span class="notif-item__tipo">' + esc(etiqueta) + '</span>'
+      + (n.vencido ? '<span class="notif-item__vencido">Vencido</span>' : '')
+      + '<span class="notif-item__fecha">' + esc(n.fecha) + '</span></span>'
+      + '<span class="notif-item__titulo">' + (n.leida ? '' : '<span class="punto-no-leido" aria-hidden="true"></span>') + esc(n.titulo) + '</span>'
+      + '<span class="notif-item__texto">' + esc(n.contenido) + '</span>'
+      + '</span></button>';
+  }
+
+  function montarPantalla(id) {
+    var cont = document.getElementById(id);
+    if (!cont) return;
+    pantalla = { cont: cont, filtro: 'todas', ids: [], hayMas: false, cargada: false, pedido: 0 };
+    cont.innerHTML = '<div class="notif-barra">'
+      + '<div class="notif-filtros" role="group" aria-label="Filtrar notificaciones">'
+      + FILTROS.map(function (f) {
+        return '<button type="button" class="notif-filtro" data-filtro="' + f[0] + '" aria-pressed="false">' + f[1] + '</button>';
+      }).join('')
+      + '</div>'
+      + '<button type="button" class="btn-outline btn-sm notif-marcar-todas" id="notif-marcar-todas">Marcar todas como leídas</button>'
+      + '</div>'
+      + '<div class="notif-lista" id="notif-lista" aria-live="polite"></div>'
+      + '<div class="notif-mas"><button type="button" class="btn-outline btn-sm" id="notif-ver-mas" hidden>Ver más</button></div>';
+    cont.addEventListener('click', function (ev) {
+      var f = ev.target.closest('[data-filtro]');
+      if (f) { mostrarPantalla(f.getAttribute('data-filtro')); return; }
+      if (ev.target.closest('#notif-marcar-todas')) { marcarTodas(); return; }
+      if (ev.target.closest('#notif-ver-mas')) cargar(false);
+    });
+  }
+
+  // Muestra la pantalla con un filtro (o el que tenía) y trae la 1.ª página.
+  function mostrarPantalla(filtro) {
+    if (!pantalla) { pedidaAntes = filtro || 'todas'; return; }
+    if (filtro && FILTROS.some(function (f) { return f[0] === filtro; })) {
+      if (filtro === pantalla.filtro && pantalla.cargada) { pintarPantalla(); return; }
+      pantalla.filtro = filtro;
+      pantalla.cargada = false;
+    }
+    if (!pantalla.cargada) cargar(true); else pintarPantalla();
+  }
+
+  function cargar(reiniciar) {
+    if (!pantalla) return;
+    var pedido = ++pantalla.pedido;
+    var offset = reiniciar ? 0 : pantalla.ids.length;
+    var lista = pantalla.cont.querySelector('#notif-lista');
+    if (reiniciar) { pantalla.ids = []; pantalla.hayMas = false; }
+    pintarPantalla(true);
+    fetch('index.php?page=' + cfg.rol + '/notificaciones_ajax&filtro=' + encodeURIComponent(pantalla.filtro) + '&offset=' + offset,
+      { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (pedido !== pantalla.pedido) return;   // llegó la respuesta de un filtro anterior
+        if (!data || !data.ok) throw new Error();
+        guardar(data.items);
+        var ids = data.items.map(function (n) { return n.id; });
+        pantalla.ids = reiniciar ? ids : pantalla.ids.concat(ids.filter(function (id) { return pantalla.ids.indexOf(id) < 0; }));
+        pantalla.hayMas = !!data.hayMas;
+        pantalla.cargada = true;
+        setNoLeidas(data.noLeidas);
+        pintarPantalla();
+      })
+      .catch(function () {
+        if (pedido !== pantalla.pedido) return;
+        if (lista) lista.innerHTML = '<div class="estado-vacio">No se pudieron cargar las notificaciones. Verificá tu conexión.</div>';
+      });
+  }
+
+  function pintarPantalla(cargando) {
+    if (!pantalla) return;
+    cargando = cargando || !pantalla.cargada;
+    var c = pantalla.cont;
+    c.querySelectorAll('[data-filtro]').forEach(function (b) {
+      var activo = b.getAttribute('data-filtro') === pantalla.filtro;
+      b.classList.toggle('activo', activo);
+      b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+    });
+    var todas = c.querySelector('#notif-marcar-todas');
+    if (todas) todas.disabled = noLeidas === 0;
+    var lista = c.querySelector('#notif-lista');
+    var items = pantalla.ids.map(function (id) { return porId[id]; }).filter(Boolean);
+    if (!items.length) {
+      lista.innerHTML = cargando ? '<div class="estado-vacio">Cargando…</div>'
+        : '<div class="estado-vacio notif-vacio">' + icono('aviso', 28) + '<span>' + esc(VACIOS[pantalla.filtro]) + '</span></div>';
+    } else {
+      lista.innerHTML = items.map(htmlItem).join('');
+    }
+    var mas = c.querySelector('#notif-ver-mas');
+    if (mas) mas.hidden = !pantalla.hayMas || !!cargando;
+  }
+
+  function correspondeAlFiltro(n) {
+    if (!pantalla) return false;
+    if (pantalla.filtro === 'todas') return true;
+    if (pantalla.filtro === 'no_leidas') return !n.leida;
+    return n.categoria === pantalla.filtro;
+  }
+
+  // Lo que trae el polling: arriba de la lista si corresponde al filtro.
+  function sumarAPantalla(nuevas) {
+    if (!pantalla || !pantalla.cargada) return;
+    pantalla.ids = pantalla.ids.filter(function (id) { return porId[id]; });
+    nuevas.forEach(function (n) {
+      if (pantalla.ids.indexOf(n.id) < 0 && correspondeAlFiltro(porId[n.id] || n)) pantalla.ids.push(n.id);
+    });
+    pantalla.ids = ordenados(pantalla.ids.map(function (id) { return porId[id]; }).filter(Boolean))
+      .map(function (n) { return n.id; });
+  }
+
+  function marcarTodas() {
+    var boton = pantalla && pantalla.cont.querySelector('#notif-marcar-todas');
+    if (boton) boton.disabled = true;
+    post(cfg.rol + '/marcar_todas_leidas_ajax')
+      .then(function (data) {
+        if (!data || !data.ok) throw new Error();
+        Object.keys(porId).forEach(function (id) { porId[id].leida = true; });
+        setNoLeidas(data.noLeidas);
+        pintarAvisos();
+        avisar();
+        if (global.showToast) global.showToast('Todas las notificaciones quedaron como leídas.', 'success');
+      })
+      .catch(function () {
+        if (boton) boton.disabled = false;
+        if (global.showToast) global.showToast('No se pudieron marcar como leídas. Verificá tu conexión.', 'error');
+      });
+  }
+
+  // ─── Resumen del inicio: las últimas N que no son comunicados (esos ya
+  //     están en "Avisos recientes"); cada una abre el modal ───
+  function pintarResumen() {
+    var r = cfg.resumen;
+    var cont = r && document.getElementById(r.contenedor);
+    if (!cont) return;
+    var lista = ordenados(Object.keys(porId).map(function (id) { return porId[id]; })
+      .filter(function (n) { return n.tipo !== 'comunicado'; })).slice(0, r.cantidad || 5);
+    cont.innerHTML = lista.length
+      ? lista.map(htmlItem).join('')
+      : '<div class="texto-vacio">Sin notificaciones.</div>';
+  }
+
   // ─── Polling ───
   // datos: {noLeidas, nuevas, recientes, comunicadosIds, avisos} (Polling::responder).
   // Devuelve las que llegaron sin leer desde la última vez (nuevas o un
@@ -174,7 +346,7 @@
       if (marcando[n.id]) n.leida = true;
       if (!n.leida && (!previa || previa.leida)) nuevas.push(n);
       // Texto actual: un comunicado editado se ve con el texto nuevo.
-      porId[n.id] = Object.assign(previa || {}, n);
+      guardar([n]);
     });
     // Comunicados que el Directivo desactivó: se van de todos lados.
     if (Array.isArray(datos.comunicadosIds)) {
@@ -187,6 +359,7 @@
     if (Array.isArray(datos.avisos)) avisos = datos.avisos.map(function (n) { return n.id; });
     setNoLeidas(datos.noLeidas);
     pintarAvisos();
+    sumarAPantalla(nuevas);
     avisar();
     // Si el comunicado abierto se desactivó, se cierra el modal.
     if (abierta && !porId[abierta]) cerrar();
@@ -201,6 +374,10 @@
     avisos = (cfg.avisos || []).map(function (n) { return n.id; });
     setNoLeidas(cfg.noLeidas || 0);
     pintarAvisos();
+    if (cfg.pantalla) montarPantalla(cfg.pantalla);
+    if (pedidaAntes) mostrarPantalla(pedidaAntes);
+    pintarResumen();
+    oyentes.push(function () { pintarPantalla(); pintarResumen(); });
 
     // Clic en un aviso o una notificación (delegado: las listas se redibujan).
     document.addEventListener('click', function (ev) {
@@ -209,7 +386,8 @@
     });
     var verTodos = document.getElementById('avisos-ver-todos');
     if (verTodos) verTodos.addEventListener('click', function () {
-      if (cfg.irANotificaciones) cfg.irANotificaciones('comunicados');
+      if (cfg.irANotificaciones) cfg.irANotificaciones();
+      mostrarPantalla('comunicados');
     });
     var modal = document.getElementById('modal-notificacion');
     if (modal) {
@@ -223,6 +401,8 @@
     abrir: abrir,
     cerrar: cerrar,
     aplicarPolling: aplicarPolling,
+    mostrarPantalla: mostrarPantalla,
+    filtroActual: function () { return pantalla ? pantalla.filtro : null; },
     guardar: guardar,
     obtener: function (id) { return porId[id] || null; },
     noLeidas: function () { return noLeidas; },
