@@ -993,6 +993,8 @@ class Asistencia {
         LogActividad::registrar($usuarioId, $aprobar ? 'APROBAR_JUSTIFICACION' : 'RECHAZAR_JUSTIFICACION',
             ($aprobar ? 'Aprobó' : 'Rechazó') . " la justificación #$justificacionId fuera de término (ausencia del {$just['fecha']})",
             'justificaciones', $justificacionId, ['estado' => 'pendiente'], ['estado' => $aprobar ? 'aprobada' : 'rechazada']);
+        require_once __DIR__ . '/AvisoAutomatico.php';
+        AvisoAutomatico::justificacionResuelta($justificacionId, $usuarioId);
         return ['ok' => true];
     }
 

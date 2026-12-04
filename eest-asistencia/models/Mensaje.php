@@ -209,7 +209,11 @@ class Mensaje {
             WHERE conversacion_id = ? AND usuario_id = ?
         ";
         $stmt = $db->prepare($sql);
-        return $stmt->execute([$conversacionId, $userId]);
+        $ok = $stmt->execute([$conversacionId, $userId]);
+        // El aviso de "mensaje nuevo" de esa conversación queda leído.
+        require_once __DIR__ . '/AvisoAutomatico.php';
+        AvisoAutomatico::mensajesLeidos((int) $conversacionId, (int) $userId);
+        return $ok;
     }
     
     public static function enviarMensaje($conversacionId, $remitenteId, $contenido) {
@@ -235,6 +239,10 @@ class Mensaje {
         ";
         $stmt2 = $db->prepare($sql2);
         $stmt2->execute([$conversacionId]);
+
+        // Aviso de mensaje nuevo (tutor ← preceptor; preceptor ← tutor/Admin).
+        require_once __DIR__ . '/AvisoAutomatico.php';
+        AvisoAutomatico::mensaje((int) $conversacionId, (int) $remitenteId, (string) $contenido);
         
         // Id del mensaje creado (truthy, compatible con quien lo usaba como bool).
         return $mensajeId;

@@ -628,6 +628,11 @@ class DirectivoController {
             // Best-effort.
         }
 
+        if ($sol['tipo'] === 'vinculacion_padre' && $alumnoVinculado && $tutor) {
+            require_once __DIR__ . '/../models/AvisoAutomatico.php';
+            AvisoAutomatico::vinculacion($solicitudId, (int) $alumnoVinculado['id'], (int) $tutor['id'], true, '', $directivoId);
+        }
+
         // Email "best effort" con el código (solo si Resend está configurado).
         $emailEnviado = false;
         if ($codigoAcceso !== null) {
@@ -724,6 +729,13 @@ class DirectivoController {
             LogActividad::registrar($directivoId, 'RECHAZAR_SOLICITUD', "Rechazó la solicitud de acceso #$solicitudId: $motivo", 'solicitudes_acceso', $solicitudId, null, null);
         } catch (Exception $e) {
             // Best-effort.
+        }
+        if ($sol['tipo'] === 'vinculacion_padre') {
+            $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
+            if ((int) ($extra['alumno_id'] ?? 0) > 0) {
+                require_once __DIR__ . '/../models/AvisoAutomatico.php';
+                AvisoAutomatico::vinculacion($solicitudId, (int) $extra['alumno_id'], (int) $sol['usuario_id'], false, $motivo, $directivoId);
+            }
         }
 
         echo json_encode(['ok' => true]);
@@ -943,6 +955,8 @@ class DirectivoController {
         } catch (Exception $e) {
             // Best-effort.
         }
+        require_once __DIR__ . '/../models/AvisoAutomatico.php';
+        AvisoAutomatico::reemplazo($reemplazoId, $directivoId);
 
         echo json_encode(['ok' => true]);
     }

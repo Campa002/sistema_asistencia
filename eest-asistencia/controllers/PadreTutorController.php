@@ -442,6 +442,8 @@ class PadreTutorController {
         } catch (Exception $e) {
             // Best-effort.
         }
+        require_once __DIR__ . '/../models/AvisoAutomatico.php';
+        AvisoAutomatico::justificacionPendiente($nuevoId, $padreTutorId);
 
         echo json_encode(['ok' => true, 'justificacionId' => $nuevoId]);
     }

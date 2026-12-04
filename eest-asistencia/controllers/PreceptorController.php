@@ -1243,6 +1243,8 @@ class PreceptorController {
         } catch (Exception $e) {
             // Best-effort.
         }
+        require_once __DIR__ . '/../models/AvisoAutomatico.php';
+        AvisoAutomatico::justificacionResuelta($justificacionId, $preceptorId);
 
         echo json_encode(['ok' => true]);
     }
@@ -1299,6 +1301,8 @@ class PreceptorController {
         } catch (Exception $e) {
             // Best-effort.
         }
+        require_once __DIR__ . '/../models/AvisoAutomatico.php';
+        AvisoAutomatico::justificacionResuelta($justificacionId, $preceptorId);
 
         echo json_encode(['ok' => true]);
     }
@@ -1388,6 +1392,8 @@ class PreceptorController {
         } catch (Exception $e) {
             // Best-effort.
         }
+        require_once __DIR__ . '/../models/AvisoAutomatico.php';
+        AvisoAutomatico::retiro($retiroId, $preceptorId);
 
         require_once __DIR__ . '/../models/LogActividad.php';
         try {

@@ -107,7 +107,7 @@ class NotificacionFaltas {
                            "$nombre alcanzó " . self::num($umbral) . " faltas en el ciclo $ciclo (total: " . self::num($faltas) . "). Corresponde labrar el acta formal de inasistencias.",
                            'alta'],
                 'maximo' => ["Máximo de faltas alcanzado: $nombre",
-                             "$nombre alcanzó el máximo permitido de " . self::num($umbral) . " faltas en el ciclo $ciclo (total: " . self::num($faltas) . ").",
+                             "$nombre alcanzó el máximo permitido de " . self::num($umbral) . " faltas en el ciclo $ciclo (total: " . self::num($faltas) . "). Para seguir cursando como alumno regular hay que pedir una extensión a los directivos.",
                              'urgente'],
                 default => ["Aviso de inasistencias: $nombre",
                             "$nombre lleva " . self::num($faltas) . " faltas en el ciclo $ciclo (se alcanzó el aviso de " . self::num($umbral) . ").",

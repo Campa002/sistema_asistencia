@@ -364,6 +364,29 @@ Matriz de alertas:
 - 28 faltas: notificación de máximas permitidas
 
 Al llegar al máximo de faltas (`configuracion_sistema.maximo_faltas`, 28 por defecto) el alumno tiene que pedir una **extensión** a los directivos.
+
+### Notificaciones de cada rol
+Todo lo que le llega a un usuario está en su pantalla **Notificaciones** (Alumno, Padre/Tutor y Preceptor), con el contador de la campana y del menú y el polling cada 45 s. La pantalla filtra por Todas · No leídas · Comunicados · Asistencia · Cuenta; cada notificación se abre en un modal y queda leída, y "Marcar todas como leídas" deja el contador en 0. El estado de leída es por usuario (`notificaciones_leidas`).
+
+| Rol | Notificación | Cuándo | Filtro | Origen |
+|---|---|---|---|---|
+| Alumno | Comunicado de la Dirección | Al publicarlo o reactivarlo, si el Alumno está entre los destinatarios | Comunicados | Ya existía (sin estado de leído); ahora llega como notificación |
+| Alumno | Aviso de 10, acta de 20 y máximo de 28 faltas | Al alcanzar cada umbral; el de 28 dice que hay que pedir una extensión a los directivos | Asistencia | Ya existía; el texto del máximo es nuevo |
+| Alumno | Vinculación aprobada o rechazada (con el motivo) | Cuando la Dirección resuelve la solicitud del padre/tutor | Cuenta | Nueva |
+| Alumno | Justificación aprobada o rechazada (con el motivo) | Cuando el Preceptor, o la Dirección fuera de término, la resuelve | Asistencia | Nueva |
+| Padre/Tutor | Comunicado de la Dirección | Igual que el Alumno | Comunicados | Ya existía (un solo "Aviso importante"); ahora llega como notificación |
+| Padre/Tutor | Llegada tarde (y ausente con presente) | Por cada una, de cada hijo | Asistencia | Ya existía |
+| Padre/Tutor | Aviso de 10, acta de 20 y máximo de 28 faltas | Por cada hijo; el de 28 menciona la extensión | Asistencia | Ya existía; el texto del máximo es nuevo |
+| Padre/Tutor | Justificación aprobada o rechazada | Igual que el Alumno | Asistencia | Nueva |
+| Padre/Tutor | Retiro anticipado | Al registrarlo: hora, materia, quién lo retiró (o que se retiró solo, si es mayor) y motivo | Asistencia | Nueva |
+| Padre/Tutor | Mensaje nuevo del preceptor | Al recibirlo; una sola notificación por conversación, que se actualiza y queda leída al abrir el chat | Cuenta | Nueva |
+| Preceptor | Comunicado de la Dirección | Igual que el Alumno | Comunicados | Ya existía (sin estado de leído); ahora llega como notificación |
+| Preceptor | Justificación para revisar | Cuando un padre/tutor envía una de sus cursos | Asistencia | Nueva |
+| Preceptor | Aviso de 10, acta de 20 y máximo de 28 faltas | Por cada alumno de sus cursos | Asistencia | Ya existía |
+| Preceptor | Mensaje nuevo de un padre/tutor o del Administrador | Igual que el Padre/Tutor | Cuenta | Nueva |
+| Preceptor | Reemplazo asignado | Cuando la Dirección lo asigna a cubrir a otro preceptor | Cuenta | Nueva |
+
+Cómo se guardan: los comunicados son filas de `notificaciones` con `tipo = 'comunicado'` y `rol_destino`; cada destinatario los ve sin leer hasta abrirlos. No se muestran antes de `fecha_inicio`; después de `fecha_expiracion` quedan en el historial como leídos y con la marca "Vencido"; si el Directivo los desactiva desaparecen, y si los reactiva vuelven a llegar sin leer. Editar un comunicado cambia el texto de la misma notificación, sin duplicarla. El resto son avisos a un usuario puntual (`usuario_destino_id`) con una `clave_dedup` (`faltas:`, `tarde:`, `justif:`, `justif_pend:`, `retiro:`, `vinc:`, `msg:`, `reemplazo:`) que evita avisar dos veces el mismo hecho y define el tipo que muestra la pantalla. El Administrador y el Directivo ven los comunicados en su panel, pero no les llegan como notificación.
 El panel del Alumno y el del Padre/Tutor (por cada hijo) muestran siempre una advertencia en rojo junto a la asistencia: "Atención: si llegás a 28 faltas vas a tener que pedir una extensión a los directivos. Llevás X faltas; te quedan Y." Desde el umbral del acta (`alerta_faltas_acta`, 20) la advertencia pasa arriba de todo y más grande, y al llegar al máximo dice "Llegaste a 28 faltas. Tenés que pedir una extensión a los directivos." (en el panel del tutor, en tercera persona).
 
 ## 17. Mensajería

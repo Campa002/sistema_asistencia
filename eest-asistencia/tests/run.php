@@ -435,11 +435,13 @@ check('comunicado: categoría, subtipo y autor "Dirección"', ['comunicados', 'c
 check('el texto se pasa completo (con saltos de línea)', "a\nb", $pp['contenido']);
 $casosN = ['faltas:4:2026:10' => ['faltas', 'asistencia'], 'tarde:99' => ['tarde', 'asistencia'], 'retiro:7' => ['retiro', 'asistencia'],
     'justif:12' => ['justificacion', 'asistencia'], 'justif_pend:12' => ['justificacion', 'asistencia'], 'vinc:3' => ['vinculacion', 'cuenta'],
-    'msg:8' => ['mensaje', 'cuenta'], 'reemplazo:5' => ['reemplazo', 'cuenta']];
+    'msg:8' => ['mensaje', 'cuenta'], 'reemplazo:5' => ['reemplazo', 'cuenta'], 'reemplazo:5:9' => ['reemplazo', 'cuenta']];
 foreach ($casosN as $clave => [$subtipo, $categoria]) {
     $p = Notificacion::paraPanel($filaN('aviso', $clave));
     check("clave $clave → $subtipo / $categoria", [$subtipo, $categoria], [$p['subtipo'], $p['categoria']]);
 }
+check('comunicado vencido: queda leído y marcado como vencido', [true, true],
+    [Notificacion::paraPanel(['vencido' => 1] + $filaN('comunicado', null))['leida'], Notificacion::paraPanel(['vencido' => 1] + $filaN('comunicado', null))['vencido']]);
 check('alerta sin clave → asistencia', 'asistencia', Notificacion::paraPanel($filaN('alerta', null))['categoria']);
 check('aviso sin clave → cuenta', ['aviso', 'cuenta'], [Notificacion::paraPanel($filaN('aviso', null))['subtipo'], Notificacion::paraPanel($filaN('aviso', null))['categoria']]);
 
