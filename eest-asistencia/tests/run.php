@@ -414,6 +414,35 @@ check('sin período anterior no hay variaciones', [], Estadisticas::variaciones(
 check('número con coma decimal', '2,5', Estadisticas::num(2.5));
 check('número entero sin decimales', '28', Estadisticas::num(28.0));
 
+echo "\nNotificaciones: comunicados, subtipos y vigencia\n";
+$_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$_SERVER['SCRIPT_NAME'] = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
+require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../models/Notificacion.php';
+$hoyN = date('Y-m-d');
+$manana = date('Y-m-d', strtotime('+1 day'));
+$ayer = date('Y-m-d', strtotime('-1 day'));
+$fmtN = fn(string $d) => date('d/m/Y', strtotime($d));
+check('vigencia sin fechas: desde la publicación, sin vencimiento', 'Vigente desde el ' . $fmtN($hoyN) . ', sin vencimiento', Notificacion::textoVigencia(null, null, $hoyN));
+check('vigencia con inicio y fin', 'Vigente desde el ' . $fmtN($manana) . ' hasta el ' . $fmtN($manana), Notificacion::textoVigencia($manana, $manana, $hoyN));
+check('comunicado vencido', 'Venció el ' . $fmtN($ayer), Notificacion::textoVigencia(null, $ayer, $ayer));
+check('reciben comunicados: alumno, tutor y preceptor', [true, true, true, false, false],
+    array_map([Notificacion::class, 'incluyeComunicados'], ['alumno', 'padre_tutor', 'preceptor', 'directivo', 'admin']));
+$filaN = fn(string $tipo, ?string $clave) => ['id' => 1, 'titulo' => 't', 'contenido' => "a\nb", 'tipo' => $tipo, 'prioridad' => 'normal',
+    'clave_dedup' => $clave, 'created_at' => '2026-11-30 10:00:00', 'leida' => 0, 'vencido' => 0, 'fecha_inicio' => null, 'fecha_expiracion' => null];
+$pp = Notificacion::paraPanel($filaN('comunicado', null));
+check('comunicado: categoría, subtipo y autor "Dirección"', ['comunicados', 'comunicado', 'Dirección'], [$pp['categoria'], $pp['subtipo'], $pp['autor']]);
+check('el texto se pasa completo (con saltos de línea)', "a\nb", $pp['contenido']);
+$casosN = ['faltas:4:2026:10' => ['faltas', 'asistencia'], 'tarde:99' => ['tarde', 'asistencia'], 'retiro:7' => ['retiro', 'asistencia'],
+    'justif:12' => ['justificacion', 'asistencia'], 'justif_pend:12' => ['justificacion', 'asistencia'], 'vinc:3' => ['vinculacion', 'cuenta'],
+    'msg:8' => ['mensaje', 'cuenta'], 'reemplazo:5' => ['reemplazo', 'cuenta']];
+foreach ($casosN as $clave => [$subtipo, $categoria]) {
+    $p = Notificacion::paraPanel($filaN('aviso', $clave));
+    check("clave $clave → $subtipo / $categoria", [$subtipo, $categoria], [$p['subtipo'], $p['categoria']]);
+}
+check('alerta sin clave → asistencia', 'asistencia', Notificacion::paraPanel($filaN('alerta', null))['categoria']);
+check('aviso sin clave → cuenta', ['aviso', 'cuenta'], [Notificacion::paraPanel($filaN('aviso', null))['subtipo'], Notificacion::paraPanel($filaN('aviso', null))['categoria']]);
+
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";
 echo "Resultado: $pasados/$total tests pasados";

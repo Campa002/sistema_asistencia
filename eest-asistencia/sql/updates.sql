@@ -321,3 +321,34 @@ SET @sql := (SELECT IF(COUNT(*) = 0,
     'SELECT 1') FROM information_schema.STATISTICS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'detalles_asistencia' AND INDEX_NAME = 'idx_det_registro_estado');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- ---------------------------------------------------------------------
+-- Etapa 8 — Los comunicados llegan como notificación
+-- ---------------------------------------------------------------------
+-- Un comunicado sigue siendo UNA fila de `notificaciones` (tipo
+-- 'comunicado', por rol). Alumno, Padre/Tutor y Preceptor lo ven ahora
+-- en su pantalla de Notificaciones y en el contador; el leído es por
+-- usuario (notificaciones_leidas), así que no se crea una copia por
+-- destinatario y editarlo no duplica nada.
+--   fecha_inicio  desde qué día se muestra (NULL = desde que se publica).
+--   publicado_en  cuándo se publicó o se reactivó por última vez: ordena
+--                 la lista y, al reactivarlo, vuelve a llegar como nuevo.
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE notificaciones ADD COLUMN fecha_inicio DATE NULL DEFAULT NULL COMMENT ''Comunicados: desde qué día se muestran (NULL = desde que se publican)'' AFTER activo',
+    'SELECT 1') FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notificaciones' AND COLUMN_NAME = 'fecha_inicio');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE notificaciones ADD COLUMN publicado_en DATETIME NULL DEFAULT NULL COMMENT ''Comunicados: última publicación o reactivación'' AFTER fecha_expiracion',
+    'SELECT 1') FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notificaciones' AND COLUMN_NAME = 'publicado_en');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+UPDATE notificaciones SET publicado_en = created_at WHERE tipo = 'comunicado' AND publicado_en IS NULL;
+
+SET @sql := (SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE notificaciones ADD KEY idx_notif_tipo_activo (tipo, activo, publicado_en)',
+    'SELECT 1') FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notificaciones' AND INDEX_NAME = 'idx_notif_tipo_activo');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

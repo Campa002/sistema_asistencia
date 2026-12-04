@@ -64,6 +64,19 @@ if (preg_match('#^(admin|directivo|preceptor|alumno|padre_tutor)/poll_ajax$#', $
     exit;
 }
 
+// Pantalla de Notificaciones (roles que reciben comunicados).
+if (preg_match('#^(alumno|padre_tutor|preceptor)/notificaciones_ajax$#', $page, $mNotif)) {
+    require_once __DIR__ . '/../models/Notificacion.php';
+    Notificacion::listarAjax($mNotif[1]);
+    exit;
+}
+
+if (preg_match('#^(alumno|padre_tutor|preceptor)/marcar_todas_leidas_ajax$#', $page, $mTodas) && is_post()) {
+    require_once __DIR__ . '/../models/Notificacion.php';
+    Notificacion::marcarTodasAjax($mTodas[1]);
+    exit;
+}
+
 if ($page === 'admin/reportes/autocomplete_alumnos') {
     require_once __DIR__ . '/../controllers/AdminReportesController.php';
     AdminReportesController::autocompleteAlumnos();

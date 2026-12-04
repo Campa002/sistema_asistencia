@@ -104,20 +104,25 @@ header('Pragma: no-cache');
         <label class="form-label" for="com-contenido">Mensaje</label>
         <textarea class="form-control" name="contenido" id="com-contenido" rows="4" maxlength="5000" required></textarea>
       </div>
+      <div class="form-group">
+        <label class="form-label" for="com-prioridad">Prioridad</label>
+        <select class="form-control" name="prioridad" id="com-prioridad">
+          <option value="normal">Normal</option>
+          <option value="alta">Alta</option>
+          <option value="urgente">Urgente</option>
+        </select>
+      </div>
       <div class="form-grid-2">
         <div class="form-group">
-          <label class="form-label" for="com-prioridad">Prioridad</label>
-          <select class="form-control" name="prioridad" id="com-prioridad">
-            <option value="normal">Normal</option>
-            <option value="alta">Alta</option>
-            <option value="urgente">Urgente</option>
-          </select>
+          <label class="form-label" for="com-desde">Se muestra desde (opcional)</label>
+          <input type="date" class="form-control" name="fecha_inicio" id="com-desde">
         </div>
         <div class="form-group">
           <label class="form-label" for="com-vence">Vigente hasta (opcional)</label>
           <input type="date" class="form-control" name="fecha_expiracion" id="com-vence" min="<?= e(date('Y-m-d')) ?>">
         </div>
       </div>
+      <p class="texto-gris comunicado-ayuda">Sin fecha de inicio, les llega como notificación apenas lo publicás.</p>
       <div class="form-group">
         <span class="form-label">Destinatarios</span>
         <div class="check-grupo" id="com-destinatarios">
@@ -1111,7 +1116,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
       <div class="stats-grid comunicados-stats">
         <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value" id="com-total">0</div></div>
         <div class="stat-card"><div class="stat-label">Activos y vigentes</div><div class="stat-value texto-verde" id="com-activos">0</div></div>
-        <div class="stat-card"><div class="stat-label">Inactivos o vencidos</div><div class="stat-value texto-gris" id="com-inactivos">0</div></div>
+        <div class="stat-card"><div class="stat-label">Inactivos, vencidos o programados</div><div class="stat-value texto-gris" id="com-inactivos">0</div></div>
       </div>
 
       <div class="data-table-container">
@@ -1121,6 +1126,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
             <option value="activo">Activos</option>
             <option value="inactivo">Inactivos</option>
             <option value="vencido">Vencidos</option>
+            <option value="programado">Programados</option>
           </select>
           <select id="filtro-com-prioridad" class="filter-input" onchange="renderComunicados()" aria-label="Prioridad">
             <option value="">Todas las prioridades</option>
@@ -1327,4 +1333,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=2"></script>
-<script src="../public/assets/js/directivo.js?v=15"></script>
+<script src="../public/assets/js/directivo.js?v=16"></script>

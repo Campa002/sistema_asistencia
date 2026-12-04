@@ -41,7 +41,7 @@ class Comunicado {
             $params[] = $search;
         }
 
-        $sql .= " ORDER BY n.created_at DESC, n.id DESC";
+        $sql .= " ORDER BY COALESCE(n.publicado_en, n.created_at) DESC, n.id DESC";
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
@@ -49,8 +49,9 @@ class Comunicado {
     }
 
     /**
-     * Comunicados que hoy tiene que ver un rol: activos, no vencidos
-     * (fecha_expiracion vacía o desde hoy en adelante) y dirigidos a ese rol
+     * Comunicados que hoy tiene que ver un rol: activos, ya empezados
+     * (fecha_inicio vacía o hasta hoy), no vencidos (fecha_expiracion vacía
+     * o desde hoy en adelante) y dirigidos a ese rol
      * o a "todos". rol_destino es un SET, así que se busca con FIND_IN_SET
      * (un comunicado para "alumno,padre_tutor" lo ven los dos roles).
      * Con $rol = null devuelve todos los vigentes (lectura del Admin).
@@ -61,13 +62,14 @@ class Comunicado {
                 FROM notificaciones n
                 JOIN usuarios u ON n.creado_por = u.id
                 WHERE n.tipo = 'comunicado' AND n.activo = 1
+                  AND (n.fecha_inicio IS NULL OR n.fecha_inicio <= CURDATE())
                   AND (n.fecha_expiracion IS NULL OR n.fecha_expiracion >= CURDATE())";
         $params = [];
         if ($rol !== null) {
             $sql .= " AND (FIND_IN_SET('todos', n.rol_destino) > 0 OR FIND_IN_SET(?, n.rol_destino) > 0)";
             $params[] = $rol;
         }
-        $sql .= " ORDER BY n.created_at DESC, n.id DESC";
+        $sql .= " ORDER BY GREATEST(COALESCE(n.publicado_en, n.created_at), COALESCE(TIMESTAMP(n.fecha_inicio), n.created_at)) DESC, n.id DESC";
         if ($limite > 0) {
             $sql .= " LIMIT " . (int) $limite;
         }
@@ -90,14 +92,15 @@ class Comunicado {
     public static function create($data) {
         $db = Database::getConnection();
         $stmt = $db->prepare("INSERT INTO notificaciones
-                (institucion_id, creado_por, titulo, contenido, tipo, prioridad, rol_destino, activo, fecha_expiracion)
-                VALUES (1, ?, ?, ?, 'comunicado', ?, ?, 1, ?)");
+                (institucion_id, creado_por, titulo, contenido, tipo, prioridad, rol_destino, activo, fecha_inicio, fecha_expiracion, publicado_en)
+                VALUES (1, ?, ?, ?, 'comunicado', ?, ?, 1, ?, ?, NOW())");
         $stmt->execute([
             $data['creado_por'],
             $data['titulo'],
             $data['contenido'],
             $data['prioridad'],
             $data['rol_destino'],
+            ($data['fecha_inicio'] ?? '') !== '' ? $data['fecha_inicio'] : null,
             $data['fecha_expiracion'] !== '' ? $data['fecha_expiracion'] : null
         ]);
         return $db->lastInsertId();
@@ -114,9 +117,11 @@ class Comunicado {
                 $params[] = $data[$campo];
             }
         }
-        if (array_key_exists('fecha_expiracion', $data)) {
-            $fields[] = "fecha_expiracion = ?";
-            $params[] = $data['fecha_expiracion'] !== '' ? $data['fecha_expiracion'] : null;
+        foreach (['fecha_inicio', 'fecha_expiracion'] as $campo) {
+            if (array_key_exists($campo, $data)) {
+                $fields[] = "$campo = ?";
+                $params[] = $data[$campo] !== '' ? $data[$campo] : null;
+            }
         }
 
         if (empty($fields)) {
@@ -133,12 +138,27 @@ class Comunicado {
      * Baja lógica / reactivación. No hay una columna de "estado" con más
      * granularidad (eliminado/archivado) que el booleano `activo` ya
      * existente, así que "Eliminar" y "Desactivar" son la misma operación:
-     * activo pasa a 0. Reactivar vuelve a ponerlo en 1.
+     * activo pasa a 0. Reactivar vuelve a ponerlo en 1 y lo publica de
+     * nuevo: publicado_en pasa a ahora y se borran las lecturas, así le
+     * vuelve a llegar a cada destinatario como no leído.
      */
     public static function toggleActivo($id) {
         $db = Database::getConnection();
-        $stmt = $db->prepare("UPDATE notificaciones SET activo = NOT activo, updated_at = NOW() WHERE id = ? AND tipo = 'comunicado'");
-        return $stmt->execute([$id]);
+        $db->beginTransaction();
+        try {
+            $stmt = $db->prepare("UPDATE notificaciones
+                                  SET publicado_en = IF(activo = 0, NOW(), publicado_en), activo = NOT activo, updated_at = NOW()
+                                  WHERE id = ? AND tipo = 'comunicado'");
+            $stmt->execute([$id]);
+            $db->prepare("DELETE nl FROM notificaciones_leidas nl
+                          JOIN notificaciones n ON n.id = nl.notificacion_id
+                          WHERE n.id = ? AND n.tipo = 'comunicado' AND n.activo = 1")->execute([$id]);
+            $db->commit();
+            return true;
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
     }
 
     public static function countByEstado($activo) {

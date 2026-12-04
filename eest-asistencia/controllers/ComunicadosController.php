@@ -64,6 +64,7 @@ class ComunicadosController {
                 'contenido' => $anterior['contenido'],
                 'prioridad' => $anterior['prioridad'],
                 'rol_destino' => $anterior['rol_destino'],
+                'fecha_inicio' => $anterior['fecha_inicio'],
                 'fecha_expiracion' => $anterior['fecha_expiracion'],
             ], $data);
             $mensaje = 'Comunicado actualizado.';
@@ -100,7 +101,7 @@ class ComunicadosController {
 
         echo json_encode([
             'ok' => true,
-            'mensaje' => $estabaActivo ? 'Comunicado desactivado: ya no se muestra.' : 'Comunicado activado.',
+            'mensaje' => $estabaActivo ? 'Comunicado desactivado: ya no se muestra.' : 'Comunicado activado: les vuelve a llegar como no leído.',
             'comunicados' => self::listar(),
         ]);
     }
@@ -113,6 +114,7 @@ class ComunicadosController {
         $titulo = trim((string) input('titulo', ''));
         $contenido = trim((string) input('contenido', ''));
         $prioridad = (string) input('prioridad', 'normal');
+        $fechaInicio = trim((string) input('fecha_inicio', ''));
         $fechaExpiracion = trim((string) input('fecha_expiracion', ''));
         $rolDestino = self::resolverRolDestino();
 
@@ -133,11 +135,16 @@ class ComunicadosController {
         if ($rolDestino === '') {
             $errores[] = 'Elegí al menos un destinatario.';
         }
+        if ($fechaInicio !== '' && !self::esFechaValida($fechaInicio)) {
+            $errores[] = 'La fecha de inicio no es válida.';
+        }
         if ($fechaExpiracion !== '') {
             if (!self::esFechaValida($fechaExpiracion)) {
                 $errores[] = 'La fecha de vencimiento no es válida.';
             } elseif ($fechaExpiracion < date('Y-m-d')) {
                 $errores[] = 'La fecha de vencimiento no puede ser anterior a hoy.';
+            } elseif ($fechaInicio !== '' && self::esFechaValida($fechaInicio) && $fechaExpiracion < $fechaInicio) {
+                $errores[] = 'La fecha de vencimiento no puede ser anterior a la de inicio.';
             }
         }
 
@@ -146,6 +153,7 @@ class ComunicadosController {
             'contenido' => $contenido,
             'prioridad' => $prioridad,
             'rol_destino' => $rolDestino,
+            'fecha_inicio' => $fechaInicio,
             'fecha_expiracion' => $fechaExpiracion,
         ], $errores];
     }
@@ -175,6 +183,7 @@ class ComunicadosController {
     private static function paraPanel(array $c): array {
         $roles = $c['rol_destino'] === '' ? [] : explode(',', $c['rol_destino']);
         $vencido = !empty($c['fecha_expiracion']) && $c['fecha_expiracion'] < date('Y-m-d');
+        $programado = !empty($c['fecha_inicio']) && $c['fecha_inicio'] > date('Y-m-d');
         return [
             'id' => (int) $c['id'],
             'titulo' => $c['titulo'],
@@ -182,10 +191,12 @@ class ComunicadosController {
             'prioridad' => $c['prioridad'],
             'roles' => $roles,
             'destinatarios' => implode(', ', array_map(fn($r) => self::$rolesNombres[$r] ?? $r, $roles)),
-            'publicado' => date('Y-m-d', strtotime($c['created_at'])),
+            'publicado' => date('Y-m-d', strtotime($c['publicado_en'] ?? $c['created_at'])),
+            'desde' => $c['fecha_inicio'] ?: '',
             'vence' => $c['fecha_expiracion'] ?: '',
             'activo' => (int) $c['activo'] === 1,
             'vencido' => $vencido,
+            'programado' => $programado,
             'autor' => trim(($c['creador_nombre'] ?? '') . ' ' . ($c['creador_apellido'] ?? '')),
         ];
     }

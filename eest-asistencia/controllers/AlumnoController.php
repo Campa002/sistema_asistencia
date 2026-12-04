@@ -49,10 +49,9 @@ class AlumnoController {
         // Registros recientes: los últimos 10 días con clase, clase por clase.
         $historialReciente = DetalleDia::recientesDelAlumno($alumnoId, 10);
 
-        // Avisos / Notificaciones (dirigidos a alumno o a todos)
-        $avisos = Comunicado::vigentesPara('alumno');
-
+        // Avisos (comunicados vigentes, con su estado de leído) y notificaciones.
         require_once __DIR__ . '/../models/Notificacion.php';
+        $avisos = Notificacion::avisosVigentes($alumnoId, 'alumno', 3);
         $notificaciones = Notificacion::visiblesPara($alumnoId, 'alumno', null, 30);
         $notifNoLeidas = Notificacion::contarNoLeidas($alumnoId, 'alumno');
 

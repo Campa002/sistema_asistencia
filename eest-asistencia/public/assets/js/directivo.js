@@ -976,7 +976,8 @@ function fechaCorta(iso) {
 
 function estadoComunicado(c) {
   if (!c.activo) return 'inactivo';
-  return c.vencido ? 'vencido' : 'activo';
+  if (c.vencido) return 'vencido';
+  return c.programado ? 'programado' : 'activo';
 }
 
 function renderComunicados() {
@@ -999,14 +1000,14 @@ function renderComunicados() {
     tbody.innerHTML = '<tr><td colspan="6" class="estado-vacio">' + (comunicadosDirectivo.length ? 'Ningún comunicado coincide con los filtros.' : 'Todavía no hay comunicados. Publicá el primero con "Nuevo comunicado".') + '</td></tr>';
     return;
   }
-  var etiquetaEstado = { activo: '<span class="status-badge active">Activo</span>', inactivo: '<span class="status-badge inactive">Inactivo</span>', vencido: '<span class="status-badge pending">Vencido</span>' };
+  var etiquetaEstado = { activo: '<span class="status-badge active">Activo</span>', inactivo: '<span class="status-badge inactive">Inactivo</span>', vencido: '<span class="status-badge pending">Vencido</span>', programado: '<span class="status-badge info">Programado</span>' };
   tbody.innerHTML = lista.map(function (c) {
     var est = estadoComunicado(c);
     return '<tr data-comunicado="' + c.id + '">'
       + '<td class="celda"><div class="comunicado-titulo">' + esc(c.titulo) + '</div><div class="comunicado-texto">' + esc(c.contenido) + '</div></td>'
       + '<td class="celda">' + esc(c.destinatarios) + '</td>'
       + '<td class="celda"><span class="status-badge ' + (PRIORIDAD_BADGE[c.prioridad] || 'inactive') + '">' + esc(c.prioridad.charAt(0).toUpperCase() + c.prioridad.slice(1)) + '</span></td>'
-      + '<td class="celda comunicado-vigencia">Desde ' + fechaCorta(c.publicado) + '<br>' + (c.vence ? 'Hasta ' + fechaCorta(c.vence) : 'Sin vencimiento') + '</td>'
+      + '<td class="celda comunicado-vigencia">Desde ' + fechaCorta(c.desde || c.publicado) + '<br>' + (c.vence ? 'Hasta ' + fechaCorta(c.vence) : 'Sin vencimiento') + '</td>'
       + '<td class="celda">' + etiquetaEstado[est] + '</td>'
       + '<td class="celda al-derecha"><div class="acciones-fila">'
       + '<button type="button" class="btn-outline btn-sm" onclick="abrirModalComunicado(' + c.id + ')">Editar</button>'
@@ -1023,6 +1024,7 @@ function abrirModalComunicado(id) {
   document.getElementById('com-titulo').value = c ? c.titulo : '';
   document.getElementById('com-contenido').value = c ? c.contenido : '';
   document.getElementById('com-prioridad').value = c ? c.prioridad : 'normal';
+  document.getElementById('com-desde').value = c ? c.desde : '';
   var vence = document.getElementById('com-vence');
   vence.value = c ? c.vence : '';
   // Al editar uno ya vencido se puede dejar su fecha tal cual o extenderla.

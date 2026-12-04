@@ -205,7 +205,8 @@ class PreceptorController {
         }
 
         // Comunicados de la Dirección vigentes para preceptores (o para todos)
-        $avisos = Comunicado::vigentesPara('preceptor');
+        require_once __DIR__ . '/../models/Notificacion.php';
+        $avisos = Notificacion::avisosVigentes((int) $preceptorId, 'preceptor', 3);
 
         // Datos del propio preceptor
         $stmtU = $db->prepare("SELECT * FROM usuarios WHERE id = ?");

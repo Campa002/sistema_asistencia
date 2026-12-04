@@ -20,7 +20,9 @@ require_once __DIR__ . '/Notificacion.php';
  *                    para dibujar una conversación nueva sin recargar)
  *   mensajes: [{id, propio, texto, hora}] nuevos de la conversación abierta
  *             (y la marca como leída)
- *   notificaciones: {noLeidas, nuevas: [{id, titulo, contenido, tipo, prioridad, fecha}]}
+ *   notificaciones: {noLeidas, nuevas: [{id, titulo, contenido, tipo, prioridad, fecha}], ultimoId}
+ *                   y, para Alumno, Padre/Tutor y Preceptor, también
+ *                   recientes, comunicadosIds y avisos (Notificacion::estadoParaPolling)
  */
 class Polling {
     /** Roles que usan mensajería (el alumno no chatea, reglas §17). */
@@ -68,6 +70,12 @@ class Polling {
                 ], Notificacion::visiblesPara($userId, $rol, null, 20, null, $desde)) : [],
                 'ultimoId' => self::ultimaNotificacionVisible($userId, $rol),
             ];
+            // Alumno, Padre/Tutor y Preceptor: además, lo necesario para
+            // reflejar comunicados que empiezan hoy, se reactivan, se editan
+            // o se desactivan (no siempre son "id mayor").
+            if (Notificacion::incluyeComunicados($rol)) {
+                $respuesta['notificaciones'] += Notificacion::estadoParaPolling($userId, $rol);
+            }
         }
 
         echo json_encode($respuesta, JSON_UNESCAPED_UNICODE);
