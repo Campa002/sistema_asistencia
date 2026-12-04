@@ -304,9 +304,15 @@ DELETE n FROM notificaciones n
 -- Admin recorrían las tablas enteras. Estos índices "cubren" esas
 -- consultas (se responden sin leer las filas). Solo se crean si no
 -- existen: correrlo de nuevo no cambia nada.
-SET @sql := (SELECT IF(COUNT(*) = 0,
-    'ALTER TABLE resumen_asistencia_diaria ADD KEY idx_resumen_reporte (curso_id, fecha, sin_toma, alumno_id, faltas_total)',
-    'SELECT 1') FROM information_schema.STATISTICS
+-- idx_resumen_reporte: si existe con menos columnas (versión anterior de
+-- este archivo), se reemplaza por la definición completa.
+SET @sql := (SELECT CASE
+      WHEN COUNT(*) = 0 THEN
+        'ALTER TABLE resumen_asistencia_diaria ADD KEY idx_resumen_reporte (curso_id, fecha, sin_toma, alumno_id, faltas_total, tiene_justificacion, turno)'
+      WHEN SUM(COLUMN_NAME = 'turno') = 0 THEN
+        'ALTER TABLE resumen_asistencia_diaria DROP KEY idx_resumen_reporte, ADD KEY idx_resumen_reporte (curso_id, fecha, sin_toma, alumno_id, faltas_total, tiene_justificacion, turno)'
+      ELSE 'SELECT 1' END
+  FROM information_schema.STATISTICS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'resumen_asistencia_diaria' AND INDEX_NAME = 'idx_resumen_reporte');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 

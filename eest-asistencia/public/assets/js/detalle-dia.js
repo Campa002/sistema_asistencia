@@ -1,7 +1,8 @@
-// Detalle de un día de asistencia: lo usan el panel del Alumno (calendario)
-// y el del Padre/Tutor (Registro). Los datos llegan armados por
-// models/DetalleDia.php a través de alumno/detalle_dia_ajax o
-// padre_tutor/detalle_dia_ajax. Requiere esc() de app.js.
+// Detalle de un día de asistencia: lo usan el panel del Alumno (calendario),
+// el del Padre/Tutor (Registro) y el detalle del alumno en Reportes del
+// Admin. Los datos llegan armados por models/DetalleDia.php a través de
+// alumno/detalle_dia_ajax, padre_tutor/detalle_dia_ajax o
+// admin/reportes/detalle_dia. Requiere esc() de app.js.
 window.DetalleDiaVista = (function () {
   'use strict';
 
@@ -70,3 +71,96 @@ window.DetalleDiaVista = (function () {
 
   return { titulo: titulo, textoFalta: textoFalta, cuerpo: cuerpo, cargar: cargar };
 })();
+
+// Calendario mensual de asistencia (panel del Alumno y Reportes del Admin).
+// datos: { 'AAAA-MM-DD': 'presente' | 'tarde' | 'ausente' | 'justificado' | 'sin-toma' }
+// (DetalleDia::calendarioAlumno). Arranca en el mes del último día con
+// datos. Cada día del mes es un botón; al elegirlo llama a alElegir(fecha).
+window.CalendarioMes = function (opciones) {
+  'use strict';
+
+  const titulo = opciones.titulo;
+  const cuerpo = opciones.cuerpo;
+  const datos = opciones.datos || {};
+  let seleccionado = null;
+
+  let mesActual = (function () {
+    const claves = Object.keys(datos).sort();
+    const base = claves.length ? claves[claves.length - 1].split('-').map(Number) : null;
+    const hoy = new Date();
+    return base ? new Date(base[0], base[1] - 1, 1) : new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  })();
+
+  function clave(anio, mes, dia) {
+    return anio + '-' + String(mes + 1).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
+  }
+
+  function estado(anio, mes, dia) {
+    const hoy = new Date();
+    if (anio === hoy.getFullYear() && mes === hoy.getMonth() && dia === hoy.getDate()) return 'hoy';
+    return datos[clave(anio, mes, dia)] || '';
+  }
+
+  function render() {
+    const anio = mesActual.getFullYear();
+    const mes = mesActual.getMonth();
+    const nombreMes = mesActual.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
+      .replace(/^./, function (l) { return l.toUpperCase(); });
+
+    // El título puede tener un ícono: se cambia solo el texto.
+    Array.from(titulo.childNodes).forEach(function (n) {
+      if (n.nodeType === Node.TEXT_NODE) n.remove();
+    });
+    titulo.appendChild(document.createTextNode(' ' + nombreMes));
+
+    const diasMes = new Date(anio, mes + 1, 0).getDate();
+    const desplazamiento = (new Date(anio, mes, 1).getDay() + 6) % 7;
+    const diasMesAnterior = new Date(anio, mes, 0).getDate();
+    let html = '';
+    let dia = 1;
+    let siguiente = 1;
+    for (let fila = 0; fila < 6; fila += 1) {
+      html += '<tr>';
+      for (let col = 0; col < 7; col += 1) {
+        const pos = fila * 7 + col;
+        if (pos < desplazamiento) {
+          html += '<td><div class="dia-celda vacio">' + (diasMesAnterior - desplazamiento + pos + 1) + '</div></td>';
+        } else if (dia <= diasMes) {
+          const fecha = clave(anio, mes, dia);
+          html += '<td><button type="button" class="dia-celda dia-boton ' + estado(anio, mes, dia) +
+            (datos[fecha] ? ' con-datos' : '') + (fecha === seleccionado ? ' seleccionado' : '') +
+            '" data-fecha="' + fecha + '" aria-label="Ver el detalle del ' + dia + '">' + dia + '</button></td>';
+          dia += 1;
+        } else {
+          html += '<td><div class="dia-celda vacio">' + siguiente + '</div></td>';
+          siguiente += 1;
+        }
+      }
+      html += '</tr>';
+      if (dia > diasMes && siguiente > 7) break;
+    }
+    cuerpo.innerHTML = html;
+  }
+
+  function mover(delta) {
+    mesActual = new Date(mesActual.getFullYear(), mesActual.getMonth() + delta, 1);
+    render();
+  }
+
+  function seleccionar(fecha) {
+    seleccionado = fecha;
+    cuerpo.querySelectorAll('.dia-boton').forEach(function (b) {
+      b.classList.toggle('seleccionado', b.dataset.fecha === fecha);
+    });
+  }
+
+  cuerpo.addEventListener('click', function (ev) {
+    const boton = ev.target.closest('.dia-boton');
+    if (!boton) return;
+    seleccionar(boton.dataset.fecha);
+    if (opciones.alElegir) opciones.alElegir(boton.dataset.fecha);
+  });
+
+  render();
+  return { render: render, mover: mover, seleccionar: seleccionar };
+};

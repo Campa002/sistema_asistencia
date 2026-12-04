@@ -357,71 +357,103 @@ class Reporte {
     }
 
     /**
-     * NÚCLEO del cálculo de faltas de Reportes y de los paneles: para cada
-     * curso y alumno, los días con toma y las faltas de esos días según
-     * resumen_asistencia_diaria (la misma tabla que usa el panel del
-     * alumno). Se suman las filas del día completo (turno principal y
+     * NÚCLEO del cálculo de faltas de Reportes y de los paneles: los días
+     * con toma de cada alumno que cumplen los filtros, como tabla derivada
+     * con una fila por alumno, curso, día y turno del resumen diario:
+     *   alumno_id, curso_id, fecha, turno, faltas, justificada.
+     * Las faltas salen de resumen_asistencia_diaria (la misma tabla que usa
+     * el panel del alumno) y se toma el día completo (turno principal y
      * contraturno), así un día con tomas de tarde y vespertino no pierde
      * la falta del contraturno.
      *
-     * @return array<int, array<int, array{dias: int, faltas: float}>> curso_id => alumno_id => datos
+     * @return array{0: string, 1: array} [SQL de la tabla derivada, parámetros]
      */
-    private static function faltasPorCursoYAlumno(array $filters, string $anio = ''): array {
-        return self::memo('faltas', $filters + ['__anio' => $anio], function () use ($filters, $anio) {
-            $db = Database::getConnection();
-            $params = [];
-            $porToma = !empty($filters['incluir_anuladas']) && $filters['incluir_anuladas'] === 'si';
-            foreach (self::FILTROS_DE_TOMA as $f) {
-                if (!empty($filters[$f])) $porToma = true;
-            }
+    public static function tablaDias(array $filters): array {
+        $params = [];
+        $porToma = !empty($filters['incluir_anuladas']) && $filters['incluir_anuladas'] === 'si';
+        foreach (self::FILTROS_DE_TOMA as $f) {
+            if (!empty($filters[$f])) $porToma = true;
+        }
 
-            if (!$porToma) {
-                // Una fila del resumen sin "sin_toma" = el alumno tuvo al
-                // menos una toma no anulada ese día y turno.
-                $sql = "SELECT res.curso_id, res.alumno_id, COUNT(DISTINCT res.fecha) AS dias,
-                               COALESCE(SUM(res.faltas_total), 0) AS faltas
-                        FROM resumen_asistencia_diaria res"
-                        . (!empty($filters['alumno_busqueda']) ? " JOIN usuarios alu ON alu.id = res.alumno_id" : '')
-                        . ($anio !== '' || !empty($filters['division']) || !empty($filters['especialidad_id']) ? " JOIN cursos cur ON cur.id = res.curso_id" : '') . "
-                        WHERE res.sin_toma = 0";
-                $sql = self::aplicarFiltrosResumen($sql, $filters, $params);
-                if ($anio !== '') {
-                    $sql .= " AND cur.anio = ?";
-                    $params[] = $anio;
-                }
-                $sql .= " GROUP BY res.curso_id, res.alumno_id";
-            } else {
-                $sub = "SELECT DISTINCT det.alumno_id, reg.curso_id, reg.fecha
-                        FROM detalles_asistencia det
-                        JOIN registros_asistencia reg ON det.registro_id = reg.id"
-                        . self::joinsDeFiltros($filters, $anio !== '') . "
-                        WHERE 1=1";
-                $sub = self::aplicarFiltrosComunes($sub, $filters, $params, false);
-                if ($anio !== '') {
-                    $sub .= " AND cur.anio = ?";
-                    $params[] = $anio;
-                }
-                $turno = '';
-                if (!empty($filters['turno'])) {
-                    $turno = " AND res.turno = ?";
-                    $params[] = $filters['turno'];
-                }
-                $sql = "SELECT dias.curso_id, dias.alumno_id, COUNT(DISTINCT dias.fecha) AS dias,
-                               COALESCE(SUM(res.faltas_total), 0) AS faltas
-                        FROM ($sub) dias
-                        LEFT JOIN resumen_asistencia_diaria res
-                            ON res.alumno_id = dias.alumno_id AND res.curso_id = dias.curso_id
-                           AND res.fecha = dias.fecha$turno
-                        GROUP BY dias.curso_id, dias.alumno_id";
-            }
-            $stmt = $db->prepare($sql);
+        if (!$porToma) {
+            // Una fila del resumen sin "sin_toma" = el alumno tuvo al menos
+            // una toma no anulada ese día y turno.
+            $sql = "SELECT res.alumno_id, res.curso_id, res.fecha, res.turno,
+                           res.faltas_total AS faltas, res.tiene_justificacion AS justificada
+                    FROM resumen_asistencia_diaria res"
+                    . (!empty($filters['alumno_busqueda']) ? " JOIN usuarios alu ON alu.id = res.alumno_id" : '')
+                    . (self::usaCurso($filters) ? " JOIN cursos cur ON cur.id = res.curso_id" : '') . "
+                    WHERE res.sin_toma = 0";
+            $sql = self::aplicarFiltrosResumen($sql, $filters, $params);
+            return [$sql, $params];
+        }
+
+        $sub = "SELECT DISTINCT det.alumno_id, reg.curso_id, reg.fecha
+                FROM detalles_asistencia det
+                JOIN registros_asistencia reg ON det.registro_id = reg.id"
+                . self::joinsDeFiltros($filters) . "
+                WHERE 1=1";
+        $sub = self::aplicarFiltrosComunes($sub, $filters, $params, false);
+        $turno = '';
+        if (!empty($filters['turno'])) {
+            $turno = " AND res.turno = ?";
+            $params[] = $filters['turno'];
+        }
+        $tipo = $filters['turno_tipo'] ?? '';
+        if ($tipo === 'principal' || $tipo === 'contraturno') {
+            $turno .= " AND res.turno " . ($tipo === 'principal' ? '=' : '<>') . " (SELECT c2.turno FROM cursos c2 WHERE c2.id = dias.curso_id)";
+        }
+        $sql = "SELECT dias.alumno_id, dias.curso_id, dias.fecha, res.turno,
+                       COALESCE(res.faltas_total, 0) AS faltas, COALESCE(res.tiene_justificacion, 0) AS justificada
+                FROM ($sub) dias
+                LEFT JOIN resumen_asistencia_diaria res
+                    ON res.alumno_id = dias.alumno_id AND res.curso_id = dias.curso_id
+                   AND res.fecha = dias.fecha$turno";
+        return [$sql, $params];
+    }
+
+    /**
+     * Agrega la tabla de días (tablaDias, alias x) con el SELECT y GROUP BY
+     * indicados. $join puede sumar tablas unidas a x (por ejemplo cursos).
+     */
+    public static function agregarDias(array $filters, string $select, string $groupBy = '', string $join = ''): array {
+        return self::memo('agregado', $filters + ['__q' => [$select, $groupBy, $join]], function () use ($filters, $select, $groupBy, $join) {
+            [$sql, $params] = self::tablaDias($filters);
+            $stmt = Database::getConnection()->prepare("SELECT $select FROM ($sql) x $join" . ($groupBy !== '' ? " GROUP BY $groupBy" : ''));
             $stmt->execute($params);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        });
+    }
+
+    /**
+     * Para cada curso y alumno: días con toma, faltas y faltas de días con
+     * justificación, según tablaDias.
+     *
+     * @return array<int, array<int, array{dias: int, faltas: float, justificadas: float}>> curso_id => alumno_id => datos
+     */
+    public static function faltasPorCursoYAlumno(array $filters, string $anio = ''): array {
+        if ($anio !== '') $filters['anio'] = $anio;
+        return self::memo('faltas', $filters, function () use ($filters) {
             $mapa = [];
-            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
-                $mapa[(int) $r['curso_id']][(int) $r['alumno_id']] = ['dias' => (int) $r['dias'], 'faltas' => (float) $r['faltas']];
+            $filas = self::agregarDias($filters,
+                "x.curso_id, x.alumno_id, COUNT(DISTINCT x.fecha) AS dias, COALESCE(SUM(x.faltas), 0) AS faltas,
+                 COALESCE(SUM(CASE WHEN x.justificada = 1 THEN x.faltas ELSE 0 END), 0) AS justificadas",
+                'x.curso_id, x.alumno_id');
+            foreach ($filas as $r) {
+                $mapa[(int) $r['curso_id']][(int) $r['alumno_id']] = [
+                    'dias' => (int) $r['dias'], 'faltas' => (float) $r['faltas'], 'justificadas' => (float) $r['justificadas'],
+                ];
             }
             return $mapa;
         });
+    }
+
+    /** ¿Algún filtro necesita la tabla cursos (cur)? */
+    private static function usaCurso(array $filters): bool {
+        foreach (['division', 'especialidad_id', 'anio', 'turno_tipo'] as $k) {
+            if (!empty($filters[$k])) return true;
+        }
+        return false;
     }
 
     /**
@@ -429,12 +461,12 @@ class Reporte {
      * sobre los detalles de todo el ciclo, unir tablas que no filtran nada
      * cuesta más que la consulta misma.
      */
-    private static function joinsDeFiltros(array $filters, bool $conCurso = false): string {
+    public static function joinsDeFiltros(array $filters, bool $conCurso = false): string {
         $joins = '';
         if (!empty($filters['alumno_busqueda']) || !empty($filters['alumno_id'])) {
             $joins .= " JOIN usuarios alu ON det.alumno_id = alu.id";
         }
-        if ($conCurso || !empty($filters['division']) || !empty($filters['especialidad_id'])) {
+        if ($conCurso || self::usaCurso($filters)) {
             $joins .= " JOIN cursos cur ON reg.curso_id = cur.id";
         }
         return $joins;
@@ -459,6 +491,14 @@ class Reporte {
             $busqueda = '%' . $filters['alumno_busqueda'] . '%';
             $params[] = $busqueda;
             $params[] = $busqueda;
+        }
+        if (!empty($filters['anio'])) {
+            $sql .= " AND cur.anio = ?";
+            $params[] = $filters['anio'];
+        }
+        $tipo = $filters['turno_tipo'] ?? '';
+        if ($tipo === 'principal' || $tipo === 'contraturno') {
+            $sql .= $tipo === 'principal' ? " AND res.turno = cur.turno" : " AND res.turno <> cur.turno";
         }
         return $sql;
     }
@@ -525,7 +565,7 @@ class Reporte {
         });
     }
 
-    private static function aplicarFiltrosComunes($sql, $filters, &$params, $incluir_rangos = true) {
+    public static function aplicarFiltrosComunes($sql, $filters, &$params, $incluir_rangos = true) {
         if (!empty($filters['fecha_desde'])) {
             $sql .= " AND reg.fecha >= ?";
             $params[] = $filters['fecha_desde'];
@@ -580,6 +620,15 @@ class Reporte {
             $sql .= " AND reg.bloque_horario = ?";
             $params[] = $filters['bloque_horario'];
         }
+        if (!empty($filters['anio'])) {
+            $sql .= " AND cur.anio = ?";
+            $params[] = $filters['anio'];
+        }
+        // Turno principal del curso (cursos.turno) o contraturno.
+        $tipo = $filters['turno_tipo'] ?? '';
+        if ($tipo === 'principal' || $tipo === 'contraturno') {
+            $sql .= $tipo === 'principal' ? " AND reg.turno = cur.turno" : " AND reg.turno <> cur.turno";
+        }
         if (empty($filters['incluir_anuladas']) || $filters['incluir_anuladas'] !== 'si') {
             $sql .= " AND reg.estado != 'anulada'";
         }
@@ -597,7 +646,7 @@ class Reporte {
      * Conteos de detalles por estado para los filtros (una sola pasada,
      * sin COUNT DISTINCT), más las justificaciones de esos detalles.
      */
-    private static function conteosPorEstado(array $filters): array {
+    public static function conteosPorEstado(array $filters): array {
         return self::memo('estados', $filters, function () use ($filters) {
             $db = Database::getConnection();
             $params = [];
@@ -685,10 +734,12 @@ class Reporte {
         $db = Database::getConnection();
         $params = [];
 
+        require_once __DIR__ . '/Matricula.php';
+        $params[] = Matricula::cicloLectivoActual();
         $sql = "SELECT DISTINCT alu.id, alu.nombre, alu.apellido, alu.dni,
                        cur.anio, cur.division, esp.nombre as especialidad
                 FROM usuarios alu
-                JOIN alumno_cursos ac ON alu.id = ac.alumno_id
+                JOIN alumno_cursos ac ON alu.id = ac.alumno_id AND ac.ciclo_lectivo = ?
                 JOIN cursos cur ON ac.curso_id = cur.id
                 LEFT JOIN especialidades esp ON cur.especialidad_id = esp.id
                 WHERE alu.rol = 'alumno' AND alu.estado = 'activo'";
@@ -700,7 +751,9 @@ class Reporte {
 
         if (!empty($search)) {
             $searchTerm = '%' . $search . '%';
-            $sql .= " AND (alu.nombre LIKE ? OR alu.apellido LIKE ? OR alu.dni LIKE ?)";
+            // Nombre, apellido, "apellido nombre", "nombre apellido" o DNI.
+            $sql .= " AND (CONCAT(alu.apellido, ' ', alu.nombre) LIKE ? OR CONCAT(alu.nombre, ' ', alu.apellido) LIKE ? OR alu.dni LIKE ?)";
+            $searchTerm = '%' . str_replace(',', '', $search) . '%';
             $params[] = $searchTerm;
             $params[] = $searchTerm;
             $params[] = $searchTerm;

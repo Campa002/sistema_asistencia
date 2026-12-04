@@ -40,21 +40,7 @@ class AlumnoController {
         // "sin toma" en los días con clase en que no figura. El detalle de
         // cada día (clase por clase) lo da DetalleDia, igual que los
         // registros recientes.
-        $stmtH = $db->prepare("SELECT reg.fecha, det.estado
-                                FROM detalles_asistencia det
-                                JOIN registros_asistencia reg ON reg.id = det.registro_id
-                                WHERE det.alumno_id = ? AND reg.estado != 'anulada'");
-        $stmtH->execute([$alumnoId]);
-        $estadosPorDia = [];
-        foreach ($stmtH->fetchAll(PDO::FETCH_ASSOC) as $r) $estadosPorDia[$r['fecha']][] = $r['estado'];
-        $calendario = [];
-        foreach (DetalleDia::fechasConClase($alumnoId) as $fecha) $calendario[$fecha] = 'sin-toma';
-        foreach ($estadosPorDia as $fecha => $estados) {
-            if (array_intersect(['ausente', 'ausente_con_presente'], $estados)) $calendario[$fecha] = 'ausente';
-            elseif (array_intersect(['llegada_tarde', 'retirado_anticipado'], $estados)) $calendario[$fecha] = 'tarde';
-            elseif (in_array('justificado', $estados, true)) $calendario[$fecha] = 'justificado';
-            else $calendario[$fecha] = 'presente';
-        }
+        $calendario = DetalleDia::calendarioAlumno($alumnoId);
 
         // Bloques sin toma del ciclo (turno principal o contraturno con
         // clases pero sin asistencia tomada).

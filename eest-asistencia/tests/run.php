@@ -389,6 +389,31 @@ check('--hasta en el futuro rechazado', null, GeneradorDemo::leerOpciones(['x', 
 check('--hasta inexistente rechazado', null, GeneradorDemo::leerOpciones(['x', '--hasta=2026-02-30'], '2026-12-04', 's', 11)[0]);
 check('opción desconocida rechazada', null, GeneradorDemo::leerOpciones(['x', '--borrar-todo'], '2026-12-04', 's', 11)[0]);
 
+echo "\nReportes: período anterior y variaciones\n";
+require_once __DIR__ . '/../models/Estadisticas.php';
+check('ciclo lectivo: sin período anterior', null, Estadisticas::periodoAnterior('ciclo', '2026-01-01', '2026-12-31'));
+check('mes cerrado: el mes previo completo', ['desde' => '2026-10-01', 'hasta' => '2026-10-31'], Estadisticas::periodoAnterior('mes_anterior', '2026-11-01', '2026-11-30'));
+check('marzo contra febrero (28 días)', ['desde' => '2026-02-01', 'hasta' => '2026-02-28'], Estadisticas::periodoAnterior('mes', '2026-03-01', '2026-03-31'));
+check('semana cerrada: la semana previa', ['desde' => '2026-11-16', 'hasta' => '2026-11-22'], Estadisticas::periodoAnterior('semana', '2026-11-23', '2026-11-29'));
+check('rango libre: los mismos días justo antes', ['desde' => '2026-10-30', 'hasta' => '2026-11-09'], Estadisticas::periodoAnterior('personalizado', '2026-11-10', '2026-11-20'));
+$hoyT = new DateTimeImmutable(date('Y-m-d'));
+$iniMes = $hoyT->modify('first day of this month');
+$antMes = $iniMes->modify('first day of previous month');
+$finAnt = $antMes->setDate((int) $antMes->format('Y'), (int) $antMes->format('n'), min((int) $hoyT->format('j'), (int) $antMes->format('t')));
+check('mes en curso: el mismo tramo del mes previo',
+    ['desde' => $antMes->format('Y-m-d'), 'hasta' => $finAnt->format('Y-m-d')],
+    Estadisticas::periodoAnterior('mes', $iniMes->format('Y-m-d'), $iniMes->modify('last day of this month')->format('Y-m-d')));
+$ind = fn($dias, $pct, $faltas, $u) => ['dias_con_clase' => $dias, 'porcentaje' => $pct, 'faltas' => $faltas, 'tardes' => 0, 'retiros' => 0,
+    'porcentaje_justificadas' => null, 'umbrales' => ['aviso' => ['umbral' => 10.0, 'alumnos' => $u]]];
+$var = Estadisticas::variaciones($ind(20, 95.5, 10.5, 3), $ind(18, 96.0, 8.0, 1));
+check('variación en puntos del %', -0.5, $var['porcentaje']['diferencia']);
+check('variación de faltas', 2.5, $var['faltas']['diferencia']);
+check('variación de alumnos por umbral', 2, $var['umbral_aviso']['diferencia']);
+check('sin valor (null) no hay variación', false, isset($var['porcentaje_justificadas']));
+check('sin período anterior no hay variaciones', [], Estadisticas::variaciones($ind(20, 95.5, 10.5, 3), null));
+check('número con coma decimal', '2,5', Estadisticas::num(2.5));
+check('número entero sin decimales', '28', Estadisticas::num(28.0));
+
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";
 echo "Resultado: $pasados/$total tests pasados";

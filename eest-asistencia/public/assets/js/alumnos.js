@@ -15,17 +15,8 @@
   // generados por AlumnoController::portalData() a partir de la BD real.
   const SD = window.SERVER_DATA || { calendario: {}, csrfToken: '' };
 
-  // Arranca en el mes más reciente que tenga registros reales (si no hay
-  // ninguno, en el mes actual) — antes arrancaba siempre en Mayo 2026 fijo.
-  let calendarioFecha = (function () {
-    const claves = Object.keys(SD.calendario).sort();
-    if (claves.length > 0) {
-      const partes = claves[claves.length - 1].split('-').map(Number);
-      return new Date(partes[0], partes[1] - 1, 1);
-    }
-    const hoy = new Date();
-    return new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-  })();
+  // Calendario del historial (CalendarioMes, en detalle-dia.js).
+  let calendarioAlumno = null;
 
   function byId(id) {
     return document.getElementById(id);
@@ -189,27 +180,7 @@
     return false;
   };
 
-  function estadoCalendario(anio, mes, dia) {
-    const hoy = new Date();
-    const esHoy = anio === hoy.getFullYear() &&
-      mes === hoy.getMonth() &&
-      dia === hoy.getDate();
-
-    if (esHoy) {
-      return 'hoy';
-    }
-
-    return SD.calendario[claveFecha(anio, mes, dia)] || '';
-  }
-
-  function claveFecha(anio, mes, dia) {
-    return anio + '-' +
-      String(mes + 1).padStart(2, '0') + '-' +
-      String(dia).padStart(2, '0');
-  }
-
   // ── Detalle del día (clic en el calendario) ──
-  let diaSeleccionado = null;
 
   function renderDetalleDia(dia) {
     byId('detalle-dia-titulo').textContent = DetalleDiaVista.titulo(dia);
@@ -218,10 +189,6 @@
   }
 
   function abrirDetalleDia(fecha) {
-    diaSeleccionado = fecha;
-    document.querySelectorAll('#calendario-alumno-body .dia-boton').forEach(function (b) {
-      b.classList.toggle('seleccionado', b.dataset.fecha === fecha);
-    });
     const cuerpo = byId('detalle-dia-cuerpo');
     cuerpo.innerHTML = '<div class="texto-vacio">Cargando…</div>';
     DetalleDiaVista.cargar('index.php?page=alumno/detalle_dia_ajax&fecha=' + encodeURIComponent(fecha))
@@ -236,142 +203,8 @@
       });
   }
 
-  function renderizarCalendarioAlumno() {
-    const titulo = byId('calendario-mes-titulo');
-    const body = byId('calendario-alumno-body');
-
-    if (!titulo || !body) {
-      return;
-    }
-
-    const anio = calendarioFecha.getFullYear();
-    const mes = calendarioFecha.getMonth();
-
-    titulo.childNodes.forEach(function (nodo) {
-      if (nodo.nodeType === Node.TEXT_NODE) {
-        nodo.remove();
-      }
-    });
-
-    const nombreMes = calendarioFecha
-      .toLocaleDateString('es-AR', {
-        month: 'long',
-        year: 'numeric'
-      })
-      .replace(/^./, function (letra) {
-        return letra.toUpperCase();
-      });
-
-    titulo.appendChild(
-      document.createTextNode(' ' + nombreMes)
-    );
-
-    const primerDia = new Date(
-      anio,
-      mes,
-      1
-    );
-
-    const ultimoDia = new Date(
-      anio,
-      mes + 1,
-      0
-    );
-
-    const diasMes = ultimoDia.getDate();
-
-    const desplazamiento =
-      (primerDia.getDay() + 6) % 7;
-
-    const diasMesAnterior = new Date(
-      anio,
-      mes,
-      0
-    ).getDate();
-
-    let html = '';
-    let contador = 1;
-    let siguiente = 1;
-
-    for (let fila = 0; fila < 6; fila += 1) {
-      html += '<tr>';
-
-      for (
-        let columna = 0;
-        columna < 7;
-        columna += 1
-      ) {
-        const posicion =
-          fila * 7 + columna;
-
-        if (posicion < desplazamiento) {
-          const diaAnterior =
-            diasMesAnterior -
-            desplazamiento +
-            posicion +
-            1;
-
-          html +=
-            '<td>' +
-              '<div class="dia-celda vacio">' +
-                diaAnterior +
-              '</div>' +
-            '</td>';
-        } else if (contador <= diasMes) {
-          const estado = estadoCalendario(
-            anio,
-            mes,
-            contador
-          );
-          const fecha = claveFecha(anio, mes, contador);
-          const conDatos = Boolean(SD.calendario[fecha]);
-
-          html +=
-            '<td>' +
-              '<button type="button" class="dia-celda dia-boton ' +
-                estado +
-                (conDatos ? ' con-datos' : '') +
-                (fecha === diaSeleccionado ? ' seleccionado' : '') +
-              '" data-fecha="' + fecha + '"' +
-              ' aria-label="Ver el detalle del ' + contador + '">' +
-                contador +
-              '</button>' +
-            '</td>';
-
-          contador += 1;
-        } else {
-          html +=
-            '<td>' +
-              '<div class="dia-celda vacio">' +
-                siguiente +
-              '</div>' +
-            '</td>';
-
-          siguiente += 1;
-        }
-      }
-
-      html += '</tr>';
-
-      if (
-        contador > diasMes &&
-        siguiente > 7
-      ) {
-        break;
-      }
-    }
-
-    body.innerHTML = html;
-  }
-
   window.cambiarMesAlumno = function (delta) {
-    calendarioFecha = new Date(
-      calendarioFecha.getFullYear(),
-      calendarioFecha.getMonth() + delta,
-      1
-    );
-
-    renderizarCalendarioAlumno();
+    if (calendarioAlumno) calendarioAlumno.mover(delta);
   };
 
   function manejarTeclado(evento) {
@@ -387,13 +220,14 @@
   }
 
   function iniciarPanelAlumno() {
-    renderizarCalendarioAlumno();
-
+    const tituloCalendario = byId('calendario-mes-titulo');
     const cuerpoCalendario = byId('calendario-alumno-body');
-    if (cuerpoCalendario) {
-      cuerpoCalendario.addEventListener('click', function (ev) {
-        const boton = ev.target.closest('.dia-boton');
-        if (boton) abrirDetalleDia(boton.dataset.fecha);
+    if (tituloCalendario && cuerpoCalendario && window.CalendarioMes) {
+      calendarioAlumno = CalendarioMes({
+        titulo: tituloCalendario,
+        cuerpo: cuerpoCalendario,
+        datos: SD.calendario,
+        alElegir: abrirDetalleDia
       });
     }
 

@@ -206214,7 +206214,7 @@ CREATE TABLE `resumen_asistencia_diaria` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_resumen_asistencia` (`alumno_id`,`curso_id`,`fecha`,`turno`),
   KEY `idx_resumen_curso_fecha` (`curso_id`,`fecha`),
-  KEY `idx_resumen_reporte` (`curso_id`,`fecha`,`sin_toma`,`alumno_id`,`faltas_total`),
+  KEY `idx_resumen_reporte` (`curso_id`,`fecha`,`sin_toma`,`alumno_id`,`faltas_total`,`tiene_justificacion`,`turno`),
   CONSTRAINT `fk_rad_alumno` FOREIGN KEY (`alumno_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_rad_curso` FOREIGN KEY (`curso_id`) REFERENCES `cursos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=88431 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

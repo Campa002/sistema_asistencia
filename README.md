@@ -20,7 +20,7 @@ reportes.
 
 | Rol | Qué hace |
 |---|---|
-| **Administrador** | Usuarios (incluido restablecer contraseñas), cursos, materias, cierre mensual, reportes CSV/PDF, configuración, backups, mensajes institucionales. Ve los comunicados, pero no los publica. |
+| **Administrador** | Usuarios (incluido restablecer contraseñas), cursos, materias, cierre mensual, reportes (filtros en la URL, indicadores con variación contra el período anterior, gráficos, rankings de alumnos y cursos, detalle de cada alumno y exportación CSV/PDF con los filtros), configuración, backups, mensajes institucionales. Ve los comunicados, pero no los publica. |
 | **Directivo** | Aprueba alumnos (y los matricula) y vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional, corrige meses cerrados y resuelve justificaciones fuera de término (Correcciones, con auditoría), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
 | **Preceptor** | Toma asistencia por materia (con regla de 15 minutos), edita dentro del mes abierto, registra retiros anticipados, aprueba/rechaza justificaciones, mensajes con tutores y Administración. |
 | **Alumno** | Consulta su asistencia (días con clase, faltas, porcentaje y faltas por materia), el detalle de cada día con clase, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |

@@ -6,7 +6,8 @@ require_once __DIR__ . '/CalculadoraFaltas.php';
  * turno (principal o contraturno), materia, estado y la falta que sumó
  * cada bloque. Es la única función que arma ese detalle: la usan el
  * calendario del Alumno (alumno/detalle_dia_ajax), los "Registros
- * recientes" del Alumno y el Registro del Padre/Tutor.
+ * recientes" del Alumno, el Registro del Padre/Tutor y el detalle del
+ * alumno en Reportes del Admin (admin/reportes/detalle_dia).
  *
  * Un día se clasifica con la misma definición que "días con clase":
  *  - con_clases: el alumno tiene tomas ese día.
@@ -215,6 +216,33 @@ class DetalleDia {
      * Los últimos $limite días con clase del alumno (días en que su curso
      * tuvo tomas, hasta hoy), del más nuevo al más viejo, con su detalle.
      */
+    /**
+     * Color de cada día del calendario del alumno: [fecha => clase CSS].
+     * Prioridad ausente > tarde > justificado > presente (solo para el
+     * color) y "sin-toma" en los días con clase en que no figura. Lo usan
+     * el panel del Alumno y el detalle del alumno en Admin → Reportes.
+     */
+    public static function calendarioAlumno(int $alumnoId): array {
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT reg.fecha, det.estado
+                              FROM detalles_asistencia det
+                              JOIN registros_asistencia reg ON reg.id = det.registro_id
+                              WHERE det.alumno_id = ? AND reg.estado != 'anulada'");
+        $stmt->execute([$alumnoId]);
+        $estadosPorDia = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) $estadosPorDia[$r['fecha']][] = $r['estado'];
+        $calendario = [];
+        foreach (self::fechasConClase($alumnoId) as $fecha) $calendario[$fecha] = 'sin-toma';
+        foreach ($estadosPorDia as $fecha => $estados) {
+            if (array_intersect(['ausente', 'ausente_con_presente'], $estados)) $calendario[$fecha] = 'ausente';
+            elseif (array_intersect(['llegada_tarde', 'retirado_anticipado'], $estados)) $calendario[$fecha] = 'tarde';
+            elseif (in_array('justificado', $estados, true)) $calendario[$fecha] = 'justificado';
+            else $calendario[$fecha] = 'presente';
+        }
+        ksort($calendario);
+        return $calendario;
+    }
+
     public static function recientesDelAlumno(int $alumnoId, int $limite = 10): array {
         $fechas = self::fechasConClase($alumnoId, $limite);
         return array_values(self::deFechas($alumnoId, $fechas));

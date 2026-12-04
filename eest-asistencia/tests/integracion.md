@@ -230,7 +230,7 @@ Con `sql/eest_asistencia.sql` recién importado (todo el ciclo lectivo):
   vespertino (por ejemplo, de 4° 1° o 4° 2°). Sus faltas, días con clase
   y % de asistencia son los mismos en: su panel (Alumno), el del tutor,
   la lista del curso del Preceptor, las alertas del Directivo y Admin →
-  Reportes (resumen por alumno, filtrado por el ciclo lectivo).
+  Reportes (ranking de alumnos con el período "Ciclo lectivo").
 - [ ] En Admin → Reportes, la suma de las faltas de la tabla por curso
   es igual al total de faltas de las tarjetas.
 - [ ] Cada página carga en menos de 1 segundo: Inicio de cada rol,
@@ -242,3 +242,31 @@ Con `sql/eest_asistencia.sql` recién importado (todo el ciclo lectivo):
 - [ ] `sql/updates.sql` corrido dos veces seguidas no da error (los
   índices `idx_resumen_reporte` e `idx_det_registro_estado` se crean una
   sola vez).
+
+## 18. Admin → Reportes
+
+- [ ] Cada período rápido (Hoy, Esta semana, Este mes, Mes anterior,
+  Ciclo lectivo) cambia la URL y el texto del período. Al cambiar una
+  fecha de Desde/Hasta y aplicar, el período pasa a ser un rango libre.
+- [ ] Hoy, sin tomas: aparece "No hay tomas de asistencia en este
+  período" con el enlace al último día con tomas.
+- [ ] Año, especialidad, curso, turno (principal / contraturno),
+  materia y preceptor filtran tarjetas, gráficos y rankings; cada filtro
+  aplicado aparece como una etiqueta que se puede quitar. Copiar la URL
+  en otra pestaña muestra el mismo reporte.
+- [ ] Escribir parte del apellido y nombre de un alumno (por ejemplo,
+  "ferreyra tom") muestra sugerencias; elegir una abre su detalle.
+- [ ] Las tarjetas muestran la variación contra el período anterior
+  (este mes: el mismo tramo del mes pasado); con el ciclo lectivo, sin
+  variación.
+- [ ] Los seis gráficos cargan sin errores y cada uno tiene "Ver datos"
+  con la tabla de los mismos números.
+- [ ] El ranking de alumnos se ordena por cada columna y pagina de a 25;
+  el ranking de cursos se ordena tocando el encabezado. La suma de las
+  faltas de los cursos es igual a la tarjeta "Faltas".
+- [ ] Detalle del alumno: resumen, calendario (elegir un día muestra
+  cada clase), faltas por materia, justificaciones, retiros y alertas.
+  Las cifras son las mismas que en el panel del alumno.
+- [ ] Exportar CSV y PDF con filtros: el archivo dice el período, los
+  filtros y la fecha de emisión, y trae los mismos números que la
+  pantalla. Con un alumno elegido, se exporta su detalle.

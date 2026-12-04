@@ -70,9 +70,9 @@ if ($page === 'admin/reportes/autocomplete_alumnos') {
     exit;
 }
 
-if ($page === 'admin/reportes/detalle_alumno') {
+if ($page === 'admin/reportes/detalle_dia') {
     require_once __DIR__ . '/../controllers/AdminReportesController.php';
-    AdminReportesController::detalleAlumno();
+    AdminReportesController::detalleDia();
     exit;
 }
 
