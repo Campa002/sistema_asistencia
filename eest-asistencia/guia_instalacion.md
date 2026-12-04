@@ -45,9 +45,12 @@ materias, horario y preceptores) y datos de demostración ficticios
 (alumnos, tutores, asistencias, mensajes). Los resúmenes de faltas ya
 vienen calculados: no hay que correr nada más.
 
-Si phpMyAdmin corta la importación por tamaño, subir `upload_max_filesize`
-y `post_max_size` en `C:\xampp\php\php.ini` (por ejemplo a 16M) y
-reiniciar Apache, o importar por consola:
+El archivo pesa unos 37 MB (trae todo el ciclo lectivo de demostración) y
+entra en el límite de 40 MB con el que viene XAMPP, sin tocar `php.ini`.
+La importación tarda menos de un minuto. Si tu phpMyAdmin tiene un límite
+más bajo ("Tamaño máximo: 2 MB" o similar al lado del botón), importá en
+su lugar **`sql\eest_asistencia.sql.zip`** (2 MB, mismo contenido):
+phpMyAdmin lo descomprime solo. También se puede importar por consola:
 `C:\xampp\mysql\bin\mysql.exe -u root eest_asistencia < sql\eest_asistencia.sql`.
 
 > **¿Ya tenías una base con datos reales cargados?** No importes

@@ -235,7 +235,16 @@ hay que regenerarlo, para que una instalación nueva ya lo traiga:
    ```
    En XAMPP: `C:\xampp\php\php.exe scripts\generar_sql_completo.php`.
 6. Revisar `git diff sql/eest_asistencia.sql` (tienen que verse solo los
-   cambios esperados) y commitear.
+   cambios esperados) y commitear. Si el archivo supera los 30 MB el
+   script también escribe `sql/eest_asistencia.sql.zip` (para phpMyAdmin
+   con límite de subida bajo): commitear los dos juntos.
+
+Las tablas grandes (asistencias, resúmenes, auditoría, justificaciones,
+notificaciones) se exportan con INSERT extendidos de hasta ~500 KB, que
+entran en el `max_allowed_packet` de 1 MB de XAMPP; el resto, con un
+INSERT por fila. Las fechas `TIMESTAMP` se exportan en UTC (el archivo fija
+`time_zone='+00:00'` al importar), así no se corren de hora si la base se
+importa en un servidor con otra zona horaria.
 
 El script usa las mismas opciones de `mysqldump` que el archivo original,
 le pone el mismo encabezado y quita lo que no funciona en XAMPP o MySQL 8
