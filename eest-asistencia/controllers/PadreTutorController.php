@@ -5,7 +5,7 @@ require_once __DIR__ . '/../models/Asistencia.php';
 require_once __DIR__ . '/../models/RetiroAnticipado.php';
 require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/NotificacionFaltas.php';
-require_once __DIR__ . '/../models/Comunicado.php';
+require_once __DIR__ . '/../models/Notificacion.php';
 require_once __DIR__ . '/../models/Mensaje.php';
 require_once __DIR__ . '/../models/DetalleDia.php';
 require_once __DIR__ . '/../includes/auth.php';
@@ -43,7 +43,9 @@ class PadreTutorController {
                 'usuario' => $usuario,
                 'sinAlumnoVinculado' => true,
                 'vinculados' => [],
-                'notificaciones' => [],
+                'notificaciones' => Notificacion::visiblesPara($padreTutorId, 'padre_tutor', null, 30),
+                'avisos' => Notificacion::avisosVigentes($padreTutorId, 'padre_tutor', 3),
+                'notifNoLeidas' => Notificacion::contarNoLeidas($padreTutorId, 'padre_tutor'),
                 'msgs' => [],
                 'fechaHoyLarga' => format_date_long_argentina(),
             ];
@@ -108,8 +110,9 @@ class PadreTutorController {
         $mesInicial = array_key_first($porMes) ?? (date('Y') . '-' . (int) date('n'));
         [$anioInicial, $mesNumInicial] = array_map('intval', explode('-', $mesInicial));
 
-        // Aviso importante: el comunicado activo más reciente dirigido a padres/todos
-        $avisoImportante = Comunicado::vigentesPara('padre_tutor', 1)[0] ?? null;
+        // Avisos recientes: los 3 comunicados vigentes más nuevos para
+        // padres/todos, con su estado de leído (Notificacion::avisosVigentes).
+        $avisos = Notificacion::avisosVigentes($padreTutorId, 'padre_tutor', 3);
 
         // Mensajes reales
         $conversaciones = Mensaje::getAllConversations($padreTutorId);
@@ -135,13 +138,11 @@ class PadreTutorController {
             ];
         }
 
-        // Notificaciones (panel de campana) — con estado real de lectura
-        // por-usuario (notificaciones_leidas), mismo criterio que ya usa
-        // Directivo.
-        // Por rol o dirigidas a este tutor; solo de sus alumnos vinculados y,
-        // si tiene varios hijos, las del alumno seleccionado (o generales).
-        require_once __DIR__ . '/../models/Notificacion.php';
-        $notificaciones = Notificacion::visiblesPara($padreTutorId, 'padre_tutor', null, 30, $alumnoId);
+        // Notificaciones (campana) con estado real de lectura por usuario
+        // (notificaciones_leidas). Por rol o dirigidas a este tutor, de todos
+        // sus hijos vinculados: así la lista coincide con el contador.
+        $notificaciones = Notificacion::visiblesPara($padreTutorId, 'padre_tutor', null, 30);
+        $notifNoLeidas = Notificacion::contarNoLeidas($padreTutorId, 'padre_tutor');
 
         // Ausencias reales del alumno que todavía se pueden justificar: estado
         // 'ausente', sin ninguna justificación pendiente/aprobada ya cargada
@@ -194,7 +195,8 @@ class PadreTutorController {
             'porMes' => $porMes,
             'anioInicial' => $anioInicial,
             'mesInicial' => $mesNumInicial,
-            'avisoImportante' => $avisoImportante,
+            'avisos' => $avisos,
+            'notifNoLeidas' => $notifNoLeidas,
             'msgs' => $msgsData,
             'contactosPreceptores' => self::preceptoresDeHijos($db, $vinculados),
             'notificaciones' => $notificaciones,
@@ -356,7 +358,6 @@ class PadreTutorController {
      * un segundo click no duplica nada.
      */
     public static function marcarNotificacionLeidaAjax(): void {
-        require_once __DIR__ . '/../models/Notificacion.php';
         Notificacion::marcarLeidaAjax('padre_tutor');
     }
 

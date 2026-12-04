@@ -11,7 +11,7 @@ $alumnoIdSeleccionado = isset($_GET['alumno_id']) ? (int) $_GET['alumno_id'] : n
 $portal = PadreTutorController::portalData($padreTutorId, $alumnoIdSeleccionado);
 $usuario = $portal['usuario'];
 $sinAlumno = (bool) $portal['sinAlumnoVinculado'];
-$ptNoLeidas = count(array_filter($portal['notificaciones'] ?? [], fn($n) => !$n['leida']));
+$ptNoLeidas = (int) $portal['notifNoLeidas'];
 $noLeidosPT = count(array_filter($portal['msgs'], fn($m) => $m['unread']));
 
 // Menú lateral y encabezado comunes (los del Administrador).
@@ -44,7 +44,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn notif-wrap"
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=7">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=8">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -53,21 +53,11 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
   <main class="main-content">
     <?php require __DIR__ . '/../layouts/header.php'; ?>
 
-    <!-- Panel de notificaciones (se abre con la campana del encabezado) -->
+    <!-- Panel de notificaciones (se abre con la campana del encabezado; lo
+         dibuja padretutor.js y cada ítem abre el modal de detalle) -->
     <div class="notif-panel" id="notif-panel">
       <div class="notif-panel-header">Notificaciones</div>
-      <div id="pt-notif-nuevas"></div>
-      <?php if (empty($portal['notificaciones'])): ?>
-        <div class="notif-p-item"><div class="notif-p-body">Sin notificaciones nuevas.</div></div>
-      <?php else: foreach ($portal['notificaciones'] as $n):
-          $leida = (bool) $n['leida'];
-      ?>
-        <div class="notif-p-item<?= $leida ? '' : ' notif-p-item--nueva' ?>" id="pt-notif-<?= (int) $n['id'] ?>" <?= $leida ? '' : 'onclick="marcarNotificacionLeidaPT(' . (int) $n['id'] . ')"' ?>>
-          <div class="notif-p-title"><?= e($n['titulo']) ?><?= $leida ? '' : ' <span class="notif-p-nueva">● nueva</span>' ?></div>
-          <div class="notif-p-body"><?= e($n['contenido']) ?></div>
-          <div class="notif-p-time"><?= e(format_date_short_argentina($n['created_at'])) ?></div>
-        </div>
-      <?php endforeach; endif; ?>
+      <div id="pt-notif-lista"></div>
     </div>
 
     <div class="dashboard-body">
@@ -80,10 +70,12 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
           <p>Todavía no hay ningún alumno vinculado a tu cuenta.</p>
         </div>
       </div>
-      <div class="tarjeta-comun">
+      <div class="tarjeta-comun mb-24">
         <h3 class="tarjeta-comun-titulo mb-16">Sin alumnos vinculados</h3>
         <p class="texto-gris">Cuando la institución apruebe una vinculación entre tu cuenta y un alumno, vas a poder ver acá su asistencia, materias y horarios.</p>
       </div>
+      <?php $avisosRecientes = array_map([Notificacion::class, 'paraPanel'], $portal['avisos']);
+            require __DIR__ . '/../partials/avisos_recientes.php'; ?>
     </section>
   <?php else:
     $alumno = $portal['alumno'];
@@ -184,21 +176,9 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
           ?>
         </div>
 
-        <!-- Aviso importante -->
-        <?php if ($portal['avisoImportante']): $aviso = $portal['avisoImportante']; ?>
-        <div class="tarjeta-comun aviso-imp">
-          <div class="aviso-imp-eyebrow">
-            <?= icono('notificaciones', 16) ?>
-            Aviso Importante
-          </div>
-          <div class="aviso-imp-title"><?= e($aviso['titulo']) ?></div>
-          <div class="aviso-imp-body"><?= e($aviso['contenido']) ?></div>
-          <div class="aviso-imp-footer">
-            <?= icono('calendario', 14) ?>
-            <?= e(format_date_short_argentina($aviso['created_at'])) ?>
-          </div>
-        </div>
-        <?php endif; ?>
+        <!-- Avisos recientes (comunicados vigentes; cada uno abre el modal) -->
+        <?php $avisosRecientes = array_map([Notificacion::class, 'paraPanel'], $portal['avisos']);
+              require __DIR__ . '/../partials/avisos_recientes.php'; ?>
       </div>
     </section>
 
@@ -498,12 +478,17 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'csrfToken' => csrf_token(),
       'contactosPreceptores' => $portal['contactosPreceptores'] ?? [],
       'ultimaNotifId' => !empty($portal['notificaciones']) ? max(array_map(fn($n) => (int) $n['id'], $portal['notificaciones'])) : 0,
+      'notificaciones' => array_map([Notificacion::class, 'paraPanel'], $portal['notificaciones']),
+      'avisos' => array_map([Notificacion::class, 'paraPanel'], $portal['avisos']),
+      'notifNoLeidas' => $ptNoLeidas,
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
 <script src="../public/assets/js/toast.js?v=2"></script>
 <script src="../public/assets/js/polling.js?v=3"></script>
+<?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/detalle-dia.js?v=2"></script>
-<script src="../public/assets/js/padretutor.js?v=14"></script>
+<script src="../public/assets/js/notificaciones.js?v=2"></script>
+<script src="../public/assets/js/padretutor.js?v=15"></script>
 
 </div>

@@ -30,13 +30,16 @@
 }
 .notif-panel.open { display: block; }
 .notif-panel-header { padding: 16px 20px; border-bottom: 1px solid #E9ECEF; font-size: 17px; font-weight: 700; color: var(--primary-dark); }
-.notif-p-item { padding: 14px 20px; border-bottom: 1px solid #F1F3F5; }
+.notif-p-item { display: block; width: 100%; padding: 14px 20px; background: #FFFFFF; border: none; border-bottom: 1px solid #F1F3F5; font-family: inherit; text-align: left; color: inherit; cursor: pointer; }
 .notif-p-item:last-child { border-bottom: none; }
-.notif-p-item--nueva { background: #E8F4FC; cursor: pointer; }
-.notif-p-title { font-size: 14px; font-weight: 700; color: var(--primary-dark); }
+.notif-p-item:hover { background: #F1F7FC; }
+.notif-p-item:focus-visible { outline: 3px solid rgba(52, 152, 219, 0.45); outline-offset: -3px; }
+.notif-p-item--nueva { background: #E8F4FC; }
+.notif-p-vacio { padding: 18px 20px; font-size: 13px; color: var(--support-gray); }
+.notif-p-title { display: block; font-size: 14px; font-weight: 700; color: var(--primary-dark); }
 .notif-p-nueva { font-size: 12px; font-weight: 600; color: var(--accent); }
-.notif-p-body { font-size: 13px; color: #495057; margin-top: 3px; line-height: 1.45; }
-.notif-p-time { font-size: 12px; color: var(--support-gray); margin-top: 4px; }
+.notif-p-body { font-size: 13px; color: #495057; margin-top: 3px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.notif-p-time { display: block; font-size: 12px; color: var(--support-gray); margin-top: 4px; }
 
 /* ── Resumen: alumno vinculado ── */
 .alumno-selector-wrap { position: relative; margin-bottom: 24px; }
@@ -65,11 +68,6 @@
 /* Registros recientes: estilos comunes en styles.css (.registro-dia). */
 
 /* Aviso importante */
-.aviso-imp { background: linear-gradient(135deg, var(--primary-medium) 0%, var(--accent) 100%); border: none; color: #FFFFFF; }
-.aviso-imp-eyebrow { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; opacity: .85; }
-.aviso-imp-title { font-size: 19px; font-weight: 800; margin-bottom: 8px; }
-.aviso-imp-body { font-size: 14px; line-height: 1.5; opacity: .9; margin-bottom: 14px; }
-.aviso-imp-footer { display: flex; align-items: center; gap: 6px; font-size: 13px; opacity: .8; }
 
 /* ── Registro por día ── */
 .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }

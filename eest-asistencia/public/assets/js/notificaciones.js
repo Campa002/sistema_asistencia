@@ -202,9 +202,9 @@
     setNoLeidas(cfg.noLeidas || 0);
     pintarAvisos();
 
-    // Clic en un aviso (delegado: la tarjeta se redibuja).
+    // Clic en un aviso o una notificación (delegado: las listas se redibujan).
     document.addEventListener('click', function (ev) {
-      var b = ev.target.closest && ev.target.closest('.aviso-boton[data-notificacion]');
+      var b = ev.target.closest && ev.target.closest('button[data-notificacion]');
       if (b) abrir(parseInt(b.getAttribute('data-notificacion'), 10));
     });
     var verTodos = document.getElementById('avisos-ver-todos');

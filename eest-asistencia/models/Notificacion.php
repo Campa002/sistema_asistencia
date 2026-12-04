@@ -285,7 +285,8 @@ class Notificacion {
             'fecha' => format_date_short_argentina($publicado),
             'fechaHora' => date('d/m/Y H:i', strtotime($publicado)),
             'orden' => strtotime($publicado),
-            'leida' => (bool) ($n['leida'] ?? false),
+            // Un comunicado vencido queda en el historial como leído (no suma al contador).
+            'leida' => (bool) ($n['leida'] ?? false) || (bool) ($n['vencido'] ?? false),
             'vencido' => (bool) ($n['vencido'] ?? false),
         ];
         if ($esComunicado) {

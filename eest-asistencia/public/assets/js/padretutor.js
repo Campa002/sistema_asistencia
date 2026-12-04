@@ -63,28 +63,36 @@ document.addEventListener('click', function (e) {
 });
 
 // ═══════════════════════════════════════
-//  NOTIFICACIONES (marcar leída, real)
+//  NOTIFICACIONES (campana) — cada ítem abre el modal de detalle y se
+//  marca como leído (notificaciones.js)
 // ═══════════════════════════════════════
-function marcarNotificacionLeidaPT(notificacionId){
-  postJSON('index.php?page=padre_tutor/marcar_notificacion_leida_ajax', { notificacion_id: notificacionId })
-    .then(function (data) {
-      if (!data.ok) {
-        showToast(data.error || 'No se pudo marcar como leída.', 'error');
-        return;
-      }
-      actualizarBadgeNotifPT(data.noLeidas);
-      var item = document.getElementById('pt-notif-' + notificacionId);
-      if (item) {
-        item.classList.remove('notif-p-item--nueva');
-        item.onclick = null;
-        item.removeAttribute('onclick');
-        var badge = item.querySelector('.notif-p-nueva');
-        if (badge) badge.remove();
-      }
-    })
-    .catch(function () {
-      showToast('No se pudo marcar como leída. Verificá tu conexión.', 'error');
-    });
+let notificacionesPT = SD.notificaciones || [];
+
+function renderNotifPanelPT() {
+  const cont = document.getElementById('pt-notif-lista');
+  if (!cont) return;
+  // Comunicados que el Directivo desactivó: ya no están en el estado común.
+  notificacionesPT = notificacionesPT.filter(n => Notificaciones.obtener(n.id));
+  if (!notificacionesPT.length) {
+    cont.innerHTML = '<div class="notif-p-vacio">Sin notificaciones.</div>';
+    return;
+  }
+  cont.innerHTML = notificacionesPT.map(function (n) {
+    return '<button type="button" class="notif-p-item' + (n.leida ? '' : ' notif-p-item--nueva') + '" data-notificacion="' + n.id + '">'
+      + '<span class="notif-p-title">' + esc(n.titulo) + (n.leida ? '' : ' <span class="notif-p-nueva">● nueva</span>') + '</span>'
+      + '<span class="notif-p-body">' + esc(n.contenido) + '</span>'
+      + '<span class="notif-p-time">' + esc(n.fecha) + '</span>'
+      + '</button>';
+  }).join('');
+}
+
+// Agrega a la lista lo que trajo el polling (nuevas, reactivadas o editadas).
+function sumarRecientesPT(datos) {
+  const ids = new Set(notificacionesPT.map(n => n.id));
+  (datos.recientes || datos.nuevas || []).forEach(function (n) {
+    if (!ids.has(n.id)) notificacionesPT.push(Notificaciones.obtener(n.id) || n);
+  });
+  notificacionesPT.sort((a, b) => (b.orden || 0) - (a.orden || 0) || b.id - a.id);
 }
 
 // ═══════════════════════════════════════
@@ -201,7 +209,7 @@ function toggleNotifPanel(){
 }
 document.addEventListener('click',function(e){
   const panel = document.getElementById('notif-panel');
-  if(!panel.contains(e.target) && !e.target.closest('.notif-wrap')){
+  if(!panel.contains(e.target) && !e.target.closest('.notif-wrap') && !e.target.closest('#avisos-ver-todos')){
     panel.classList.remove('open');
   }
 });
@@ -476,12 +484,19 @@ renderMsgList();
 // ═══════════════════════════════════════
 let ultimaNotifIdPT = SD.ultimaNotifId || 0;
 
-function actualizarBadgeNotifPT(valor) {
-  const badge = document.getElementById('pt-notif-badge');
-  if (!badge || typeof valor !== 'number') return;
-  badge.textContent = valor;
-  badge.style.display = valor > 0 ? '' : 'none';
-}
+Notificaciones.iniciar({
+  rol: 'padre_tutor',
+  csrfToken: SD.csrfToken,
+  avisos: SD.avisos,
+  conocidas: notificacionesPT,
+  noLeidas: SD.notifNoLeidas,
+  contadores: ['pt-notif-badge'],
+  irANotificaciones: function () {
+    document.getElementById('notif-panel').classList.add('open');
+  }
+});
+Notificaciones.alCambiar(renderNotifPanelPT);
+renderNotifPanelPT();
 
 Polling.iniciar({
   url: 'index.php?page=padre_tutor/poll_ajax',
@@ -535,22 +550,12 @@ Polling.iniciar({
   notificaciones: {
     intervalo: 45000,
     ultimoId: function () { return ultimaNotifIdPT; },
-    onNotificaciones: function (noLeidas, nuevas, ultimoId) {
-      const cont = document.getElementById('pt-notif-nuevas');
-      nuevas.forEach(function (n) {
-        if (document.getElementById('pt-notif-' + n.id)) return;
-        const item = document.createElement('div');
-        item.className = 'notif-p-item notif-p-item--nueva';
-        item.id = 'pt-notif-' + n.id;
-        item.onclick = function () { marcarNotificacionLeidaPT(n.id); };
-        item.innerHTML = '<div class="notif-p-title">' + esc(n.titulo) + ' <span class="notif-p-nueva">● nueva</span></div>'
-          + '<div class="notif-p-body">' + esc(n.contenido) + '</div>'
-          + '<div class="notif-p-time">' + esc(n.fecha) + '</div>';
-        if (cont) cont.insertBefore(item, cont.firstChild);
-      });
-      if (nuevas.length) showToast(nuevas.length === 1 ? 'Nueva notificación: ' + nuevas[0].titulo : nuevas.length + ' notificaciones nuevas.', 'info');
+    onNotificaciones: function (noLeidas, nuevas, ultimoId, datos) {
+      const llegaron = Notificaciones.aplicarPolling(datos);
+      sumarRecientesPT(datos);
+      renderNotifPanelPT();
+      if (llegaron.length) showToast(llegaron.length === 1 ? 'Nueva notificación: ' + llegaron[0].titulo : llegaron.length + ' notificaciones nuevas.', 'info');
       ultimaNotifIdPT = Math.max(ultimaNotifIdPT, ultimoId || 0);
-      actualizarBadgeNotifPT(noLeidas);
     }
   }
 });
