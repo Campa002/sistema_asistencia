@@ -34,6 +34,28 @@ class AvisoAutomatico {
         }
     }
 
+    /**
+     * Como avisar(), pero si ya existía esa clave para ese destinatario le
+     * pone el texto nuevo y, si cambió, la deja otra vez sin leer (un mensaje
+     * más en la misma conversación, otra materia justificada el mismo día).
+     */
+    public static function avisarOActualizar(int $destinoId, string $rolDestino, string $clave, string $titulo, string $texto,
+                                             string $prioridad = 'normal', ?int $alumnoId = null, ?int $creadoPor = null): void {
+        if (self::avisar($destinoId, $rolDestino, $clave, $titulo, $texto, $prioridad, $alumnoId, $creadoPor)) return;
+        try {
+            $db = Database::getConnection();
+            $stmt = $db->prepare("UPDATE notificaciones SET titulo = ?, contenido = ?, created_at = NOW(), activo = 1
+                                  WHERE usuario_destino_id = ? AND clave_dedup = ? AND (titulo <> ? OR contenido <> ?)");
+            $stmt->execute([mb_substr($titulo, 0, 255), $texto, $destinoId, $clave, mb_substr($titulo, 0, 255), $texto]);
+            if ($stmt->rowCount() > 0) {
+                $db->prepare("DELETE nl FROM notificaciones_leidas nl
+                              JOIN notificaciones n ON n.id = nl.notificacion_id
+                              WHERE n.usuario_destino_id = ? AND n.clave_dedup = ? AND nl.usuario_id = ?")
+                   ->execute([$destinoId, $clave, $destinoId]);
+            }
+        } catch (Throwable $e) { /* best effort */ }
+    }
+
     /** Alumno: el Directivo aprobó o rechazó la vinculación con su padre/tutor. */
     public static function vinculacion(int $solicitudId, int $alumnoId, int $tutorId, bool $aprobada, string $motivo, int $directivoId): void {
         try {
@@ -51,68 +73,57 @@ class AvisoAutomatico {
         } catch (Throwable $e) { /* best effort */ }
     }
 
-    /** Alumno y sus tutores: una justificación fue aprobada o rechazada. */
+    /**
+     * Alumno y sus tutores: una justificación fue aprobada o rechazada. Las
+     * justificaciones se envían una por materia: las del mismo día con el
+     * mismo resultado van en una sola notificación, que suma las materias.
+     */
     public static function justificacionResuelta(int $justificacionId, int $revisorId): void {
         try {
-            $db = Database::getConnection();
-            $stmt = $db->prepare("SELECT j.id, j.estado, j.comentario_revisor, j.alumno_id, reg.fecha, m.nombre AS materia,
-                                         u.nombre, u.apellido
-                                  FROM justificaciones j
-                                  JOIN detalles_asistencia da ON da.id = j.detalle_id
-                                  JOIN registros_asistencia reg ON reg.id = da.registro_id
-                                  JOIN materias m ON m.id = reg.materia_id
-                                  JOIN usuarios u ON u.id = j.alumno_id
-                                  WHERE j.id = ?");
-            $stmt->execute([$justificacionId]);
-            $j = $stmt->fetch(PDO::FETCH_ASSOC);
+            $j = self::justificacion($justificacionId);
             if (!$j || !in_array($j['estado'], ['aprobada', 'rechazada'], true)) return;
-
             $aprobada = $j['estado'] === 'aprobada';
+            $alumnoId = (int) $j['alumno_id'];
+            $del = self::delMismoDia($alumnoId, $j['fecha'], $j['estado']);
+            $materias = self::listaMaterias(array_column($del, 'materia'));
+            $comentarios = array_values(array_unique(array_filter(array_map('trim', array_column($del, 'comentario_revisor')))));
             $fecha = date('d/m/Y', strtotime($j['fecha']));
-            $comentario = trim((string) $j['comentario_revisor']);
             $nombre = trim($j['nombre'] . ' ' . $j['apellido']);
             $titulo = $aprobada ? 'Justificación aprobada' : 'Justificación rechazada';
-            $detalle = $aprobada
-                ? "queda como ausencia justificada."
-                : "sigue como ausencia." . ($comentario !== '' ? "\nMotivo: $comentario" : '');
-            if ($aprobada && $comentario !== '') $detalle .= "\nComentario: $comentario";
+            $resultado = ($aprobada ? 'aprobada' : 'rechazada') . ': '
+                . ($aprobada ? 'queda como ausencia justificada.' : 'sigue como ausencia.')
+                . ($comentarios ? "\n" . ($aprobada ? 'Comentario' : 'Motivo') . ': ' . implode(' ', $comentarios) : '');
+            $clave = "justif:$alumnoId:{$j['fecha']}:{$j['estado']}";
+            $prioridad = $aprobada ? 'normal' : 'alta';
 
-            $alumnoId = (int) $j['alumno_id'];
-            self::avisar($alumnoId, 'alumno', "justif:$justificacionId", $titulo,
-                "La justificación de tu ausencia del $fecha en {$j['materia']} fue " . ($aprobada ? 'aprobada' : 'rechazada') . ": $detalle",
-                $aprobada ? 'normal' : 'alta', $alumnoId, $revisorId);
+            self::avisarOActualizar($alumnoId, 'alumno', $clave, $titulo,
+                "La justificación de tu ausencia del $fecha en $materias fue $resultado",
+                $prioridad, $alumnoId, $revisorId);
             foreach (self::tutoresDe($alumnoId) as $tutorId) {
-                self::avisar($tutorId, 'padre_tutor', "justif:$justificacionId", "$titulo: $nombre",
-                    "La justificación de la ausencia de $nombre del $fecha en {$j['materia']} fue " . ($aprobada ? 'aprobada' : 'rechazada') . ": $detalle",
-                    $aprobada ? 'normal' : 'alta', $alumnoId, $revisorId);
+                self::avisarOActualizar($tutorId, 'padre_tutor', $clave, "$titulo: $nombre",
+                    "La justificación de la ausencia de $nombre del $fecha en $materias fue $resultado",
+                    $prioridad, $alumnoId, $revisorId);
             }
         } catch (Throwable $e) { /* best effort */ }
     }
 
-    /** Preceptores del curso: llegó una justificación para revisar. */
+    /** Preceptores del curso: llegó una justificación para revisar (una por alumno y día). */
     public static function justificacionPendiente(int $justificacionId, int $enviadoPor): void {
         try {
-            $db = Database::getConnection();
-            $stmt = $db->prepare("SELECT j.id, j.alumno_id, j.tipo, reg.fecha, reg.curso_id, m.nombre AS materia, u.nombre, u.apellido
-                                  FROM justificaciones j
-                                  JOIN detalles_asistencia da ON da.id = j.detalle_id
-                                  JOIN registros_asistencia reg ON reg.id = da.registro_id
-                                  JOIN materias m ON m.id = reg.materia_id
-                                  JOIN usuarios u ON u.id = j.alumno_id
-                                  WHERE j.id = ? AND j.estado = 'pendiente'");
-            $stmt->execute([$justificacionId]);
-            $j = $stmt->fetch(PDO::FETCH_ASSOC);
-            if (!$j) return;
-            $stmtP = $db->prepare("SELECT u.id FROM preceptor_cursos pc
+            $j = self::justificacion($justificacionId);
+            if (!$j || $j['estado'] !== 'pendiente') return;
+            $alumnoId = (int) $j['alumno_id'];
+            $materias = self::listaMaterias(array_column(self::delMismoDia($alumnoId, $j['fecha'], 'pendiente'), 'materia'));
+            $stmtP = Database::getConnection()->prepare("SELECT u.id FROM preceptor_cursos pc
                                    JOIN usuarios u ON u.id = pc.preceptor_id AND u.estado = 'activo'
                                    WHERE pc.curso_id = ? AND pc.activo = 1");
             $stmtP->execute([(int) $j['curso_id']]);
             $nombre = trim($j['apellido'] . ', ' . $j['nombre'], ', ');
             $fecha = date('d/m/Y', strtotime($j['fecha']));
             foreach ($stmtP->fetchAll(PDO::FETCH_COLUMN) as $preceptorId) {
-                self::avisar((int) $preceptorId, 'preceptor', "justif_pend:$justificacionId", "Justificación para revisar: $nombre",
-                    "Llegó una justificación de la ausencia de $nombre del $fecha en {$j['materia']}. Revisala en Justificaciones.",
-                    'normal', (int) $j['alumno_id'], $enviadoPor);
+                self::avisarOActualizar((int) $preceptorId, 'preceptor', "justif_pend:$alumnoId:{$j['fecha']}", "Justificación para revisar: $nombre",
+                    "Llegó una justificación de la ausencia de $nombre del $fecha en $materias. Revisala en Justificaciones.",
+                    'normal', $alumnoId, $enviadoPor);
             }
         } catch (Throwable $e) { /* best effort */ }
     }
@@ -167,17 +178,7 @@ class AvisoAutomatico {
                 $clave = "msg:$conversacionId";
                 $titulo = "Mensaje nuevo de $nombre";
                 $texto = "Te escribió $nombre (" . ($nombres[$remitente['rol']] ?? $remitente['rol']) . "):\n\"$vista\"\nRespondé desde Mensajes.";
-                if (!self::avisar((int) $dest['id'], $dest['rol'], $clave, $titulo, $texto, 'normal', null, $remitenteId)) {
-                    // Ya había un aviso de esta conversación: se actualiza con
-                    // el último mensaje y vuelve a quedar sin leer.
-                    $db->prepare("UPDATE notificaciones SET titulo = ?, contenido = ?, created_at = NOW(), activo = 1
-                                  WHERE usuario_destino_id = ? AND clave_dedup = ?")
-                       ->execute([$titulo, $texto, (int) $dest['id'], $clave]);
-                    $db->prepare("DELETE nl FROM notificaciones_leidas nl
-                                  JOIN notificaciones n ON n.id = nl.notificacion_id
-                                  WHERE n.usuario_destino_id = ? AND n.clave_dedup = ? AND nl.usuario_id = ?")
-                       ->execute([(int) $dest['id'], $clave, (int) $dest['id']]);
-                }
+                self::avisarOActualizar((int) $dest['id'], $dest['rol'], $clave, $titulo, $texto, 'normal', null, $remitenteId);
             }
         } catch (Throwable $e) { /* best effort */ }
     }
@@ -195,26 +196,66 @@ class AvisoAutomatico {
     public static function reemplazo(int $reemplazoId, int $directivoId): void {
         try {
             $db = Database::getConnection();
-            $stmt = $db->prepare("SELECT rp.*, c.anio, c.division, m.nombre AS materia, t.nombre AS titular_nombre, t.apellido AS titular_apellido
+            $stmt = $db->prepare("SELECT rp.*, c.anio, c.division, t.nombre AS titular_nombre, t.apellido AS titular_apellido
                                   FROM reemplazos_preceptores rp
                                   LEFT JOIN cursos c ON c.id = rp.curso_id
-                                  LEFT JOIN materias m ON m.id = rp.materia_id
                                   LEFT JOIN usuarios t ON t.id = rp.preceptor_titular_id
                                   WHERE rp.id = ?");
             $stmt->execute([$reemplazoId]);
             $r = $stmt->fetch(PDO::FETCH_ASSOC);
-            if (!$r || empty($r['preceptor_reemplazante_id'])) return;
+            if (!$r || empty($r['preceptor_reemplazante_id']) || $r['estado'] !== 'asignado') return;
+            $reemplazante = (int) $r['preceptor_reemplazante_id'];
+            // Los pedidos son por clase: las del mismo curso y día que cubre
+            // este preceptor van en un solo aviso, con todas las materias.
+            $stmtM = $db->prepare("SELECT m.nombre FROM reemplazos_preceptores rp
+                                   LEFT JOIN materias m ON m.id = rp.materia_id
+                                   WHERE rp.curso_id = ? AND rp.fecha = ? AND rp.preceptor_reemplazante_id = ? AND rp.estado = 'asignado'
+                                   ORDER BY rp.id");
+            $stmtM->execute([(int) $r['curso_id'], $r['fecha'], $reemplazante]);
+            $materias = array_values(array_filter($stmtM->fetchAll(PDO::FETCH_COLUMN)));
             $fecha = date('d/m/Y', strtotime($r['fecha']));
             $curso = $r['anio'] !== null ? $r['anio'] . '° ' . $r['division'] : 'el curso';
             $turno = $r['turno'] ? ' (turno ' . $r['turno'] . ')' : '';
-            $materia = $r['materia'] ? ", en {$r['materia']}" : '';
             $titular = trim(($r['titular_nombre'] ?? '') . ' ' . ($r['titular_apellido'] ?? ''));
-            $texto = "Cubrís a $titular el $fecha en $curso$turno$materia. Tomá la asistencia de ese curso desde Asistencia."
+            $texto = "Cubrís a $titular el $fecha en $curso$turno" . ($materias ? ': ' . self::listaMaterias($materias) : '')
+                . ". Tomá la asistencia de ese curso desde Asistencia."
                 . (!empty($r['motivo']) ? "\nMotivo: {$r['motivo']}" : '');
-            // La clave incluye al reemplazante: si la Dirección reasigna, el nuevo también recibe el aviso.
-            self::avisar((int) $r['preceptor_reemplazante_id'], 'preceptor', "reemplazo:$reemplazoId:" . (int) $r['preceptor_reemplazante_id'],
+            self::avisarOActualizar($reemplazante, 'preceptor', "reemplazo:{$r['curso_id']}:{$r['fecha']}:$reemplazante",
                 "Reemplazo asignado: $curso, $fecha", $texto, 'alta', null, $directivoId);
         } catch (Throwable $e) { /* best effort */ }
+    }
+
+    private static function justificacion(int $id): ?array {
+        $stmt = Database::getConnection()->prepare("SELECT j.id, j.estado, j.alumno_id, reg.fecha, reg.curso_id, u.nombre, u.apellido
+                                                    FROM justificaciones j
+                                                    JOIN detalles_asistencia da ON da.id = j.detalle_id
+                                                    JOIN registros_asistencia reg ON reg.id = da.registro_id
+                                                    JOIN usuarios u ON u.id = j.alumno_id
+                                                    WHERE j.id = ?");
+        $stmt->execute([$id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /** Justificaciones del alumno para las clases de ese día, en ese estado, con la materia. */
+    private static function delMismoDia(int $alumnoId, string $fecha, string $estado): array {
+        $stmt = Database::getConnection()->prepare("SELECT j.id, j.comentario_revisor, m.nombre AS materia
+                                                    FROM justificaciones j
+                                                    JOIN detalles_asistencia da ON da.id = j.detalle_id
+                                                    JOIN registros_asistencia reg ON reg.id = da.registro_id
+                                                    JOIN materias m ON m.id = reg.materia_id
+                                                    WHERE j.alumno_id = ? AND reg.fecha = ? AND j.estado = ? AND reg.estado != 'anulada'
+                                                    ORDER BY reg.hora_inicio, j.id");
+        $stmt->execute([$alumnoId, $fecha, $estado]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** "Matemática", "Matemática e Inglés", "Matemática, Inglés y Física". */
+    private static function listaMaterias(array $materias): string {
+        $materias = array_values(array_unique($materias));
+        if (count($materias) <= 1) return $materias[0] ?? 'una materia';
+        $ultima = array_pop($materias);
+        $conector = preg_match('/^(i|hi)/iu', $ultima) ? ' e ' : ' y ';
+        return implode(', ', $materias) . $conector . $ultima;
     }
 
     private static function usuario(int $id): ?array {
