@@ -167,3 +167,32 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   Alumno y en el Padre/Tutor.
 - [ ] Un comunicado vencido aparece como "Vencido" en el Directivo y ya no
   se muestra en los demás paneles.
+- [ ] En la demo cada comunicado aparece una sola vez (antes había copias
+  repetidas; `updates.sql` las borra).
+
+## 15. Asistencia del alumno y del tutor (lucas.alumno@ y carlos.padre@)
+- [ ] Panel del alumno: no aparece "calificaciones"; "Mis faltas por
+  materia" coincide con la base, ordenada de más a menos faltas y en rojo
+  las materias con menos de 75 %.
+- [ ] Días con clase y porcentaje: el mismo número en el Inicio y la
+  Asistencia del alumno, el Resumen y el Registro del tutor, el directorio
+  del Preceptor, la Asistencia por curso del Directivo y los Reportes del
+  Admin (pantalla, CSV y PDF).
+- [ ] Advertencia de faltas: con pocas faltas aparece junto a la
+  asistencia; con 20 o más, arriba de todo; con 28, "Llegaste a 28
+  faltas…" (alumno) y "Lucas llegó a 28 faltas…" (tutor).
+- [ ] Calendario del alumno: los días con datos se ven clickeables; tocar
+  el 1/6 muestra cada clase (horario, turno, materia, estado, "Se retiró
+  11:20") y "Sumó 0,5 falta"; el día queda marcado. Un sábado dice "No
+  hubo clase este día".
+- [ ] `index.php?page=alumno/detalle_dia_ajax&fecha=2026-02-30` responde
+  422; agregar `&alumno_id=` de otro alumno devuelve igual los datos
+  propios. Con otro rol responde 403.
+- [ ] Registros recientes (alumno y tutor): los últimos 10 días con clase,
+  sin columna E/S, con "Presente en todas las clases", "Ausente en todos
+  los horarios" o solo las clases con novedades.
+- [ ] Registro del tutor: cada día con clase del mes, con la falta del día;
+  tocarlo abre el detalle y tocarlo de nuevo lo cierra.
+  `padre_tutor/detalle_dia_ajax` con un alumno no vinculado, con un vínculo
+  pendiente o sin `alumno_id` responde 403.
+- [ ] En el celular (390 px) el detalle entra sin desplazarse de costado.

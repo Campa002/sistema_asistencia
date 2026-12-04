@@ -274,3 +274,20 @@ SET @sql := (SELECT IF(COUNT(*) = 1,
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'intentos_codigo'
     AND COLUMN_COMMENT LIKE BINARY '%Ã%');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- ---------------------------------------------------------------------
+-- Etapa 6 — Comunicados de demostración repetidos
+-- ---------------------------------------------------------------------
+-- La carga de demostración dejó cada uno de sus 6 comunicados repetido 5
+-- veces (ids 100 a 129: mismo título y texto). Se deja el de menor id de
+-- cada uno y se borran las copias con sus lecturas. Solo toca ese rango de
+-- ids de la demo: los comunicados publicados por la escuela no se tocan.
+-- Correrlo de nuevo no cambia nada.
+DELETE nl FROM notificaciones_leidas nl
+  JOIN notificaciones n ON n.id = nl.notificacion_id
+  JOIN notificaciones m ON m.titulo = n.titulo AND m.contenido = n.contenido AND m.tipo = n.tipo AND m.id < n.id
+ WHERE n.id BETWEEN 100 AND 129 AND m.id BETWEEN 100 AND 129;
+
+DELETE n FROM notificaciones n
+  JOIN notificaciones m ON m.titulo = n.titulo AND m.contenido = n.contenido AND m.tipo = n.tipo AND m.id < n.id
+ WHERE n.id BETWEEN 100 AND 129 AND m.id BETWEEN 100 AND 129;

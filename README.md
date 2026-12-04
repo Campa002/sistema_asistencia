@@ -23,8 +23,8 @@ reportes.
 | **Administrador** | Usuarios (incluido restablecer contraseñas), cursos, materias, cierre mensual, reportes CSV/PDF, configuración, backups, mensajes institucionales. Ve los comunicados, pero no los publica. |
 | **Directivo** | Aprueba alumnos (y los matricula) y vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional, corrige meses cerrados y resuelve justificaciones fuera de término (Correcciones, con auditoría), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
 | **Preceptor** | Toma asistencia por materia (con regla de 15 minutos), edita dentro del mes abierto, registra retiros anticipados, aprueba/rechaza justificaciones, mensajes con tutores y Administración. |
-| **Alumno** | Consulta su asistencia, faltas, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |
-| **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados, envía justificaciones y conversa con el preceptor. Crea su contraseña en "Primer acceso" con un código que le entrega la Dirección. |
+| **Alumno** | Consulta su asistencia (días con clase, faltas, porcentaje y faltas por materia), el detalle de cada día con clase, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |
+| **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados (los mismos números y el mismo detalle por día que ve el alumno), envía justificaciones y conversa con el preceptor. Crea su contraseña en "Primer acceso" con un código que le entrega la Dirección. |
 
 ## Menú de cada rol
 
@@ -55,6 +55,36 @@ propio de esa pantalla.
   inferior.
 - Si después de actualizar el sistema se ve el diseño viejo, ver
   [`guia_instalacion.md`](eest-asistencia/guia_instalacion.md) (borrar los datos del sitio y recargar).
+
+## Asistencia del alumno y del tutor
+
+- **Días con clase:** días del ciclo lectivo, hasta hoy, en los que el
+  curso del alumno tuvo al menos una toma de asistencia (no anulada).
+  **Porcentaje de asistencia** = (días con clase − faltas) / días con
+  clase, con un decimal. Las faltas son las oficiales
+  (`resumen_asistencia_diaria`). El mismo número aparece en el Alumno, el
+  Padre/Tutor, el Preceptor, el Directivo y los Reportes del Admin (también
+  en el CSV y el PDF). Ver `docs/reglas_del_sistema.md` §12.
+- **Mis faltas por materia (Alumno):** clases y faltas de cada materia con
+  el peso de cada estado. La suma puede superar el total oficial porque el
+  tope de 1 falta por día se aplica al total del día.
+- **Advertencia del máximo de faltas:** en rojo en el Alumno y en el
+  Padre/Tutor. Pasa arriba de todo desde las 20 faltas y, al llegar a 28,
+  avisa que hay que pedir una extensión a los directivos.
+- **Detalle de cada día:** en el calendario del Alumno (Asistencia) y en el
+  Registro del Padre/Tutor, cada día con clase se puede tocar: muestra cada
+  clase con horario, turno, materia, estado (presente, tarde con la hora,
+  ausente, retirado con la hora o justificado) y la falta que sumó cada
+  turno. Los días sin tomas dicen "No hubo clase este día" o "Sin toma de
+  asistencia".
+- **Registros recientes:** los últimos 10 días con clase, del más nuevo al
+  más viejo, con la falta del día y "Presente en todas las clases",
+  "Ausente en todos los horarios" o una línea por cada clase con novedades
+  (por ejemplo `08:35–11:55 · Mañana · Física · Ausente`).
+- El detalle se pide a `alumno/detalle_dia_ajax?fecha=AAAA-MM-DD` (siempre
+  del alumno que inició sesión) y a
+  `padre_tutor/detalle_dia_ajax?fecha=AAAA-MM-DD&alumno_id=N` (solo hijos
+  con vinculación aprobada; si no, 403). Una fecha inválida responde 422.
 
 ## Instalación en XAMPP
 
@@ -110,8 +140,8 @@ Si un usuario olvida su contraseña, el Administrador le asigna una provisoria d
 | `preceptor@eest1.edu.ar` | María Sánchez | Preceptor | sin cursos | Panel sin cursos; permisos (no puede ver registros de otros cursos); también figura en reemplazos demo. |
 | `sofia.pereyra@`, `martin.gomez@`, `paula.rivas@`, `diego.fernandez@`, `valeria.suarez@eest1.edu.ar` | Sofía Pereyra, Martín Gómez, Paula Rivas, Diego Fernández, Valeria Suárez | Preceptor | sin cursos | Titulares y reemplazantes de los reemplazos demo (panel del Directivo). |
 | `mariela.basarte@eest1.edu.ar` (y los otros 15 preceptores de la escuela) | nombres reales | Preceptor real | sus cursos reales | Contraseña provisoria: el sistema obliga a cambiarla al entrar. |
-| `lucas.alumno@eest1.edu.ar` | Lucas Morales | Alumno | 4° 1ª (doble turno) | Panel del alumno con historial, faltas, "Sin toma", el horario de 4° 1ª, notificaciones y vincular tutor. |
-| `carlos.padre@eest1.edu.ar` | Carlos Morales | Padre/Tutor | hijo: Lucas (4° 1ª) | Asistencia del hijo, justificaciones, mensajes con el preceptor. |
+| `lucas.alumno@eest1.edu.ar` | Lucas Morales | Alumno | 4° 1ª (doble turno) | Panel del alumno con días con clase, faltas por materia, el calendario con el detalle de cada día (por ejemplo el 1/6), registros recientes, "Sin toma", el horario de 4° 1ª, notificaciones y vincular tutor. |
+| `carlos.padre@eest1.edu.ar` | Carlos Morales | Padre/Tutor | hijo: Lucas (4° 1ª) | Asistencia del hijo (Registro con el detalle de cada día), justificaciones, mensajes con el preceptor. |
 | `alumno.demo@alumnos.eest1.edu.ar` | Julián Castillo | Alumno | sin curso | Aparece en el diagnóstico de `updates.sql` (alumno activo sin curso); en Horarios ve el aviso de que todavía no tiene curso. |
 | `alumno.pendiente.demo@alumnos.eest1.edu.ar` | Valentina Ortiz | Alumno pendiente | pidió 7° 2ª | No puede entrar hasta que el Directivo apruebe la solicitud. |
 | `tutor.demo@familias.eest1.edu.ar` | Sergio Medina | Padre/Tutor | sin hijos vinculados | Panel del tutor sin alumnos. |
@@ -126,7 +156,9 @@ php eest-asistencia/tests/run.php
 
 En XAMPP: `C:\xampp\php\php.exe tests\run.php` desde la carpeta
 `eest-asistencia`. Prueban, sin base de datos, el cálculo de faltas, la
-regla de 15 minutos, el cierre mensual y los umbrales de alertas. El
+regla de 15 minutos, el cierre mensual, los umbrales de alertas, los días
+con clase y el porcentaje, las faltas por materia, la advertencia del
+máximo de faltas y el armado del detalle de cada día. El
 checklist de pruebas manuales está en
 [`eest-asistencia/tests/integracion.md`](eest-asistencia/tests/integracion.md).
 
