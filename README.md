@@ -95,6 +95,11 @@ Guía paso a paso: [`eest-asistencia/guia_instalacion.md`](eest-asistencia/guia_
 3. Importar **solo** `sql/eest_asistencia.sql`. Trae la estructura completa,
    los datos reales de la escuela (cursos, turnos, materias, horario y
    preceptores) y datos demo para probar. No hace falta recalcular nada.
+   Pesa unos 37 MB y entra en el límite de 40 MB de XAMPP; si phpMyAdmin
+   muestra un límite más bajo, importar en su lugar
+   `sql/eest_asistencia.sql.zip` (2 MB, mismo contenido: phpMyAdmin lo
+   descomprime solo). Por consola:
+   `C:\xampp\mysql\bin\mysql.exe -u root eest_asistencia < sql\eest_asistencia.sql`.
 4. Abrir `http://localhost/eest-asistencia/public/index.php` y entrar con
    un usuario demo (contraseña `password`).
 
@@ -145,8 +150,38 @@ Si un usuario olvida su contraseña, el Administrador le asigna una provisoria d
 | `alumno.demo@alumnos.eest1.edu.ar` | Julián Castillo | Alumno | sin curso | Aparece en el diagnóstico de `updates.sql` (alumno activo sin curso); en Horarios ve el aviso de que todavía no tiene curso. |
 | `alumno.pendiente.demo@alumnos.eest1.edu.ar` | Valentina Ortiz | Alumno pendiente | pidió 7° 2ª | No puede entrar hasta que el Directivo apruebe la solicitud. |
 | `tutor.demo@familias.eest1.edu.ar` | Sergio Medina | Padre/Tutor | sin hijos vinculados | Panel del tutor sin alumnos. |
-| `agustin.acuna1@alumnos.eest1.edu.ar` … (40 alumnos, ids 100–139) | Agustín Acuña, … | Alumno | 14 cursos distintos | Datos para reportes y paneles (por ejemplo `agustin.acuna1@` está en 4° 1ª). |
-| `tutor.acuna1@familias.eest1.edu.ar` … (40 tutores, ids 200–239) | Carlos Acuña, … | Padre/Tutor | 34 vinculaciones aprobadas y 6 pendientes | Vinculaciones pendientes para el Directivo; tutores con hijo. |
+| `nombre.apellido@alumnos.eest1.edu.ar` (unos 285 alumnos ficticios) | por ejemplo Tomás Ferreyra | Alumno | los 26 cursos | Asistencia día por día de todo el ciclo lectivo, generada con `scripts/generar_datos_demo.php`. |
+| `nombre.apellido@familias.eest1.edu.ar` (unos 270 tutores ficticios) | por ejemplo Leonardo Ramos | Padre/Tutor | hijos en esos cursos | Justificaciones, mensajes con el preceptor; algunos con dos hijos y algunos con vinculaciones pendientes o rechazadas. |
+
+### Casos para mostrar
+
+Con la base recién importada (datos hasta el 3/12/2026):
+
+| Para mostrar | Usuario | Qué se ve |
+|---|---|---|
+| Alumno con más de 28 faltas | `tomas.ferreyra@alumnos.eest1.edu.ar` (2° 2ª, Ciclo Básico) | 35,25 faltas: aviso de máximo alcanzado, alertas de 10, 20 y 28 y acta labrada. Es el primero del ranking de Reportes. |
+| Alumno con 20 faltas | `ciro.benitez@alumnos.eest1.edu.ar` (4° 3ª, Electrónica, turno tarde) | Exactamente 20 faltas: advertencia de faltas y acta de 20. |
+| Tutor con dos hijos | `leonardo.ramos@familias.eest1.edu.ar` | Dylan (1° 1ª) y Gonzalo Ramos (3° 1ª): elige el hijo en su panel. |
+| Tutor de un alumno con muchas faltas | `ines.nunez@familias.eest1.edu.ar` | Madre de Tomás Ferreyra: ve el aviso de máximo y las justificaciones enviadas. |
+| Curso con más ausentismo | Admin → Reportes → Ciclo lectivo | 2° 2ª Ciclo Básico (5,8 % de ausentismo) encabeza el ranking de cursos. |
+| Alertas y actas | `directivo@eest1.edu.ar` | Alumnos con 10, 20 y 28 faltas del ciclo y las actas labradas. |
+
+Los números cambian si la demo se actualiza hasta otra fecha (ver abajo).
+
+### Actualizar la demo hasta hoy
+
+`eest_asistencia.sql` trae asistencias hasta el 3/12/2026. Para sumar los
+días de clase que faltan hasta ayer (sin tocar los anteriores), desde la
+carpeta `eest-asistencia`:
+
+```bash
+php scripts/generar_datos_demo.php --continuar
+```
+
+En XAMPP: `C:\xampp\php\php.exe scripts\generar_datos_demo.php --continuar`.
+Sin `--continuar` borra los datos demo y genera todo el ciclo de nuevo
+(tarda un par de minutos; siempre los mismos datos). No se corre sobre
+una base con alumnos reales: si los encuentra, se detiene.
 
 ## Tests
 

@@ -104,6 +104,28 @@ Para probar flujos especiales:
 - `alumno.pendiente.demo@alumnos.eest1.edu.ar` / `password`: alumno con
   solicitud pendiente; no puede entrar hasta que el Directivo la apruebe.
 
+Casos para mostrar (datos hasta el 3/12/2026):
+
+| Para mostrar | Email | Qué se ve |
+|---|---|---|
+| Alumno con más de 28 faltas | `tomas.ferreyra@alumnos.eest1.edu.ar` | 35,25 faltas en 2° 2ª: aviso de máximo y acta. |
+| Alumno con 20 faltas | `ciro.benitez@alumnos.eest1.edu.ar` | 20 faltas en 4° 3ª: advertencia y acta de 20. |
+| Tutor con dos hijos | `leonardo.ramos@familias.eest1.edu.ar` | Dylan (1° 1ª) y Gonzalo Ramos (3° 1ª). |
+| Curso con más ausentismo | Admin → Reportes | 2° 2ª Ciclo Básico encabeza el ranking de cursos. |
+
+### Actualizar la demo hasta hoy
+
+La base trae asistencias hasta el 3/12/2026. Para agregar los días de
+clase que faltan hasta ayer, en una consola (cmd) dentro de la carpeta del
+proyecto:
+
+```
+C:\xampp\php\php.exe scripts\generar_datos_demo.php --continuar
+```
+
+No cambia los días anteriores. Sin `--continuar` vuelve a generar toda la
+demo desde marzo (tarda un par de minutos).
+
 ## 8. Probar el cierre de sesión
 
 En cada panel: **Cerrar sesión** → vuelve al login → botón **Atrás** del
