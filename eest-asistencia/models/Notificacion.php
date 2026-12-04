@@ -284,6 +284,7 @@ class Notificacion {
             'prioridad' => $n['prioridad'],
             'fecha' => format_date_short_argentina($publicado),
             'fechaHora' => date('d/m/Y H:i', strtotime($publicado)),
+            'orden' => strtotime($publicado),
             'leida' => (bool) ($n['leida'] ?? false),
             'vencido' => (bool) ($n['vencido'] ?? false),
         ];

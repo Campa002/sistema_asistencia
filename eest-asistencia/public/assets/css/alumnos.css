@@ -36,16 +36,6 @@
 .resumen-etiqueta { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; line-height: 1.25; color: var(--support-gray); }
 .resumen-valor { font-size: 24px; font-weight: 800; }
 
-/* Avisos recientes */
-.aviso-item { display: flex; gap: 12px; background: #F8F9FA; border-radius: 10px; padding: 12px; margin-bottom: 10px; border-left: 4px solid var(--accent); }
-.aviso-item:last-child { margin-bottom: 0; }
-.aviso-icono { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: #E8F4FC; color: var(--accent); }
-.aviso-item--verde { border-left-color: var(--success); }
-.aviso-item--verde .aviso-icono { background: #D4EDDA; color: var(--success); }
-.aviso-titulo { font-size: 14px; font-weight: 700; color: var(--primary-dark); margin-bottom: 3px; }
-.aviso-descripcion { font-size: 13px; color: var(--support-gray); margin-bottom: 4px; }
-.aviso-tiempo { font-size: 12px; color: var(--support-gray); }
-
 /* Notificaciones (tarjeta del Panel y pantalla Notificaciones) */
 .notificacion-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #F1F3F5; }
 .notificacion-item:last-child { border-bottom: none; }
@@ -53,6 +43,7 @@
 .notificacion-dot.verde { background: var(--success); }
 .notificacion-dot.amarillo { background: #F39C12; }
 .notificacion-dot.rojo { background: var(--danger); }
+.notificacion-dot.azul { background: var(--accent); }
 .notificacion-texto { font-size: 14px; font-weight: 600; color: var(--primary-dark); line-height: 1.4; }
 .notificacion-tiempo { font-size: 12px; color: var(--support-gray); margin-top: 3px; }
 .notif-alumno { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #F1F3F5; }

@@ -4,7 +4,7 @@
  * Admin con primer_acceso = 1). El router solo deja llegar acá con sesión
  * iniciada y mientras el cambio esté pendiente.
  */
-$css_path = url('assets/css/styles.css?v=8');
+$css_path = url('assets/css/styles.css?v=9');
 $nombreUsuario = trim(($_SESSION['nombre'] ?? '') . ' ' . ($_SESSION['apellido'] ?? ''));
 ?>
 <!DOCTYPE html>

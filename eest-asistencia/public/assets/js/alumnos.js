@@ -74,26 +74,25 @@
   };
 
 
-  // ─── Notificaciones (marcar como leída, H13) ───
+  // ─── Notificaciones (marcar como leída, H13; avisos y modal en notificaciones.js) ───
   let notificacionesAlumno = SD.notificaciones || [];
 
   function actualizarContadorNotif(valor) {
-    ['nav-notif-count', 'notif-badge-count'].forEach(function (id) {
-      const el = byId(id);
-      if (!el) return;
-      el.textContent = valor;
-      el.style.display = valor > 0 ? '' : 'none';
-    });
+    if (window.Notificaciones) Notificaciones.setNoLeidas(valor);
   }
 
   function renderNotificacionesAlumno() {
     const cont = byId('lista-notificaciones-alumno');
     if (!cont) return;
+    // Comunicados que el Directivo desactivó: ya no están en el estado común.
+    notificacionesAlumno = notificacionesAlumno.filter(function (n) {
+      return !window.Notificaciones || Notificaciones.obtener(n.id);
+    });
     if (notificacionesAlumno.length === 0) {
       cont.innerHTML = '<div class="estado-vacio">No tenés notificaciones.</div>';
       return;
     }
-    const colores = { alerta: 'rojo', aviso: 'verde', recordatorio: 'amarillo' };
+    const colores = { alerta: 'rojo', aviso: 'verde', recordatorio: 'amarillo', comunicado: 'azul' };
     cont.innerHTML = notificacionesAlumno.map(function (n) {
       return '<div class="notif-alumno' + (n.leida ? ' leida' : '') + '">' +
         '<div class="notificacion-dot ' + (colores[n.tipo] || 'verde') + '"></div>' +
@@ -118,6 +117,19 @@
       })
       .catch(function () { showToast('No se pudo marcar como leída. Verificá tu conexión.', 'error'); });
   };
+
+  // Agrega a la lista lo que trajo el polling (nuevas, reactivadas o editadas).
+  function sumarRecientes(datos) {
+    const ids = new Set(notificacionesAlumno.map(function (n) { return n.id; }));
+    (datos.recientes || datos.nuevas || []).forEach(function (n) {
+      if (!ids.has(n.id)) {
+        notificacionesAlumno.push((window.Notificaciones && Notificaciones.obtener(n.id)) || n);
+      }
+    });
+    notificacionesAlumno.sort(function (a, b) {
+      return (b.orden || 0) - (a.orden || 0) || b.id - a.id;
+    });
+  }
 
   // ─── Asignar Padre/Tutor ───
   const ETIQUETAS_ESTADO_TUTOR = { pendiente: 'Pendiente', aprobado: 'Aprobada', rechazado: 'Rechazada' };
@@ -231,6 +243,18 @@
       });
     }
 
+    // Avisos recientes y modal de detalle (comunes a Alumno, Tutor y Preceptor).
+    Notificaciones.iniciar({
+      rol: 'alumno',
+      csrfToken: SD.csrfToken,
+      avisos: SD.avisos,
+      conocidas: notificacionesAlumno,
+      noLeidas: SD.notifNoLeidas,
+      contadores: ['nav-notif-count', 'notif-badge-count'],
+      irANotificaciones: function () { window.mostrarPantalla('pantalla-notificaciones'); },
+      alMarcarLeida: function () { renderNotificacionesAlumno(); }
+    });
+
     // Polling de notificaciones cada 45 s (el alumno no tiene chat).
     if (window.Polling) {
       Polling.iniciar({
@@ -241,13 +265,12 @@
           ultimoId: function () {
             return notificacionesAlumno.reduce(function (max, n) { return Math.max(max, n.id); }, 0);
           },
-          onNotificaciones: function (noLeidas, nuevas) {
-            const ids = new Set(notificacionesAlumno.map(function (n) { return n.id; }));
-            const agregar = nuevas.filter(function (n) { return !ids.has(n.id); });
-            if (agregar.length) {
-              notificacionesAlumno = agregar.concat(notificacionesAlumno);
-              renderNotificacionesAlumno();
-              showToast(agregar.length === 1 ? 'Nueva notificación: ' + agregar[0].titulo : agregar.length + ' notificaciones nuevas.', 'info');
+          onNotificaciones: function (noLeidas, nuevas, ultimoId, datos) {
+            const llegaron = Notificaciones.aplicarPolling(datos);
+            sumarRecientes(datos);
+            renderNotificacionesAlumno();
+            if (llegaron.length) {
+              showToast(llegaron.length === 1 ? 'Nueva notificación: ' + llegaron[0].titulo : llegaron.length + ' notificaciones nuevas.', 'info');
             }
             actualizarContadorNotif(noLeidas);
           }

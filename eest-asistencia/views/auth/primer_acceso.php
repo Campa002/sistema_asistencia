@@ -4,7 +4,7 @@
  * El tutor crea su contraseña con email + DNI + código de 6 dígitos que le
  * entregó la Dirección al aprobar la vinculación (ver CodigoAcceso.php).
  */
-$css_path = url('assets/css/styles.css?v=8');
+$css_path = url('assets/css/styles.css?v=9');
 ?>
 <!DOCTYPE html>
 <html lang="es">

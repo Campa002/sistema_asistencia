@@ -502,7 +502,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
   ?>;
 </script>
 <script src="../public/assets/js/toast.js?v=2"></script>
-<script src="../public/assets/js/polling.js?v=2"></script>
+<script src="../public/assets/js/polling.js?v=3"></script>
 <script src="../public/assets/js/detalle-dia.js?v=2"></script>
 <script src="../public/assets/js/padretutor.js?v=14"></script>
 

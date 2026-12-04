@@ -48,7 +48,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 // Insignias del estado de las solicitudes de Padre/Tutor.
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=14">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=15">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -125,27 +125,9 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
             <?php if ($advertencia && $advertencia['nivel'] === 'normal') require __DIR__ . '/../layouts/advertencia_faltas.php'; ?>
           </div>
 
-          <!-- Avisos recientes -->
-          <div class="tarjeta-comun tarjeta-avisos">
-            <div class="tarjeta-comun-header">
-              <h3 class="tarjeta-comun-titulo">Avisos recientes</h3>
-              <button type="button" class="card-action-btn" onclick="mostrarPantalla('pantalla-asistencia')">Ver todos</button>
-            </div>
-            <?php if (empty($portal['avisos'])): ?>
-              <div class="texto-vacio">Sin avisos recientes.</div>
-            <?php else: foreach (array_slice($portal['avisos'], 0, 2) as $i => $aviso): ?>
-              <div class="aviso-item<?= $i === 1 ? ' aviso-item--verde' : '' ?>">
-                <div class="aviso-icono">
-                  <?= icono('mensajes', 17) ?>
-                </div>
-                <div>
-                  <div class="aviso-titulo"><?= e($aviso['titulo']) ?></div>
-                  <div class="aviso-descripcion"><?= e(mb_substr($aviso['contenido'], 0, 60)) ?><?= mb_strlen($aviso['contenido']) > 60 ? '...' : '' ?></div>
-                  <div class="aviso-tiempo"><?= e(format_date_short_argentina($aviso['created_at'])) ?></div>
-                </div>
-              </div>
-            <?php endforeach; endif; ?>
-          </div>
+          <!-- Avisos recientes (comunicados vigentes; cada uno abre el modal) -->
+          <?php $avisosRecientes = array_map([Notificacion::class, 'paraPanel'], $portal['avisos']);
+                require __DIR__ . '/../partials/avisos_recientes.php'; ?>
 
           <!-- Notificaciones -->
           <div class="tarjeta-comun tarjeta-notificaciones">
@@ -598,18 +580,15 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
     echo json_encode([
       'calendario' => $portal['calendario'],
       'csrfToken' => csrf_token(),
-      'notificaciones' => array_map(fn($n) => [
-        'id' => (int) $n['id'],
-        'titulo' => $n['titulo'],
-        'contenido' => $n['contenido'],
-        'tipo' => $n['tipo'],
-        'fecha' => format_date_short_argentina($n['created_at']),
-        'leida' => (bool) $n['leida'],
-      ], $portal['notificaciones']),
+      'notificaciones' => array_map([Notificacion::class, 'paraPanel'], $portal['notificaciones']),
+      'avisos' => array_map([Notificacion::class, 'paraPanel'], $portal['avisos']),
+      'notifNoLeidas' => $notifNoLeidas,
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
 <script src="../public/assets/js/toast.js?v=2"></script>
-<script src="../public/assets/js/polling.js?v=2"></script>
+<script src="../public/assets/js/polling.js?v=3"></script>
+<?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/detalle-dia.js?v=2"></script>
-<script src="../public/assets/js/alumnos.js?v=17"></script>
+<script src="../public/assets/js/notificaciones.js?v=1"></script>
+<script src="../public/assets/js/alumnos.js?v=18"></script>

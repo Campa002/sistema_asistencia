@@ -814,7 +814,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-<script src="<?= url('assets/js/polling.js?v=2') ?>"></script>
+<script src="<?= url('assets/js/polling.js?v=3') ?>"></script>
 <script>
 // Polling: mensajes nuevos de la conversación abierta y no leídos de la
 // bandeja cada 12 s, sin recargar la página.

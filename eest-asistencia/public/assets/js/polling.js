@@ -16,7 +16,9 @@
  *     notificaciones: {
  *       intervalo: 45000,
  *       ultimoId: function () { return idDeLaNotificacionMasNueva; },
- *       onNotificaciones: function (noLeidas, nuevas) {}
+ *       onNotificaciones: function (noLeidas, nuevas, ultimoId, datos) {}
+ *         // datos: la respuesta completa (con recientes/avisos/comunicadosIds
+ *         // en Alumno, Padre/Tutor y Preceptor; ver notificaciones.js)
  *     }
  *   });
  *
@@ -84,7 +86,7 @@
               cfg.onMensajes(parseInt(datos.get('conversacion_id'), 10), data.mensajes);
             }
           } else if (data.notificaciones && cfg.onNotificaciones) {
-            cfg.onNotificaciones(data.notificaciones.noLeidas, data.notificaciones.nuevas || [], data.notificaciones.ultimoId || 0);
+            cfg.onNotificaciones(data.notificaciones.noLeidas, data.notificaciones.nuevas || [], data.notificaciones.ultimoId || 0, data.notificaciones);
           }
         })
         .catch(function (e) {
