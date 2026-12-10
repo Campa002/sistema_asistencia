@@ -90,7 +90,7 @@ $filters = $data['filters'];
                                 <option value="1" <?= $filters['activo'] === '1' ? 'selected' : '' ?>>Activas</option>
                                 <option value="0" <?= $filters['activo'] === '0' ? 'selected' : '' ?>>Inactivas</option>
                             </select>
-                            <input type="text" name="busqueda" class="filter-input" placeholder="Buscar por nombre o código" value="<?= e($filters['busqueda']) ?>" style="min-width: 220px;">
+                            <input type="text" name="busqueda" class="filter-input" placeholder="Buscar por nombre o abreviatura" value="<?= e($filters['busqueda']) ?>" style="min-width: 220px;">
                             <button type="submit" class="btn btn-primary">Filtrar</button>
                             <a href="index.php?page=admin/materias" class="btn-outline" style="margin-left: auto;">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -107,7 +107,7 @@ $filters = $data['filters'];
                         <thead>
                             <tr class="fondo-celeste">
                                 <th class="th-tabla">Nombre de la Materia</th>
-                                <th class="th-tabla">Código</th>
+                                <th class="th-tabla">Abreviatura</th>
                                 <th class="th-tabla">Especialidad</th>
                                 <th class="th-tabla">Año</th>
                                 <th class="th-tabla">Estado</th>
@@ -120,7 +120,7 @@ $filters = $data['filters'];
                             <?php else: foreach ($materias as $materia): ?>
                                 <tr>
                                     <td style="padding: 16px 24px; font-size: 16px; font-weight: 700; color: #071D3A;"><?= e($materia['nombre']) ?></td>
-                                    <td style="padding: 16px 24px; font-size: 14px; color: #6C757D;"><?= e($materia['codigo'] ?? '—') ?></td>
+                                    <td style="padding: 16px 24px; font-size: 14px; color: #6C757D;"><?= e($materia['abreviatura'] ?? '—') ?></td>
                                     <td style="padding: 16px 24px; font-size: 14px; color: #6C757D;"><?= e($materia['especialidad_nombre'] ?? 'General') ?></td>
                                     <td style="padding: 16px 24px; font-size: 14px; color: #071D3A;"><?= $materia['anio_correspondiente'] ? e($materia['anio_correspondiente']) . '°' : '—' ?></td>
                                     <td class="celda">
@@ -175,8 +175,8 @@ $filters = $data['filters'];
                 </div>
                 <div class="form-grid-2">
                     <div>
-                        <label class="form-label">Código</label>
-                        <input type="text" name="codigo" class="filter-input form-control">
+                        <label class="form-label">Abreviatura</label>
+                        <input type="text" name="abreviatura" class="filter-input form-control">
                     </div>
                     <div>
                         <label class="form-label">Año correspondiente</label>
@@ -222,8 +222,8 @@ $filters = $data['filters'];
                 </div>
                 <div class="form-grid-2">
                     <div>
-                        <label class="form-label">Código</label>
-                        <input type="text" name="codigo" id="edit_codigo" class="filter-input form-control">
+                        <label class="form-label">Abreviatura</label>
+                        <input type="text" name="abreviatura" id="edit_abreviatura" class="filter-input form-control">
                     </div>
                     <div>
                         <label class="form-label">Año correspondiente</label>
@@ -265,7 +265,7 @@ function closeModal(modalId) {
 function openEditModal(materia) {
     document.getElementById('edit_id').value = materia.id;
     document.getElementById('edit_nombre').value = materia.nombre;
-    document.getElementById('edit_codigo').value = materia.codigo || '';
+    document.getElementById('edit_abreviatura').value = materia.abreviatura || '';
     document.getElementById('edit_anio_correspondiente').value = materia.anio_correspondiente || '';
     document.getElementById('edit_especialidad_id').value = materia.especialidad_id || '';
     openModal('editModal');

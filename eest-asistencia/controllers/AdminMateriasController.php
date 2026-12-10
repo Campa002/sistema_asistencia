@@ -46,7 +46,7 @@ class AdminMateriasController {
 
         $data = [
             'nombre' => trim((string) input('nombre', '')),
-            'codigo' => trim((string) input('codigo', '')) ?: null,
+            'abreviatura' => trim((string) input('abreviatura', '')) ?: null,
             'especialidad_id' => input('especialidad_id', '') !== '' ? (int) input('especialidad_id') : null,
             'anio_correspondiente' => input('anio_correspondiente', '') !== '' ? (int) input('anio_correspondiente') : null,
             'activo' => 1
@@ -127,7 +127,7 @@ class AdminMateriasController {
 
         $data = [
             'nombre' => $nombre,
-            'codigo' => trim((string) input('codigo', '')) ?: null,
+            'abreviatura' => trim((string) input('abreviatura', '')) ?: null,
             'especialidad_id' => input('especialidad_id', '') !== '' ? (int) input('especialidad_id') : null,
             'anio_correspondiente' => $anio !== '' ? (int) $anio : null,
         ];
@@ -142,7 +142,7 @@ class AdminMateriasController {
                 $id,
                 [
                     'nombre' => $anterior['nombre'],
-                    'codigo' => $anterior['codigo'],
+                    'abreviatura' => $anterior['abreviatura'],
                     'especialidad_id' => $anterior['especialidad_id'],
                     'anio_correspondiente' => $anterior['anio_correspondiente'],
                 ],

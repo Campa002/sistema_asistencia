@@ -27,7 +27,7 @@ class Materia {
 
         if (!empty($filters['busqueda'])) {
             $search = "%" . $filters['busqueda'] . "%";
-            $sql .= " AND (m.nombre LIKE ? OR m.codigo LIKE ?)";
+            $sql .= " AND (m.nombre LIKE ? OR m.abreviatura LIKE ?)";
             $params[] = $search;
             $params[] = $search;
         }
@@ -50,12 +50,12 @@ class Materia {
 
     public static function create($data) {
         $db = Database::getConnection();
-        $sql = "INSERT INTO materias (nombre, codigo, especialidad_id, anio_correspondiente, activo)
+        $sql = "INSERT INTO materias (nombre, abreviatura, especialidad_id, anio_correspondiente, activo)
                 VALUES (?, ?, ?, ?, ?)";
         $stmt = $db->prepare($sql);
         $stmt->execute([
             $data['nombre'],
-            $data['codigo'] ?? null,
+            $data['abreviatura'] ?? null,
             $data['especialidad_id'] ?? null,
             $data['anio_correspondiente'] ?? null,
             $data['activo'] ?? 1
@@ -69,7 +69,7 @@ class Materia {
         $params = [];
 
         if (isset($data['nombre'])) { $fields[] = "nombre = ?"; $params[] = $data['nombre']; }
-        if (array_key_exists('codigo', $data)) { $fields[] = "codigo = ?"; $params[] = $data['codigo']; }
+        if (array_key_exists('abreviatura', $data)) { $fields[] = "abreviatura = ?"; $params[] = $data['abreviatura']; }
         if (array_key_exists('especialidad_id', $data)) { $fields[] = "especialidad_id = ?"; $params[] = $data['especialidad_id']; }
         if (array_key_exists('anio_correspondiente', $data)) { $fields[] = "anio_correspondiente = ?"; $params[] = $data['anio_correspondiente']; }
         if (isset($data['activo'])) { $fields[] = "activo = ?"; $params[] = $data['activo']; }
