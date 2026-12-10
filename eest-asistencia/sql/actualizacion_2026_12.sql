@@ -67,3 +67,24 @@ UPDATE usuarios
 -- (solicitudes_acceso.tipo = 'alumno') se conservan como historial. Si
 -- quedó alguna pendiente, el Admin la resuelve desde Usuarios (filtro
 -- Estado: Pendiente): activar la cuenta y asignarle el curso, o borrarla.
+
+-- ---------------------------------------------------------------------
+-- 4. "¿Olvidaste tu clave?": solicitudes de restablecimiento
+-- ---------------------------------------------------------------------
+-- pendiente → el Admin la acepta → aprobada → el usuario elige la nueva
+-- contraseña → completada. Una sola pendiente por usuario (lo controla
+-- models/SolicitudPassword.php).
+CREATE TABLE IF NOT EXISTS solicitudes_password (
+  id int(10) unsigned NOT NULL AUTO_INCREMENT,
+  usuario_id int(10) unsigned NOT NULL,
+  estado enum('pendiente','aprobada','completada') NOT NULL DEFAULT 'pendiente',
+  creada_en timestamp NOT NULL DEFAULT current_timestamp(),
+  resuelta_por int(10) unsigned DEFAULT NULL COMMENT 'Admin que aceptó la solicitud',
+  resuelta_en datetime DEFAULT NULL COMMENT 'Cuándo la aceptó el Admin',
+  PRIMARY KEY (id),
+  KEY idx_solpass_usuario_estado (usuario_id, estado),
+  KEY idx_solpass_estado (estado),
+  KEY fk_solpass_resuelta_por (resuelta_por),
+  CONSTRAINT fk_solpass_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE,
+  CONSTRAINT fk_solpass_resuelta_por FOREIGN KEY (resuelta_por) REFERENCES usuarios (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

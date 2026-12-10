@@ -29,7 +29,7 @@ if (in_array($page, ['admin/asistencias', 'admin/horarios', 'admin/comunicados']
 }
 
 // Rutas públicas: NO requieren sesión
-$public_routes = ['home', 'login', 'crear_password', 'unauthorized', 'cambiar_password_inicial'];
+$public_routes = ['home', 'login', 'crear_password', 'olvide_password', 'unauthorized', 'cambiar_password_inicial'];
 
 // ========================================
 // 0. Cambio obligatorio de contraseña provisoria
@@ -350,6 +350,9 @@ if (is_post()) {
         case 'crear_password':
             AuthController::crearPassword();
             break;
+        case 'olvide_password':
+            AuthController::olvidePassword();
+            break;
         case 'cambiar_password_inicial':
             AuthController::cambiarPasswordInicial();
             break;
@@ -442,7 +445,7 @@ if ($page === 'home' || $page === '' || empty($page)) {
 // ========================================
 // 3. Si usuario está logueado y accede a login o a crear contraseña, redirigir
 // ========================================
-if (is_logged_in() && in_array($page, ['login', 'crear_password'])) {
+if (is_logged_in() && in_array($page, ['login', 'crear_password', 'olvide_password'])) {
     redirect_by_role();
 }
 
@@ -525,7 +528,7 @@ if (isset($protected_routes[$page])) {
 // trabajando. No es un redirect (evita loops): se renderiza acá mismo
 // la página de mantenimiento y se corta la ejecución.
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
-$rutas_permitidas_en_mantenimiento = ['login', 'crear_password', 'unauthorized'];
+$rutas_permitidas_en_mantenimiento = ['login', 'crear_password', 'olvide_password', 'unauthorized'];
 $mantenimiento_activo = ConfiguracionSistema::getValor('mantenimiento_modo', '0') === '1';
 $es_admin_logueado = is_logged_in() && has_role('admin');
 
@@ -550,6 +553,10 @@ if (in_array($page, $public_routes)) {
             break;
         case 'crear_password':
             require __DIR__ . '/../views/auth/crear_password.php';
+            $view_found = true;
+            break;
+        case 'olvide_password':
+            require __DIR__ . '/../views/auth/olvide_password.php';
             $view_found = true;
             break;
         case 'cambiar_password_inicial':
@@ -600,7 +607,7 @@ if (!$view_found) {
 
 $content = ob_get_clean();
 
-$is_auth_error_view = in_array($page, ['login', 'crear_password', 'cambiar_password_inicial', 'unauthorized']) || !$view_found;
+$is_auth_error_view = in_array($page, ['login', 'crear_password', 'olvide_password', 'cambiar_password_inicial', 'unauthorized']) || !$view_found;
 if (!$is_auth_error_view) {
     require __DIR__ . '/../views/layouts/main.php';
 } else {

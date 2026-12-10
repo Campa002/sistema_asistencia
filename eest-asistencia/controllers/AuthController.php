@@ -35,6 +35,11 @@ class AuthController {
             redirect('index.php?page=login');
         }
 
+        // El Admin aceptó su pedido de restablecimiento: elige la nueva.
+        if ($user && $user['estado'] === 'activo' && self::tieneRestablecimientoAprobado((int) $user['id'])) {
+            self::irACrearPassword($user, 'restablecer');
+        }
+
         if ($password === '') {
             $_SESSION['error'] = 'Completá todos los campos.';
             redirect('index.php?page=login');
@@ -71,9 +76,15 @@ class AuthController {
     /** Minutos que dura habilitada la pantalla "Creá tu contraseña". */
     private const MINUTOS_CREAR_PASSWORD = 15;
 
+    private static function tieneRestablecimientoAprobado(int $usuarioId): bool {
+        require_once __DIR__ . '/../models/SolicitudPassword.php';
+        return SolicitudPassword::delUsuario($usuarioId, 'aprobada') !== null;
+    }
+
     /**
      * Habilita la pantalla de contraseña nueva para ese usuario (sin iniciar
-     * sesión) y lo lleva ahí. $modo: 'nueva' (cuenta sin contraseña).
+     * sesión) y lo lleva ahí. $modo: 'nueva' (cuenta sin contraseña) o
+     * 'restablecer' (el Admin aceptó su pedido de "¿Olvidaste tu clave?").
      */
     private static function irACrearPassword(array $user, string $modo): void {
         $_SESSION['crear_password'] = [
@@ -87,7 +98,8 @@ class AuthController {
     /**
      * Usuario habilitado para la pantalla "Creá tu contraseña", o null. Se
      * vuelve a chequear en la base: la cuenta tiene que estar activa y
-     * seguir sin contraseña.
+     * seguir sin contraseña (modo 'nueva') o tener una solicitud de
+     * restablecimiento aprobada (modo 'restablecer').
      */
     public static function usuarioParaCrearPassword(): ?array {
         $datos = $_SESSION['crear_password'] ?? null;
@@ -99,7 +111,10 @@ class AuthController {
         $stmt = $db->prepare("SELECT * FROM usuarios WHERE id = ? AND estado = 'activo' LIMIT 1");
         $stmt->execute([(int) $datos['usuario_id']]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
-        $valido = $user && $datos['modo'] === 'nueva' && $user['password_hash'] === null;
+        $valido = $user && (
+            ($datos['modo'] === 'nueva' && $user['password_hash'] === null)
+            || ($datos['modo'] === 'restablecer' && self::tieneRestablecimientoAprobado((int) $user['id']))
+        );
         if (!$valido) {
             unset($_SESSION['crear_password']);
             return null;
@@ -110,7 +125,8 @@ class AuthController {
 
     /**
      * Guarda la contraseña de la pantalla "Creá tu contraseña". Primer
-     * ingreso: guarda y entra al sistema.
+     * ingreso: guarda y entra al sistema. Restablecimiento aprobado: guarda,
+     * la solicitud pasa a 'completada' y vuelve al login.
      */
     public static function crearPassword(): void {
         require_once __DIR__ . '/../models/LogActividad.php';
@@ -137,6 +153,29 @@ class AuthController {
 
         $userId = (int) $user['id'];
         $db = Database::getConnection();
+
+        if ($user['modo_password'] === 'restablecer') {
+            require_once __DIR__ . '/../models/SolicitudPassword.php';
+            $db->beginTransaction();
+            try {
+                $db->prepare("UPDATE usuarios SET password_hash = ?, primer_acceso = 0 WHERE id = ?")
+                   ->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
+                $solicitudId = SolicitudPassword::completar($userId, $db);
+                $db->commit();
+            } catch (Exception $e) {
+                $db->rollBack();
+                $_SESSION['error'] = 'No se pudo guardar la contraseña. Intentá de nuevo.';
+                redirect('index.php?page=crear_password');
+            }
+            unset($_SESSION['crear_password']);
+            try {
+                LogActividad::registrar($userId, 'RESTABLECER_PASSWORD_COMPLETADO', 'Eligió su contraseña nueva (restablecimiento aceptado por el Admin)',
+                    'solicitudes_password', $solicitudId, ['estado' => 'aprobada'], ['estado' => 'completada']);
+            } catch (Exception $e) { /* best effort */ }
+            $_SESSION['success'] = 'Tu contraseña se cambió. Ya podés iniciar sesión con la nueva.';
+            redirect('index.php?page=login');
+        }
+
         // La condición del WHERE evita pisar una contraseña creada en otra pestaña.
         $stmt = $db->prepare("UPDATE usuarios SET password_hash = ?, primer_acceso = 0 WHERE id = ? AND password_hash IS NULL");
         $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
@@ -153,6 +192,53 @@ class AuthController {
         $user['primer_acceso'] = 0;
         login_user($user);
         redirect_by_role();
+    }
+
+    /**
+     * "¿Olvidaste tu clave?": el usuario pone su email.
+     *  - Cuenta activa sin contraseña → "Creá tu contraseña".
+     *  - Restablecimiento ya aceptado por el Admin → elige la nueva.
+     *  - Si no, se crea la solicitud para el Admin (una sola pendiente por
+     *    usuario) y se muestra "Solicitud … enviada al administrador". La
+     *    contraseña vieja no se toca hasta que el Admin la acepte.
+     * Con un email que no existe o una cuenta no activa se muestra el mismo
+     * mensaje, sin crear nada (no revela qué emails están registrados).
+     */
+    public static function olvidePassword(): void {
+        require_once __DIR__ . '/../models/SolicitudPassword.php';
+        require_once __DIR__ . '/../models/LogActividad.php';
+        if (!verify_csrf_token((string) input('csrf_token', ''))) {
+            $_SESSION['error'] = 'La página venció. Volvé a intentarlo.';
+            redirect('index.php?page=olvide_password');
+        }
+        $email = trim((string) input('email', ''));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $_SESSION['error'] = 'Ingresá un email válido.';
+            redirect('index.php?page=olvide_password');
+        }
+
+        $db = Database::getConnection();
+        $stmt = $db->prepare("SELECT * FROM usuarios WHERE email = ? LIMIT 1");
+        $stmt->execute([$email]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($user && $user['estado'] === 'activo') {
+            if ($user['password_hash'] === null) {
+                self::irACrearPassword($user, 'nueva');
+            }
+            if (self::tieneRestablecimientoAprobado((int) $user['id'])) {
+                self::irACrearPassword($user, 'restablecer');
+            }
+            $resultado = SolicitudPassword::crear($user);
+            if ($resultado['nueva']) {
+                try {
+                    LogActividad::registrar((int) $user['id'], 'SOLICITAR_RESTABLECER_PASSWORD', 'Pidió restablecer su contraseña ("¿Olvidaste tu clave?")',
+                        'solicitudes_password', $resultado['id'], null, ['estado' => 'pendiente']);
+                } catch (Exception $e) { /* best effort */ }
+            }
+        }
+
+        redirect('index.php?page=olvide_password&enviada=1');
     }
 
     /**

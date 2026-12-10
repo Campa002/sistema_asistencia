@@ -1970,6 +1970,29 @@ INSERT INTO `solicitudes_acceso` (`id`, `usuario_id`, `tipo`, `datos_extra`, `es
 INSERT INTO `solicitudes_acceso` (`id`, `usuario_id`, `tipo`, `datos_extra`, `estado`, `revisado_por`, `fecha_revision`, `motivo_rechazo`, `created_at`, `updated_at`) VALUES (133,4010,'vinculacion_padre','{\"alumno_id\":1030,\"relacion\":\"padre\",\"nombre\":\"Hernán\",\"apellido\":\"Bustos\",\"dni\":\"25242424\",\"email\":\"hernan.bustos@familias.eest1.edu.ar\",\"telefono\":null,\"tutor_existente\":false}','rechazado',240,'2026-09-16 11:30:00','Los datos del adulto no coinciden con la ficha de inscripción del alumno.','2026-09-14 21:51:00','2026-09-16 14:30:00');
 /*!40000 ALTER TABLE `solicitudes_acceso` ENABLE KEYS */;
 UNLOCK TABLES;
+DROP TABLE IF EXISTS `solicitudes_password`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `solicitudes_password` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `usuario_id` int(10) unsigned NOT NULL,
+  `estado` enum('pendiente','aprobada','completada') NOT NULL DEFAULT 'pendiente',
+  `creada_en` timestamp NOT NULL DEFAULT current_timestamp(),
+  `resuelta_por` int(10) unsigned DEFAULT NULL COMMENT 'Admin que aceptó la solicitud',
+  `resuelta_en` datetime DEFAULT NULL COMMENT 'Cuándo la aceptó el Admin',
+  PRIMARY KEY (`id`),
+  KEY `idx_solpass_usuario_estado` (`usuario_id`,`estado`),
+  KEY `idx_solpass_estado` (`estado`),
+  KEY `fk_solpass_resuelta_por` (`resuelta_por`),
+  CONSTRAINT `fk_solpass_resuelta_por` FOREIGN KEY (`resuelta_por`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_solpass_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `solicitudes_password` WRITE;
+/*!40000 ALTER TABLE `solicitudes_password` DISABLE KEYS */;
+/*!40000 ALTER TABLE `solicitudes_password` ENABLE KEYS */;
+UNLOCK TABLES;
 DROP TABLE IF EXISTS `usuarios`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;

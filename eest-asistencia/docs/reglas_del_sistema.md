@@ -188,7 +188,19 @@ Cargo o turno según corresponda.
 
 Cursos o materias asignadas si corresponde.
 
-Las contraseñas no deben ser visibles para otros usuarios.
+Las contraseñas no deben ser visibles para otros usuarios. El Administrador no pone ni ve contraseñas.
+
+## Olvido de contraseña ("¿Olvidaste tu clave?")
+
+Desde el inicio de sesión, "¿Olvidaste tu clave?" lleva a una página donde el usuario pone su email.
+
+Al enviarlo se crea una solicitud de restablecimiento (tabla solicitudes_password, estado pendiente) y se muestra "Solicitud de restablecimiento de contraseña enviada al administrador". Mientras siga pendiente, si el usuario vuelve a intentarlo ve el mismo mensaje y no se crea otra solicitud. Con un email que no existe se muestra el mismo mensaje sin crear nada.
+
+La contraseña vieja sigue funcionando hasta que el Administrador acepte la solicitud.
+
+Cuando el Administrador la acepta (estado aprobada), el usuario pone su email en el inicio de sesión (o en "¿Olvidaste tu clave?") y elige la nueva contraseña (Nueva contraseña + Confirmar contraseña). Al guardarla, la solicitud pasa a completada y vuelve al inicio de sesión con un mensaje de éxito.
+
+Cada paso queda en el registro de actividad (log_actividad).
 
 ## 5. Asistencia por materia y bloques horarios
 

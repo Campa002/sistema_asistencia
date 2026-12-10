@@ -93,6 +93,7 @@ $css_path = url('assets/css/styles.css?v=11');
             </form>
 
             <div class="auth-links">
+                <p><a href="<?= url('index.php?page=olvide_password') ?>">¿Olvidaste tu clave?</a></p>
                 <p>¿Primer ingreso? Escribí tu email y tocá "Ingresar al Sistema" para crear tu contraseña.</p>
             </div>
         </div>

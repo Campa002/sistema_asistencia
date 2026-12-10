@@ -148,6 +148,10 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
 - **Hay que corregir una asistencia de un mes cerrado:** el Directivo corrige
   meses cerrados y resuelve justificaciones fuera de término (panel del
   Directivo → Correcciones). El Administrador solo hace el cierre mensual.
+- **Un usuario olvidó su contraseña:** usa "¿Olvidaste tu clave?" en el
+  inicio de sesión. El Administrador acepta la solicitud desde Usuarios (la
+  fila aparece en amarillo) y el usuario, al poner su email en el inicio de
+  sesión, elige la contraseña nueva.
 - **Un usuario nuevo no puede entrar:** los usuarios los crea el
   Administrador (no hay registro público) y se crean sin contraseña: la
   primera vez, el usuario pone solo su email en el inicio de sesión y el

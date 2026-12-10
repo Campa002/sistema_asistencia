@@ -48,6 +48,20 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   ve solo a ese alumno. Antes de la aprobación (cuenta pendiente) no puede.
 - [ ] Rechazar una vinculación → el alumno ve el motivo.
 
+## 3b. "¿Olvidaste tu clave?" (lucas.alumno@eest1.edu.ar)
+- [ ] Login → "¿Olvidaste tu clave?" → poner el email → "Solicitud de
+  restablecimiento de contraseña enviada al administrador".
+- [ ] Repetirlo → el mismo mensaje y sigue habiendo UNA sola solicitud
+  pendiente en `solicitudes_password`.
+- [ ] Con un email que no existe → el mismo mensaje y no se crea nada.
+- [ ] Mientras está pendiente, la contraseña vieja (`1234`) sigue entrando.
+- [ ] Después de que el Admin la acepta: poner el email en el login →
+  formulario Nueva contraseña + Confirmar contraseña → al guardar vuelve al
+  login con "Tu contraseña se cambió"; la solicitud queda `completada`; la
+  vieja ya no entra y la nueva sí.
+- [ ] En `log_actividad` quedan SOLICITAR_RESTABLECER_PASSWORD,
+  ACEPTAR_RESTABLECER_PASSWORD y RESTABLECER_PASSWORD_COMPLETADO.
+
 ## 4. Toma de asistencia (preceptor.demo@eest1.edu.ar, curso 4° 1ª)
 - [ ] La toma muestra las materias y horarios reales de 4° 1ª para el día
   de hoy (los mismos que ve el alumno en Horarios).

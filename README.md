@@ -134,6 +134,8 @@ preceptores de la escuela). Contraseña de todos: `1234`.
 
 No hay registro público: los usuarios (de los 5 roles) los crea el Administrador desde Usuarios, sin contraseña. La primera vez que el usuario pone su email en el inicio de sesión, el sistema le pide "Creá tu contraseña" y entra.
 
+Si un usuario olvida su contraseña, usa "¿Olvidaste tu clave?" en el inicio de sesión: se crea una solicitud para el Administrador, que la acepta desde Usuarios; después el usuario pone su email en el inicio de sesión y elige la contraseña nueva.
+
 | Email | Nombre | Rol | Curso | Para probar |
 |---|---|---|---|---|
 | `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, materias, reportes, cierre mensual, recálculo, backups). |
