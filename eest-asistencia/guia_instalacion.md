@@ -84,7 +84,7 @@ Nunca abrir los `.php` con doble clic: tienen que pasar por Apache.
 
 ## Usuarios demo (vienen en `eest_asistencia.sql`)
 
-Todos con la contraseña `password`. Son para probar: en el servidor de la
+Todos con la contraseña `1234`. Son para probar: en el servidor de la
 escuela se borran con `sql/limpiar_demo.sql` (ver `docs/DEPLOY.md`). La
 lista completa, con el curso de cada uno, está en el `README.md`.
 
@@ -98,10 +98,10 @@ lista completa, con el curso de cada uno, está en el `README.md`.
 
 Para probar flujos especiales:
 
-- `mariela.basarte@eest1.edu.ar` / `password` (o cualquier preceptor de la
+- `mariela.basarte@eest1.edu.ar` / `1234` (o cualquier preceptor de la
   escuela): tiene contraseña provisoria; al entrar el sistema lo obliga a
   cambiarla.
-- `alumno.pendiente.demo@alumnos.eest1.edu.ar` / `password`: alumno con
+- `alumno.pendiente.demo@alumnos.eest1.edu.ar` / `1234`: alumno con
   solicitud pendiente; no puede entrar hasta que el Directivo la apruebe.
 
 Casos para mostrar (datos hasta el 3/12/2026):

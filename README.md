@@ -101,16 +101,16 @@ Guía paso a paso: [`eest-asistencia/guia_instalacion.md`](eest-asistencia/guia_
    descomprime solo). Por consola:
    `C:\xampp\mysql\bin\mysql.exe -u root eest_asistencia < sql\eest_asistencia.sql`.
 4. Abrir `http://localhost/eest-asistencia/public/index.php` y entrar con
-   un usuario demo (contraseña `password`).
+   un usuario demo (contraseña `1234`).
 
 ### Producción (servidor de la escuela)
 
 Crear la base → importar `sql/eest_asistencia.sql` → correr
 `sql/limpiar_demo.sql` (borra alumnos, tutores, asistencias y cuentas demo;
 deja cursos, materias, horario, preceptores y el administrador) → el Admin
-entra con `admin@eest1.edu.ar` / `password` y el sistema le exige cambiarla
+entra con `admin@eest1.edu.ar` / `1234` y el sistema le exige cambiarla
 → da de alta a los directivos → se les comunica a los preceptores su
-contraseña provisoria (`password`; la cambian en el primer ingreso).
+contraseña provisoria (`1234`; la cambian en el primer ingreso).
 Detalle en [`docs/DEPLOY.md`](eest-asistencia/docs/DEPLOY.md).
 
 ### Actualizar una base existente con datos
@@ -129,7 +129,7 @@ php eest-asistencia/scripts/recalcular_resumenes.php
 ## Usuarios demo
 
 Vienen en `sql/eest_asistencia.sql` (datos ficticios, salvo los
-preceptores de la escuela). Contraseña de todos: `password`.
+preceptores de la escuela). Contraseña de todos: `1234`.
 **En producción se borran con `sql/limpiar_demo.sql`.**
 
 Si un usuario olvida su contraseña, el Administrador le asigna una provisoria desde Usuarios (Editar → "Restablecer contraseña"): se muestra una sola vez y el usuario la cambia en el primer ingreso.

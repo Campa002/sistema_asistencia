@@ -82,7 +82,7 @@ const ENCABEZADO = <<<'SQL'
 --   En producción, después de importar este archivo, correr
 --   sql/limpiar_demo.sql para borrar todo lo ficticio.
 --
--- Contraseña de todos los usuarios: password
+-- Contraseña de todos los usuarios: 1234
 --   Los preceptores reales de la escuela tienen contraseña provisoria: el
 --   sistema les pide cambiarla en el primer ingreso.
 --

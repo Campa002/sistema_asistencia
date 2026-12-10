@@ -236,14 +236,14 @@ class GeneradorDemo {
     }
 
     private function hashDeReferencia(): string {
-        // Todas las cuentas demo usan la contraseña "password": se reutiliza
+        // Todas las cuentas demo usan la contraseña "1234": se reutiliza
         // el hash de una cuenta demo existente para que dos corridas con la
         // misma semilla den exactamente los mismos datos.
         $stmt = $this->db->prepare("SELECT password_hash FROM usuarios WHERE email = 'directivo.demo@eest1.edu.ar'");
         $stmt->execute();
         $hash = $stmt->fetchColumn();
-        if (!$hash || !password_verify('password', $hash)) {
-            $hash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi'; // "password"
+        if (!$hash || !password_verify('1234', $hash)) {
+            $hash = '$2y$10$UqDwKLqW6aQ/HM9vo0cKNeQnl8yvDtnQRiy83RRCsU1VbjSLgnKm2'; // "1234"
         }
         return $hash;
     }

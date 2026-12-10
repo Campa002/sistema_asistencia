@@ -2,7 +2,7 @@
 
 Checklist de punta a punta para correr sobre una base nueva creada
 importando **solo** `sql/eest_asistencia.sql` (datos reales de la escuela
-+ datos demo). Usuarios demo en el README (todos con `password`).
++ datos demo). Usuarios demo en el README (todos con `1234`).
 
 Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 
@@ -118,7 +118,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Producción: después de `eest_asistencia.sql`, correr
   `sql/limpiar_demo.sql`. Quedan solo `admin@eest1.edu.ar` y los
   preceptores de la escuela; los cursos, materias y horarios siguen.
-- [ ] El Admin entra con `password`, el sistema le exige cambiarla, y ve los
+- [ ] El Admin entra con `1234`, el sistema le exige cambiarla, y ve los
   26 cursos, las 73 materias y los horarios.
 - [ ] Un preceptor de la escuela entra, cambia la contraseña y abre la toma
   sin errores (sin alumnos todavía).

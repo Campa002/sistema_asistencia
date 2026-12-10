@@ -47,7 +47,7 @@ Guía para instalar o actualizar el sistema en el servidor institucional
 Crear la base `eest_asistencia` (`utf8mb4_unicode_ci`) e importar **solo**
 `sql/eest_asistencia.sql`. Trae la estructura completa, los datos reales de
 la escuela y datos demo; no hace falta recalcular. Usuarios demo en el
-`README.md` (contraseña `password`).
+`README.md` (contraseña `1234`).
 
 ### Producción (GEdeCon)
 
@@ -71,10 +71,10 @@ mysql -u eest_user -p eest_asistencia < sql/limpiar_demo.sql
    horario, la configuración, los preceptores de la escuela con sus cursos
    y `admin@eest1.edu.ar`. Va en una transacción y se puede correr dos veces
    sin problema.
-3. El Admin entra con `admin@eest1.edu.ar` / `password`; el sistema le
+3. El Admin entra con `admin@eest1.edu.ar` / `1234`; el sistema le
    exige cambiar la contraseña en ese primer ingreso.
 4. El Admin da de alta a los directivos (Admin → Usuarios).
-5. Se les comunica a los preceptores su contraseña provisoria (`password`):
+5. Se les comunica a los preceptores su contraseña provisoria (`1234`):
    al primer ingreso el sistema les pide cambiarla.
 6. Los alumnos se registran solos y el Directivo los aprueba; los
    tutores se vinculan desde el panel del alumno.
