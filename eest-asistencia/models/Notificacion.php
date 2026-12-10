@@ -38,6 +38,7 @@ class Notificacion {
         'vinc' => 'vinculacion',
         'msg' => 'mensaje',
         'reemplazo' => 'reemplazo',
+        'pwd' => 'password',
     ];
     /** Subtipos del filtro "Asistencia" (el resto que no es comunicado va a "Cuenta"). */
     private const PREFIJOS_ASISTENCIA = ['faltas', 'tarde', 'retiro', 'justif', 'justif_pend'];
@@ -289,6 +290,11 @@ class Notificacion {
             'leida' => (bool) ($n['leida'] ?? false) || (bool) ($n['vencido'] ?? false),
             'vencido' => (bool) ($n['vencido'] ?? false),
         ];
+        // Pedido de restablecimiento de contraseña: lleva a Usuarios con ese
+        // usuario resaltado (Admin).
+        if ($prefijo === 'pwd') {
+            $dato['enlace'] = 'index.php?page=admin/usuarios&solicitud_password=' . (int) substr((string) $n['clave_dedup'], 4);
+        }
         if ($esComunicado) {
             $dato['autor'] = 'Dirección';
             $dato['vigencia'] = self::textoVigencia($n['fecha_inicio'] ?? null, $n['fecha_expiracion'] ?? null, date('Y-m-d', strtotime($publicado)));

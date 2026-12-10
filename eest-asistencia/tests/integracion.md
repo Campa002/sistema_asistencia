@@ -55,6 +55,13 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   pendiente en `solicitudes_password`.
 - [ ] Con un email que no existe → el mismo mensaje y no se crea nada.
 - [ ] Mientras está pendiente, la contraseña vieja (`1234`) sigue entrando.
+- [ ] Admin: la campana del header muestra el contador y "Lucas Morales
+  pidió restablecer su contraseña"; al tocarla abre Usuarios con Lucas
+  resaltado en amarillo y el botón "Aceptar cambio de contraseña".
+- [ ] Aceptar → la fila vuelve a la normalidad, la solicitud queda
+  `aprobada`, la notificación desaparece de la campana y el contador baja.
+- [ ] El contador de "Alertas de inasistencias" del inicio del Admin no
+  cuenta los pedidos de contraseña.
 - [ ] Después de que el Admin la acepta: poner el email en el login →
   formulario Nueva contraseña + Confirmar contraseña → al guardar vuelve al
   login con "Tu contraseña se cambió"; la solicitud queda `completada`; la

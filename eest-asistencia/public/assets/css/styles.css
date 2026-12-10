@@ -2476,3 +2476,50 @@ textarea.form-control { resize: vertical; }
     .notif-item { padding: 12px; gap: 10px; }
     .notif-item__icono { width: 32px; height: 32px; }
 }
+
+/* ── Campana de notificaciones del Administrador (encabezado) ── */
+.notif-admin { position: relative; }
+.notif-admin__panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: -8px;
+    width: 380px;
+    max-width: calc(100vw - 24px);
+    background: #fff;
+    border: 1px solid #E9ECEF;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(7, 29, 58, 0.18);
+    z-index: 1200;
+    overflow: hidden;
+}
+.notif-admin__panel[hidden] { display: none; }
+.notif-admin__cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #E9ECEF;
+    color: var(--primary-dark);
+}
+.notif-admin__todas,
+.notif-admin__leida {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+}
+.notif-admin__todas:disabled,
+.notif-admin__leida:disabled { color: #ADB5BD; cursor: default; }
+.notif-admin__lista { max-height: 420px; overflow-y: auto; }
+.notif-admin__item { padding: 12px 16px; border-bottom: 1px solid #F1F3F5; }
+.notif-admin__item--password { background: #FFF9DB; }
+.notif-admin__titulo { display: block; font-weight: 800; font-size: 14px; color: var(--primary-dark); text-decoration: none; margin-bottom: 4px; }
+a.notif-admin__titulo:hover { text-decoration: underline; }
+.notif-admin__texto { font-size: 13px; color: var(--support-gray); line-height: 1.4; white-space: pre-line; }
+.notif-admin__pie { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: #868E96; }
+.notif-admin__vacio { padding: 24px 16px; text-align: center; color: var(--support-gray); font-size: 14px; }

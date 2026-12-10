@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Usuario.php';
 require_once __DIR__ . '/../models/LogActividad.php';
 require_once __DIR__ . '/../models/Matricula.php';
+require_once __DIR__ . '/../models/SolicitudPassword.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
@@ -35,13 +36,26 @@ class AdminUsuariosController {
         $cursos = Matricula::cursosActivos();
         $etiquetas = [];
         foreach ($cursos as $c) $etiquetas[(int) $c['id']] = $c['etiqueta'];
+        // Pedidos de "¿Olvidaste tu clave?" pendientes: esas filas se ven
+        // resaltadas en amarillo, primero, con "Aceptar cambio de contraseña".
+        $pendientesPassword = SolicitudPassword::pendientesPorUsuario();
         foreach ($usuarios as &$u) {
+            $u['solicitud_password_id'] = $pendientesPassword[(int) $u['id']] ?? null;
             if ($u['rol'] === 'alumno') {
                 $u['curso_id'] = $cursoPorAlumno[(int) $u['id']] ?? null;
                 $u['curso_label'] = $u['curso_id'] ? ($etiquetas[$u['curso_id']] ?? 'Curso inactivo') : null;
             }
         }
         unset($u);
+        usort($usuarios, fn($a, $b) => (int) ($b['solicitud_password_id'] !== null) <=> (int) ($a['solicitud_password_id'] !== null));
+
+        // Llegó desde la notificación: el usuario de esa solicitud.
+        $resaltarUsuarioId = null;
+        $solicitudResaltada = (int) input('solicitud_password', 0);
+        if ($solicitudResaltada > 0) {
+            $sol = SolicitudPassword::getById($solicitudResaltada);
+            $resaltarUsuarioId = $sol ? (int) $sol['usuario_id'] : null;
+        }
 
         // Alumnos activos para vincular a un Padre/Tutor nuevo.
         $alumnosParaVincular = [];
@@ -69,6 +83,7 @@ class AdminUsuariosController {
             'cursos' => $cursos,
             'ciclo' => $ciclo,
             'alumnosParaVincular' => $alumnosParaVincular,
+            'resaltarUsuarioId' => $resaltarUsuarioId,
         ];
     }
 
@@ -276,6 +291,39 @@ class AdminUsuariosController {
             }
         }
 
+        redirect('index.php?page=admin/usuarios');
+    }
+
+    /**
+     * "Aceptar cambio de contraseña": aprueba la solicitud de "¿Olvidaste tu
+     * clave?". El usuario, al poner su email en el login, elige la nueva.
+     * La notificación queda leída para todos los Admin.
+     */
+    public static function aceptarRestablecimiento() {
+        require_role('admin');
+        if (!is_post() || !verify_csrf_token((string) input('csrf_token', ''))) {
+            flash('errors', ['Token de seguridad inválido. Recargue la página e intente nuevamente.']);
+            redirect('index.php?page=admin/usuarios');
+            return;
+        }
+        $solicitudId = (int) input('solicitud_id', 0);
+        $solicitud = SolicitudPassword::getById($solicitudId);
+        $usuario = $solicitud ? Usuario::getById((int) $solicitud['usuario_id']) : null;
+        if (!$solicitud || !$usuario) {
+            flash('errors', ['La solicitud no existe.']);
+            redirect('index.php?page=admin/usuarios');
+            return;
+        }
+        if (!SolicitudPassword::aprobar($solicitudId, (int) $_SESSION['usuario_id'])) {
+            flash('errors', ['Esa solicitud ya fue aceptada.']);
+            redirect('index.php?page=admin/usuarios');
+            return;
+        }
+        SolicitudPassword::marcarAvisoLeido($solicitudId);
+        LogActividad::registrar($_SESSION['usuario_id'], 'ACEPTAR_RESTABLECER_PASSWORD',
+            "Aceptó el cambio de contraseña de \"{$usuario['apellido']}, {$usuario['nombre']}\" (ID {$usuario['id']})",
+            'solicitudes_password', $solicitudId, ['estado' => 'pendiente'], ['estado' => 'aprobada']);
+        flash('success', "Cambio de contraseña aceptado. {$usuario['nombre']} {$usuario['apellido']} ya puede elegir una contraseña nueva poniendo su email en el inicio de sesión.");
         redirect('index.php?page=admin/usuarios');
     }
 

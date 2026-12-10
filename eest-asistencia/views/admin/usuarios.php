@@ -139,8 +139,11 @@ $filters = $data['filters'];
                                 </td>
                             </tr>
                         <?php else: ?>
-                            <?php foreach ($usuarios as $usuario): ?>
-                                <tr>
+                            <?php foreach ($usuarios as $usuario):
+                                $pideClave = $usuario['solicitud_password_id'] !== null;
+                                $esResaltado = $pideClave && (int) $usuario['id'] === (int) ($data['resaltarUsuarioId'] ?? 0);
+                            ?>
+                                <tr<?= $pideClave ? ' class="fila-pide-clave' . ($esResaltado ? ' fila-pide-clave--foco' : '') . '" id="usuario-' . (int) $usuario['id'] . '"' : '' ?>>
                                     <td class="celda">
                                         <div style="display: flex; align-items: center; gap: 16px;">
                                             <div style="width: 48px; height: 48px; background: #DEE2E6; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
@@ -150,7 +153,20 @@ $filters = $data['filters'];
                                                 </svg>
                                             </div>
                                             <div>
-                                                <div style="font-size: 18px; font-weight: 800; color: #071D3A;"><?= e($usuario['nombre'] . ' ' . $usuario['apellido']) ?></div>
+                                                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                                                    <div class="<?= $pideClave ? 'nombre-pide-clave' : '' ?>" style="font-size: 18px; font-weight: 800; color: #071D3A;"><?= e($usuario['nombre'] . ' ' . $usuario['apellido']) ?></div>
+                                                    <?php if ($pideClave): ?>
+                                                        <form method="POST" action="index.php" style="display: inline;">
+                                                            <input type="hidden" name="action" value="admin_aceptar_restablecer_password">
+                                                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                                            <input type="hidden" name="solicitud_id" value="<?= (int) $usuario['solicitud_password_id'] ?>">
+                                                            <button type="submit" class="btn btn-primary btn-aceptar-clave">Aceptar cambio de contraseña</button>
+                                                        </form>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <?php if ($pideClave): ?>
+                                                    <div style="font-size: 12px; color: #8A6D00; font-weight: 600;">Pidió restablecer su contraseña</div>
+                                                <?php endif; ?>
                                                 <div style="font-size: 13px; color: #6C757D;"><?= e($usuario['email']) ?></div>
                                                 <?php if (!empty($usuario['sin_password'])): ?>
                                                     <div style="font-size: 12px; color: #6C757D; font-style: italic;">Todavía no creó su contraseña</div>
@@ -408,7 +424,21 @@ $filters = $data['filters'];
     </div>
 </div>
 
+<style>
+/* Usuarios con un pedido de "¿Olvidaste tu clave?" pendiente. */
+.fila-pide-clave { background: #FFF9DB; }
+.fila-pide-clave--foco { box-shadow: inset 4px 0 0 #F2C200; }
+.nombre-pide-clave { background: #FFE066; border-radius: 4px; padding: 0 6px; }
+.btn-aceptar-clave { padding: 6px 12px; font-size: 13px; }
+</style>
+
 <script>
+// Desde la notificación: lleva a la fila del usuario resaltado.
+document.addEventListener('DOMContentLoaded', function () {
+    const fila = document.querySelector('.fila-pide-clave--foco');
+    if (fila) fila.scrollIntoView({ block: 'center' });
+});
+
 function openModal(modalId) {
     document.getElementById(modalId).style.display = 'flex';
 }

@@ -209,8 +209,11 @@ $linkReportes = $periodoDesde
                     <?php
                     // Alertas de inasistencias dirigidas al Admin (umbral de
                     // máximo de faltas, ver NotificacionFaltas).
-                    $alertasAdmin = Notificacion::visiblesPara((int) $usuario_id, 'admin', ['alerta'], 5);
-                    $alertasNoLeidas = Notificacion::contarNoLeidas((int) $usuario_id, 'admin');
+                    // El contador cuenta solo estas alertas (la campana del
+                    // header suma también los pedidos de contraseña).
+                    $alertasAdmin = Notificacion::visiblesPara((int) $usuario_id, 'admin', ['alerta'], 200);
+                    $alertasNoLeidas = count(array_filter($alertasAdmin, fn($a) => !$a['leida']));
+                    $alertasAdmin = array_slice($alertasAdmin, 0, 5);
                     ?>
                     <div class="dashboard-card" id="card-alertas-admin">
                         <div class="dashboard-card-header">
@@ -246,7 +249,10 @@ $linkReportes = $periodoDesde
                             document.getElementById('alerta-admin-' + id).style.opacity = '.6';
                             boton.remove();
                             var badge = document.getElementById('badge-alertas-admin');
-                            if (badge) { if (data.noLeidas > 0) badge.textContent = data.noLeidas + ' sin leer'; else badge.remove(); }
+                            if (badge) {
+                                var resto = parseInt(badge.textContent, 10) - 1;
+                                if (resto > 0) badge.textContent = resto + ' sin leer'; else badge.remove();
+                            }
                         }).catch(function () { boton.disabled = false; });
                     }
                     </script>

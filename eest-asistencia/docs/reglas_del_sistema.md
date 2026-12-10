@@ -198,6 +198,8 @@ Al enviarlo se crea una solicitud de restablecimiento (tabla solicitudes_passwor
 
 La contraseña vieja sigue funcionando hasta que el Administrador acepte la solicitud.
 
+Cada solicitud genera una notificación para el Administrador ("<Nombre Apellido> pidió restablecer su contraseña"), que aparece en la campana del header con su contador. Al tocarla se abre Usuarios con ese usuario resaltado. En Usuarios, todo usuario con una solicitud pendiente aparece con la fila y el nombre en amarillo y el botón "Aceptar cambio de contraseña". Al aceptar, la fila vuelve a la normalidad, la solicitud pasa a aprobada y la notificación queda leída.
+
 Cuando el Administrador la acepta (estado aprobada), el usuario pone su email en el inicio de sesión (o en "¿Olvidaste tu clave?") y elige la nueva contraseña (Nueva contraseña + Confirmar contraseña). Al guardarla, la solicitud pasa a completada y vuelve al inicio de sesión con un mensaje de éxito.
 
 Cada paso queda en el registro de actividad (log_actividad).

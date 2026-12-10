@@ -44,6 +44,36 @@ class SolicitudPassword {
         return ['id' => (int) $db->lastInsertId(), 'nueva' => true];
     }
 
+    /** Prefijo de clave_dedup de la notificación al Admin (Notificacion::SUBTIPOS). */
+    public const PREFIJO_AVISO = 'pwd';
+
+    /**
+     * Avisa a cada Admin activo: "<Nombre Apellido> pidió restablecer su
+     * contraseña". Al tocarla, lleva a Usuarios con ese usuario resaltado.
+     */
+    public static function notificarAdmins(array $usuario, int $solicitudId): void {
+        require_once __DIR__ . '/AvisoAutomatico.php';
+        $nombre = trim($usuario['nombre'] . ' ' . $usuario['apellido']);
+        $admins = Database::getConnection()
+            ->query("SELECT id FROM usuarios WHERE rol = 'admin' AND estado = 'activo'")
+            ->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($admins as $adminId) {
+            AvisoAutomatico::avisar((int) $adminId, 'admin', self::PREFIJO_AVISO . ':' . $solicitudId,
+                "$nombre pidió restablecer su contraseña",
+                "$nombre ({$usuario['email']}) usó \"¿Olvidaste tu clave?\". Entrá a Usuarios y tocá \"Aceptar cambio de contraseña\" para que pueda elegir una nueva.",
+                'alta', null, (int) $usuario['id']);
+        }
+    }
+
+    /** Deja leída para todos los Admin la notificación de esa solicitud. */
+    public static function marcarAvisoLeido(int $solicitudId): void {
+        Database::getConnection()->prepare(
+            "INSERT IGNORE INTO notificaciones_leidas (notificacion_id, usuario_id)
+             SELECT id, usuario_destino_id FROM notificaciones
+             WHERE clave_dedup = ? AND usuario_destino_id IS NOT NULL")
+           ->execute([self::PREFIJO_AVISO . ':' . $solicitudId]);
+    }
+
     /** Pasa la solicitud de 'pendiente' a 'aprobada'. true si la aprobó. */
     public static function aprobar(int $solicitudId, int $adminId): bool {
         $stmt = Database::getConnection()->prepare(

@@ -71,7 +71,7 @@ if (preg_match('#^(alumno|padre_tutor|preceptor)/notificaciones_ajax$#', $page, 
     exit;
 }
 
-if (preg_match('#^(alumno|padre_tutor|preceptor)/marcar_todas_leidas_ajax$#', $page, $mTodas) && is_post()) {
+if (preg_match('#^(admin|alumno|padre_tutor|preceptor)/marcar_todas_leidas_ajax$#', $page, $mTodas) && is_post()) {
     require_once __DIR__ . '/../models/Notificacion.php';
     Notificacion::marcarTodasAjax($mTodas[1]);
     exit;
@@ -361,6 +361,9 @@ if (is_post()) {
             break;
         case 'admin_update_usuario':
             AdminUsuariosController::update();
+            break;
+        case 'admin_aceptar_restablecer_password':
+            AdminUsuariosController::aceptarRestablecimiento();
             break;
         case 'admin_toggle_estado_usuario':
             AdminUsuariosController::toggleEstado();

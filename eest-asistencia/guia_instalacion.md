@@ -149,8 +149,9 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
   meses cerrados y resuelve justificaciones fuera de término (panel del
   Directivo → Correcciones). El Administrador solo hace el cierre mensual.
 - **Un usuario olvidó su contraseña:** usa "¿Olvidaste tu clave?" en el
-  inicio de sesión. El Administrador acepta la solicitud desde Usuarios (la
-  fila aparece en amarillo) y el usuario, al poner su email en el inicio de
+  inicio de sesión. Al Administrador le llega el aviso en la campana del
+  header; lo acepta desde Usuarios (la fila aparece en amarillo, botón
+  "Aceptar cambio de contraseña") y el usuario, al poner su email en el inicio de
   sesión, elige la contraseña nueva.
 - **Un usuario nuevo no puede entrar:** los usuarios los crea el
   Administrador (no hay registro público) y se crean sin contraseña: la

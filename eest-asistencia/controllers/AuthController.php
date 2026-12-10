@@ -231,6 +231,7 @@ class AuthController {
             }
             $resultado = SolicitudPassword::crear($user);
             if ($resultado['nueva']) {
+                SolicitudPassword::notificarAdmins($user, $resultado['id']);
                 try {
                     LogActividad::registrar((int) $user['id'], 'SOLICITAR_RESTABLECER_PASSWORD', 'Pidió restablecer su contraseña ("¿Olvidaste tu clave?")',
                         'solicitudes_password', $resultado['id'], null, ['estado' => 'pendiente']);

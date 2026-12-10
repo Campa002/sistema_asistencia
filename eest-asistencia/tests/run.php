@@ -435,7 +435,7 @@ check('comunicado: categoría, subtipo y autor "Dirección"', ['comunicados', 'c
 check('el texto se pasa completo (con saltos de línea)', "a\nb", $pp['contenido']);
 $casosN = ['faltas:4:2026:10' => ['faltas', 'asistencia'], 'tarde:99' => ['tarde', 'asistencia'], 'retiro:7' => ['retiro', 'asistencia'],
     'justif:12' => ['justificacion', 'asistencia'], 'justif_pend:12' => ['justificacion', 'asistencia'], 'vinc:3' => ['vinculacion', 'cuenta'],
-    'msg:8' => ['mensaje', 'cuenta'], 'reemplazo:5' => ['reemplazo', 'cuenta'], 'reemplazo:5:9' => ['reemplazo', 'cuenta']];
+    'msg:8' => ['mensaje', 'cuenta'], 'reemplazo:5' => ['reemplazo', 'cuenta'], 'reemplazo:5:9' => ['reemplazo', 'cuenta'], 'pwd:3' => ['password', 'cuenta']];
 foreach ($casosN as $clave => [$subtipo, $categoria]) {
     $p = Notificacion::paraPanel($filaN('aviso', $clave));
     check("clave $clave → $subtipo / $categoria", [$subtipo, $categoria], [$p['subtipo'], $p['categoria']]);
