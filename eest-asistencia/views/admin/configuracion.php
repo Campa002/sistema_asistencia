@@ -2,7 +2,6 @@
 require_role('admin');
 require_once __DIR__ . '/../../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../../models/LogActividad.php';
-require_once __DIR__ . '/../../models/BackupRegistro.php';
 require_once __DIR__ . '/../../controllers/AdminGestionTecnicaController.php';
 
 $db = Database::getConnection();
@@ -16,30 +15,14 @@ $configuraciones = $data['configuraciones'];
 $log_filters = $data['log_filters'];
 $log_data = $data['log_data'];
 $acciones_disponibles = $data['acciones_disponibles'];
-$backups = $data['backups'];
 $actividad_hoy = $data['actividad_hoy'];
 $cierres = $data['cierres'];
 $meses_cerrables = $data['meses_cerrables'];
-$ciclo_actual = (int) $data['ciclo_actual'];
 
 $conf_por_clave = [];
 foreach ($configuraciones as $c) {
     $conf_por_clave[$c['clave']] = $c;
 }
-
-function formatBytes(?int $bytes): string {
-    if ($bytes === null) return '-';
-    if ($bytes >= 1073741824) return round($bytes / 1073741824, 2) . ' GB';
-    if ($bytes >= 1048576) return round($bytes / 1048576, 2) . ' MB';
-    if ($bytes >= 1024) return round($bytes / 1024, 2) . ' KB';
-    return $bytes . ' B';
-}
-
-$estado_backup_colores = [
-    'completado' => ['bg' => '#28A745', 'color' => 'white'],
-    'en_proceso' => ['bg' => '#FFF3CD', 'color' => '#856404'],
-    'fallido' => ['bg' => '#DC3545', 'color' => 'white']
-];
 
 // Ajustes en lenguaje simple (ConfiguracionSistema::AJUSTES): los internos u
 // obsoletos no se muestran, y los técnicos (avanzados) tampoco: se cambian
@@ -49,7 +32,6 @@ $visibles = array_values(array_filter($configuraciones, fn($c) => !Configuracion
 usort($visibles, fn($a, $b) => (array_search($a['clave'], $orden, true) === false ? 999 : array_search($a['clave'], $orden, true))
                             <=> (array_search($b['clave'], $orden, true) === false ? 999 : array_search($b['clave'], $orden, true)));
 $ajustes_principales = array_filter($visibles, fn($c) => !ConfiguracionSistema::esAvanzado($c['clave']));
-$nombres_estado_backup = ['completado' => 'Lista', 'en_proceso' => 'En curso', 'fallido' => 'Falló'];
 $nombres_tabla = ['usuarios' => 'Usuarios', 'registros_asistencia' => 'Asistencia', 'detalles_asistencia' => 'Asistencia',
     'justificaciones' => 'Justificaciones', 'cursos' => 'Cursos', 'materias' => 'Materias', 'asignaciones_materias' => 'Horarios',
     'notificaciones' => 'Comunicados', 'mensajes' => 'Mensajes', 'conversaciones' => 'Mensajes', 'configuracion_sistema' => 'Ajustes',
@@ -96,8 +78,8 @@ function campoAjuste(array $conf): void {
         <div class="dashboard-body">
             <div class="page-header">
                 <div class="page-title">
-                    <h1>Gestión Técnica</h1>
-                    <p>Ajustes de la escuela, registro de actividad, cierre mensual y copias de seguridad</p>
+                    <h1>Configuración</h1>
+                    <p>Ajustes de la escuela, registro de actividad y cierre mensual</p>
                 </div>
             </div>
 
@@ -137,13 +119,10 @@ function campoAjuste(array $conf): void {
                     <div class="dashboard-card" style="border: 2px solid #DEE2E6; background: #071D3A;">
                         <h3 style="color: white; font-size: 18px; margin-bottom: 20px;">Estado del Sistema</h3>
                         <div style="display: grid; gap: 12px; font-size: 13px;">
-                            <div class="fila-entre">
-                                <span style="color: rgba(255,255,255,0.7); font-weight: 600;">Versión:</span>
-                                <span style="color: white; font-weight: 800;"><?= e(ConfiguracionSistema::getValor('version_sistema', '-')) ?></span>
-                            </div>
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <span style="color: rgba(255,255,255,0.7); font-weight: 600;">Estado:</span>
-                                <span style="color: #28A745; font-weight: 800; text-transform: capitalize;"><?= e(ConfiguracionSistema::getValor('estado_sistema', '-')) ?></span>
+                                <?php $estadoSistema = (string) ConfiguracionSistema::getValor('estado_sistema', '-'); ?>
+                                <span style="color: #28A745; font-weight: 800;"><?= e(strtolower($estadoSistema) === 'operativo' ? 'Funcionando' : ucfirst($estadoSistema)) ?></span>
                             </div>
                             <div class="fila-entre">
                                 <span style="color: rgba(255,255,255,0.7); font-weight: 600;">Año lectivo:</span>
@@ -168,10 +147,6 @@ function campoAjuste(array $conf): void {
                             <div class="fila-entre">
                                 <span style="color: #6C757D; font-weight: 600;">Total en el registro:</span>
                                 <span style="color: #071D3A; font-weight: 800;"><?= e($log_data['total']) ?></span>
-                            </div>
-                            <div class="fila-entre">
-                                <span style="color: #6C757D; font-weight: 600;">Copias de seguridad:</span>
-                                <span style="color: #071D3A; font-weight: 800;"><?= e(count($backups)) ?></span>
                             </div>
                         </div>
                     </div>
@@ -328,84 +303,6 @@ function campoAjuste(array $conf): void {
                 </div>
             </div>
 
-            <!-- Recálculo de resúmenes -->
-            <div class="dashboard-card" id="recalculo" style="margin-top: 24px; border: 2px solid #DEE2E6; padding: 20px 24px; scroll-margin-top: 24px;">
-                <h3 style="margin: 0 0 6px 0; color: #071D3A;">Recalcular resúmenes de asistencia</h3>
-                <div style="font-size: 13px; color: #6C757D; margin-bottom: 16px;">
-                    Vuelve a calcular las faltas de cada día con el horario actual de los cursos.
-                    Usalo si se corrigió el horario de un curso o si el soporte técnico lo indica después de una actualización.
-                    No manda avisos a las familias. Puede tardar unos minutos.
-                </div>
-                <form method="POST" action="index.php" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;"
-                      onsubmit="return confirm('¿Recalcular los resúmenes del ' + this.desde.value + ' al ' + this.hasta.value + '? Puede tardar unos minutos.');">
-                    <input type="hidden" name="action" value="admin_recalcular_resumenes">
-                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                    <div>
-                        <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 13px;">Desde</label>
-                        <input type="date" name="desde" required class="filter-input" value="<?= e($ciclo_actual . '-01-01') ?>">
-                    </div>
-                    <div>
-                        <label style="display: block; margin-bottom: 6px; font-weight: 600; color: #071D3A; font-size: 13px;">Hasta</label>
-                        <input type="date" name="hasta" required class="filter-input" value="<?= e($ciclo_actual . '-12-31') ?>">
-                    </div>
-                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #071D3A; padding-bottom: 10px;">
-                        <input type="checkbox" name="confirmar" value="1" required> Confirmo el recálculo
-                    </label>
-                    <button type="submit" class="btn btn-primary">Recalcular</button>
-                </form>
-            </div>
-
-            <!-- Backups -->
-            <div class="dashboard-card" style="margin-top: 24px; border: 2px solid #DEE2E6; padding: 0;">
-                <div class="table-header" style="padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                    <div>
-                        <h3 class="titulo-oscuro">Copias de seguridad</h3>
-                        <div style="font-size: 13px; color: #6C757D; margin-top: 4px;">Guarda una copia completa de todos los datos. Descargala y guardala fuera del servidor.</div>
-                    </div>
-                    <form method="POST" action="index.php" onsubmit="return confirm('¿Hacer una copia de seguridad completa ahora?');">
-                        <input type="hidden" name="action" value="admin_ejecutar_backup">
-                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                        <button type="submit" class="btn-outline">
-                            Hacer una copia ahora
-                        </button>
-                    </form>
-                </div>
-                <div class="data-table-scroll scroll-x">
-                    <table class="data-table">
-                        <thead>
-                            <tr class="fondo-celeste">
-                                <th class="th-tabla th-compacta">Archivo</th>
-                                <th class="th-tabla th-compacta">Tipo</th>
-                                <th class="th-tabla th-compacta">Tamaño</th>
-                                <th class="th-tabla th-compacta">Estado</th>
-                                <th class="th-tabla th-compacta">Creado por</th>
-                                <th class="th-tabla th-compacta">Fecha</th>
-                                <th class="th-tabla th-compacta"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (empty($backups)): ?>
-                                <tr><td class="estado-vacio" colspan="7">Todavía no se hizo ninguna copia de seguridad.</td></tr>
-                            <?php else: foreach ($backups as $b): ?>
-                                <?php $ecol = $estado_backup_colores[$b['estado']] ?? $estado_backup_colores['completado']; ?>
-                                <tr>
-                                    <td style="padding: 12px 24px; font-size: 13px; color: #071D3A; font-weight: 600;"><?= e($b['archivo']) ?></td>
-                                    <td style="padding: 12px 24px; font-size: 13px; color: #071D3A; text-transform: capitalize;"><?= e($b['tipo']) ?></td>
-                                    <td style="padding: 12px 24px; font-size: 13px; color: #071D3A;"><?= e(formatBytes($b['tamano'] !== null ? (int) $b['tamano'] : null)) ?></td>
-                                    <td style="padding: 12px 24px;"><span style="background: <?= $ecol['bg'] ?>; color: <?= $ecol['color'] ?>; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; text-transform: uppercase;"><?= e($nombres_estado_backup[$b['estado']] ?? $b['estado']) ?></span></td>
-                                    <td style="padding: 12px 24px; font-size: 13px; color: #071D3A;"><?= $b['creador_nombre'] ? e($b['creador_apellido'] . ', ' . $b['creador_nombre']) : '-' ?></td>
-                                    <td style="padding: 12px 24px; font-size: 13px; color: #6C757D; white-space: nowrap;"><?= e(date('d/m/Y H:i', strtotime($b['created_at']))) ?></td>
-                                    <td style="padding: 12px 24px; font-size: 13px; white-space: nowrap;">
-                                        <?php if ($b['estado'] === 'completado'): ?>
-                                            <a href="index.php?page=admin/configuracion/descargar_backup&id=<?= e($b['id']) ?>" style="color: #006397; font-weight: 700; text-decoration: none;">Descargar</a>
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
         </div>
     </main>
 </div>

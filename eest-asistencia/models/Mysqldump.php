@@ -2,13 +2,13 @@
 require_once __DIR__ . '/ConfiguracionSistema.php';
 
 /**
- * Ubicación de mysqldump (o mariadb-dump) en Windows y Linux. La usan el
- * backup de Gestión Técnica y scripts/generar_sql_completo.php.
+ * Ubicación de mysqldump (o mariadb-dump) en Windows y Linux. La usa
+ * scripts/generar_sql_completo.php.
  */
 class Mysqldump {
     /**
      * Busca el ejecutable, en este orden:
-     *  1. El parámetro mysqldump_path de Gestión Técnica, si apunta a un archivo.
+     *  1. El parámetro mysqldump_path de Configuración, si apunta a un archivo.
      *  2. Rutas típicas de XAMPP (Windows y Linux) y de paquetes Linux.
      *  3. Las carpetas del PATH del sistema (equivalente a which/where, sin
      *     depender de shell_exec, que suele estar deshabilitado en hostings).

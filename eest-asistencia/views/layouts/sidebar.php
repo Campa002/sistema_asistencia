@@ -27,7 +27,7 @@ if ($menu_lateral === null) {
         ['page' => 'admin/usuarios', 'icono' => 'usuarios', 'texto' => 'Usuarios'],
         ['page' => 'admin/mensajes', 'icono' => 'mensajes', 'texto' => 'Mensajes'],
         ['page' => 'admin/reportes', 'icono' => 'reportes', 'texto' => 'Reportes'],
-        ['page' => 'admin/configuracion', 'icono' => 'configuracion', 'texto' => 'Gestión Técnica'],
+        ['page' => 'admin/configuracion', 'icono' => 'configuracion', 'texto' => 'Configuración'],
     ];
 }
 ?>

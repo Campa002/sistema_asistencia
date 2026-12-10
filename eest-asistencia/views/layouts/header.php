@@ -12,7 +12,7 @@
  *   $encabezado_acciones  HTML de los botones de la izquierda del usuario
  *                         (ya escapado por quien lo arma). En el Admin, por
  *                         defecto: la campana de notificaciones (con
- *                         contador y listado) y Gestión Técnica. Los
+ *                         contador y listado) y Configuración. Los
  *                         comunicados los publica el Directivo, desde su
  *                         panel.
  *   $encabezado_perfil    ['href' => ...] o ['onclick' => ...]: adónde lleva
@@ -50,7 +50,7 @@ if ($rolSesion === 'admin') {
     })();
     $encabezado_acciones = $encabezado_acciones ?? (
         $campanaAdmin
-        . '<a href="' . url('index.php?page=admin/configuracion') . '" class="header-icon-btn" title="Gestión Técnica" aria-label="Gestión Técnica">' . icono('configuracion', 22) . '</a>'
+        . '<a href="' . url('index.php?page=admin/configuracion') . '" class="header-icon-btn" title="Configuración" aria-label="Configuración">' . icono('configuracion', 22) . '</a>'
     );
     $encabezado_perfil = $encabezado_perfil ?? ['href' => url('index.php?page=admin/perfil')];
 }

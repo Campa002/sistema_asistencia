@@ -3,7 +3,7 @@ require_once __DIR__ . '/../config/database.php';
 
 class ConfiguracionSistema {
     /**
-     * Cómo se muestra cada ajuste en Gestión Técnica, en lenguaje simple.
+     * Cómo se muestra cada ajuste en Configuración, en lenguaje simple.
      * 'avanzado' => va en la sección plegable "Opciones avanzadas".
      * 'interno' => no se muestra ni se edita a mano.
      */
@@ -14,7 +14,7 @@ class ConfiguracionSistema {
         'maximo_faltas'        => ['etiqueta' => 'Máximo de faltas por año', 'ayuda' => 'Al llegar a este número también se avisa a Administración.'],
         'regla_15_minutos'     => ['etiqueta' => 'Regla de los 15 minutos', 'ayuda' => 'Si está activada, el alumno que llega más de 15 minutos tarde queda como ausente con presente.'],
         'mantenimiento_modo'   => ['etiqueta' => 'Modo mantenimiento', 'ayuda' => 'Mientras está activado, solo Administración puede entrar; el resto ve un aviso de mantenimiento.'],
-        'mysqldump_path'       => ['etiqueta' => 'Programa de copias de seguridad (opcional)', 'ayuda' => 'Dejalo vacío: el sistema lo encuentra solo. Completalo solo si al hacer una copia de seguridad aparece un error y el soporte técnico te indica la ubicación.', 'avanzado' => true],
+        'mysqldump_path'       => ['etiqueta' => 'Programa mysqldump (opcional)', 'ayuda' => 'Dejalo vacío: el sistema lo encuentra solo. Completalo solo si el soporte técnico te indica la ubicación (lo usa el script que genera el SQL completo).', 'avanzado' => true],
         'email_from'           => ['etiqueta' => 'Correo que envía los avisos', 'ayuda' => 'La dirección que aparece como remitente en los correos del sistema. Cambiala solo si el soporte técnico lo indica.', 'avanzado' => true],
         'version_sistema'      => ['etiqueta' => 'Versión del sistema', 'ayuda' => 'Dato informativo para el soporte técnico.', 'avanzado' => true],
         'estado_sistema'       => ['etiqueta' => 'Estado del sistema', 'ayuda' => 'Dato informativo para el soporte técnico.', 'avanzado' => true],

@@ -11,7 +11,7 @@ eest-asistencia/config/*.local.php
 .env.*
 !.env.example
 
-# Backups generados desde Admin → Gestión Técnica (datos reales)
+# Backups hechos a mano en el servidor (datos reales; ver docs/DEPLOY.md)
 eest-asistencia/backups/*
 !eest-asistencia/backups/.gitkeep
 

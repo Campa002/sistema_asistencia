@@ -929,7 +929,7 @@ class Reporte {
      * histórico en resumen_asistencia_diaria). Es una simple SUMA sobre esa
      * tabla — no hay riesgo de fan-out porque ya tiene una sola fila por
      * (alumno, curso, fecha, turno). Usado para el límite institucional de
-     * faltas (Gestión Técnica); no modifica ninguna consulta existente.
+     * faltas (Configuración); no modifica ninguna consulta existente.
      */
     /**
      * Faltas del alumno en un ciclo lectivo (por defecto el vigente), según

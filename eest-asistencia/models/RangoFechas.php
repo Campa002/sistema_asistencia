@@ -1,8 +1,8 @@
 <?php
 /**
  * Validación de rangos de fechas para el recálculo de resúmenes (sin base
- * de datos, testeable con tests/run.php). Lo usan Admin → Gestión Técnica
- * y scripts/recalcular_resumenes.php.
+ * de datos, testeable con tests/run.php). Lo usa
+ * scripts/recalcular_resumenes.php.
  */
 class RangoFechas {
 

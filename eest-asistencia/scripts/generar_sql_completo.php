@@ -177,7 +177,7 @@ if ($problemas) {
 // 2. Exportar con mysqldump.
 $mysqldump = Mysqldump::localizar();
 if ($mysqldump === null) {
-    salir('No se encontró mysqldump. Instalá el cliente de MySQL/MariaDB o cargá su ruta en el parámetro "mysqldump_path" de Gestión Técnica.');
+    salir('No se encontró mysqldump. Instalá el cliente de MySQL/MariaDB o cargá su ruta en el parámetro "mysqldump_path" de Configuración.');
 }
 if (!function_exists('proc_open')) {
     salir('PHP tiene deshabilitada la función proc_open: no se puede ejecutar mysqldump.');

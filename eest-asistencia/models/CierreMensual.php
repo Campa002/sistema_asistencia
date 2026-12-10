@@ -3,7 +3,7 @@ require_once __DIR__ . '/../config/database.php';
 
 /**
  * Cierre mensual de asistencias (tabla cierres_mensuales, hallazgo H10).
- * Un mes queda abierto hasta que el Admin lo cierra desde Gestión Técnica
+ * Un mes queda abierto hasta que el Admin lo cierra desde Configuración
  * (decisión 3.2: solo manual, sin cierre automático). Al cerrarlo, los
  * registros del mes quedan con cierre_mensual_id y los 'abierta' pasan a
  * 'cerrada'. El Preceptor ya no puede editarlos; el Admin sí (quedan

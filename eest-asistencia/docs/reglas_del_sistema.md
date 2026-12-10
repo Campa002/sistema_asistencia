@@ -48,7 +48,7 @@ Puede crear, editar, borrar, auditar, corregir y configurar.
 
 Es el único que crea usuarios (de los 5 roles). Puede gestionar usuarios, cursos, materias, horarios, reportes, parámetros técnicos y mantenimiento. Ve los comunicados globales, pero no los publica (los publica el Directivo).
 
-Hace el cierre mensual (Gestión Técnica). No corrige asistencias: las correcciones de meses cerrados las hace el Directivo.
+Hace el cierre mensual (Configuración). No corrige asistencias: las correcciones de meses cerrados las hace el Directivo.
 
 ## Directivo
 

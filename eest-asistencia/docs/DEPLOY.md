@@ -14,11 +14,9 @@ Guía para instalar o actualizar el sistema en el servidor institucional
 - **mod_rewrite: no hace falta.** Todo el ruteo es por query string
   (`index.php?page=...`).
 - **Permisos de escritura** para el usuario del servidor web en:
-  - `backups/` (backups de Admin → Gestión Técnica),
   - `vendor/dompdf/dompdf/lib/fonts/` (caché de fuentes de Dompdf).
-- **Para el backup desde la aplicación:** el cliente de MySQL/MariaDB
-  (`mysqldump` o `mariadb-dump`) instalado y la función `proc_open` de PHP
-  habilitada (ver sección 6).
+- **Backups:** se hacen fuera de la aplicación, con phpMyAdmin o
+  `mysqldump` (ver sección 6).
 
 ## 2. Configuración sin tocar código
 
@@ -93,21 +91,23 @@ reemplaza todas las tablas.
 1. Hacer un backup completo de la base.
 2. Importar **solo** `sql/updates.sql`. Es idempotente: comprueba cada
    cambio antes de hacerlo y se puede correr varias veces sin perder datos.
+   Después importar **`sql/actualizacion_2026_12.sql`** (también se puede
+   correr varias veces): contraseñas demo `1234`, columna
+   `materias.abreviatura`, usuarios sin contraseña (`password_hash` NULL),
+   tabla `solicitudes_password` ("¿Olvidaste tu clave?"). Por consola:
+   `mysql -u root eest_asistencia < sql/actualizacion_2026_12.sql`.
 3. Revisar las consultas de diagnóstico que muestra al final (no modifican
    nada): alumnos activos sin curso en el ciclo actual (asignarlos en
    Admin → Usuarios → Editar), registros "modificada" sin auditoría de un
    administrador y cursos con clases en los tres turnos el mismo día.
 4. **Recalcular los resúmenes de todo el ciclo lectivo actual** (obligatorio:
    cambió la forma de calcular las faltas por turno principal y contraturno
-   y se agregó la marca de bloques "sin toma"). Cualquiera de las dos formas:
-   - Consola (recomendado para el ciclo completo):
-     ```bash
-     php scripts/recalcular_resumenes.php            # todo el ciclo lectivo actual
-     php scripts/recalcular_resumenes.php --simular  # solo muestra cuántos días recalcularía
-     ```
-     En XAMPP: `C:\xampp\php\php.exe scripts\recalcular_resumenes.php`.
-   - Web: Admin → Gestión Técnica → "Recalcular resúmenes de asistencia"
-     (rango de hasta 400 días, con confirmación; queda en la auditoría).
+   y se agregó la marca de bloques "sin toma"), por consola:
+   ```bash
+   php scripts/recalcular_resumenes.php            # todo el ciclo lectivo actual
+   php scripts/recalcular_resumenes.php --simular  # solo muestra cuántos días recalcularía
+   ```
+   En XAMPP: `C:\xampp\php\php.exe scripts\recalcular_resumenes.php`.
 
    El recálculo no envía alertas ni emails. También conviene repetirlo si se
    corrige el horario (`asignaciones_materias`) de un curso.
@@ -119,9 +119,9 @@ reemplaza todas las tablas.
 | `usuarios.intentos_codigo` | Intentos fallidos del código de primer acceso del tutor (se bloqueaba a los 5). Ya no se usa: el código se quitó en `actualizacion_2026_12.sql`. |
 | Tabla `retiros_anticipados` | Motivo, mayor/menor de edad, adulto que retira (nombre, apellido, DNI), observaciones y quién registró cada retiro. |
 | `notificaciones.usuario_destino_id`, `alumno_id`, `clave_dedup` (+ índice único) | Alertas dirigidas a un usuario puntual y sin repetir. |
-| Claves `alerta_faltas_aviso` (10) y `alerta_faltas_acta` (20) | Umbrales de alerta editables en Gestión Técnica (28 sigue siendo `maximo_faltas`). |
+| Claves `alerta_faltas_aviso` (10) y `alerta_faltas_acta` (20) | Umbrales de alerta editables en Admin → Configuración (28 sigue siendo `maximo_faltas`). |
 | Tabla `actas_inasistencia` | El Directivo registra que labró el acta de la alerta de 20 faltas. |
-| Clave `mysqldump_path` | Ruta de mysqldump si el backup no lo encuentra solo. |
+| Clave `mysqldump_path` | Ruta de mysqldump si `scripts/generar_sql_completo.php` no lo encuentra solo. |
 | Borra la clave `maximo_tardanzas` | Contradecía la regla de 0,25 por llegada tarde; no se usaba. |
 | Clave `alertas_tarde_desde` (uso interno) | Fecha y hora desde la que se avisan llegadas tarde: al aplicar `updates.sql` queda en "ahora menos 7 días", así no se avisa el historial viejo; después se avisa cada llegada tarde nueva aunque se cargue días más tarde. No se toca si ya existe. |
 | `resumen_asistencia_diaria.sin_toma` | Marca el turno principal o contraturno con clases pero sin asistencia tomada ("Sin toma"). |
@@ -179,23 +179,18 @@ o bloquear esas carpetas.
 La PWA (instalación y service worker) necesita HTTPS en el servidor real
 (en `localhost` funciona sin HTTPS).
 
-## 6. Backups desde Admin → Gestión Técnica
+## 6. Backups
 
-La aplicación ejecuta `mysqldump` con `proc_open`. Lo busca en este orden:
+La aplicación no hace copias de seguridad (Admin → Configuración ya no
+tiene esa sección). Hacerlas con phpMyAdmin (Exportar → SQL) o por
+consola:
 
-1. La clave `mysqldump_path` de la tabla `configuracion_sistema` (ruta
-   completa). No se muestra en Gestión Técnica: se carga desde phpMyAdmin.
-2. Rutas típicas: XAMPP Windows (`C:\xampp\mysql\bin\mysqldump.exe`),
-   Linux (`/usr/bin/mysqldump`, `/usr/bin/mariadb-dump`,
-   `/usr/local/bin/...`, `/opt/lampp/bin/mysqldump`).
-3. Las carpetas del `PATH`.
+```bash
+mysqldump -u USUARIO -p --single-transaction --routines --triggers eest_asistencia > backups/backup_AAAA-MM-DD.sql
+```
 
-En Linux: instalar `mariadb-client` o `mysql-client`. El usuario de la
-base tiene que poder conectarse con contraseña (no sirve `root` con
-autenticación por socket del sistema). Si el hosting deshabilita
-`proc_open`, la aplicación lo avisa: hacer el backup por consola.
-
-Los archivos van a `backups/` (fuera de git). Nota: las versiones nuevas
+En Linux: instalar `mariadb-client` o `mysql-client`. Guardar las copias
+en `backups/` (fuera de git) o fuera del servidor. Nota: las versiones nuevas
 de `mariadb-dump` agregan una primera línea
 `/*M!999999\- enable the sandbox mode */` que **MySQL** no entiende; si se
 restaura un backup de MariaDB en MySQL, borrar esa línea antes.
@@ -253,7 +248,8 @@ importa en un servidor con otra zona horaria.
 El script usa las mismas opciones de `mysqldump` que el archivo original,
 le pone el mismo encabezado y quita lo que no funciona en XAMPP o MySQL 8
 (línea "sandbox" de mariadb-dump, `DEFINER`, colaciones `uca1400`). Busca
-`mysqldump` igual que el backup de Gestión Técnica.
+`mysqldump` en la clave `mysqldump_path` de `configuracion_sistema`, en las
+rutas típicas de XAMPP y Linux y en el `PATH` (`models/Mysqldump.php`).
 
 **Se niega a exportar** (y no escribe nada) si encuentra emails fuera de
 `@eest1.edu.ar`, `@alumnos.eest1.edu.ar` y `@familias.eest1.edu.ar`, filas

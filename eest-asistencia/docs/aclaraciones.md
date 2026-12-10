@@ -374,7 +374,7 @@ Notificaciones.
 
 Perfil / Cerrar sesión.
 
-El Directivo no debe tener Gestión Técnica, backups, mantenimiento ni configuración avanzada.
+El Directivo no debe tener Configuración, backups, mantenimiento ni configuración avanzada.
 
 ## 12. Administrador
 
@@ -394,13 +394,13 @@ Historial de Asistencias.
 
 Reportes.
 
-Gestión Técnica.
+Configuración.
 
 Comunicados Globales.
 
 Perfil / Cerrar sesión.
 
-La sección Gestión Técnica no aparece en los bocetos, pero se abriría desde la tuerquita superior. Debe seguir la misma línea visual de los bocetos.
+La sección Configuración no aparece en los bocetos, pero se abriría desde la tuerquita superior. Debe seguir la misma línea visual de los bocetos.
 
 ## 13. Comunicado Global
 

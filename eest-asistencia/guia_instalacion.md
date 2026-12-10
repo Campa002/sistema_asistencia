@@ -55,14 +55,14 @@ phpMyAdmin lo descomprime solo. También se puede importar por consola:
 
 > **¿Ya tenías una base con datos reales cargados?** No importes
 > `eest_asistencia.sql` (reemplaza todo). Hacé un backup (phpMyAdmin →
-> Exportar) e importá **solo** `sql/updates.sql` sobre tu base actual. Al
+> Exportar) e importá **solo** `sql/updates.sql` y después
+> `sql/actualizacion_2026_12.sql` sobre tu base actual. Al
 > final muestra consultas de diagnóstico que solo muestran datos para
 > revisar a mano (alumnos sin curso, registros "modificada" sin auditoría
 > de Admin, cursos con clases en tres turnos); no cambian nada. Después
 > **recalculá los resúmenes del ciclo lectivo**: en una consola (cmd)
 > dentro de la carpeta del proyecto,
-> `C:\xampp\php\php.exe scripts\recalcular_resumenes.php`, o desde
-> Admin → Gestión Técnica → "Recalcular resúmenes de asistencia".
+> `C:\xampp\php\php.exe scripts\recalcular_resumenes.php`.
 
 ## 6. Conexión a la base
 
@@ -165,4 +165,5 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
   la base es de una versión anterior: importar `sql/updates.sql`.
 - **CSS o JS viejos:** recargar con `Ctrl + F5`.
 - Si después de actualizar el sistema se ve igual que antes: F12 → Application → Clear site data, y recargar con Ctrl+F5.
-- **El backup de Gestión Técnica falla:** ver `docs/DEPLOY.md`, sección backups.
+- **Hacer un backup:** phpMyAdmin → Exportar (el sistema ya no hace copias
+  desde Admin → Configuración); ver `docs/DEPLOY.md`, sección 6.

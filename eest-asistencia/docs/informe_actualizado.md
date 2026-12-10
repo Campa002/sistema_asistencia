@@ -289,7 +289,7 @@ Secciones:
 - Mensajes institucionales.
 - Reportes.
 - Comunicados Globales.
-- Gestión Técnica.
+- Configuración.
 - Perfil.
 - Cerrar sesión.
 
@@ -439,7 +439,7 @@ Orden recomendado:
 6. Mensajería institucional.
 7. Reportes.
 8. Comunicados Globales.
-9. Gestión Técnica.
+9. Configuración.
 10. Módulo Directivo.
 11. Módulo Preceptor.
 12. Módulo Alumno.

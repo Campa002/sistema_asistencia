@@ -88,7 +88,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 
 ## 5. Edición y cierre mensual
 - [ ] Preceptor → Historial → Editar un registro del mes: sigue "Abierta".
-- [ ] Admin → Gestión Técnica → Cierre mensual → cerrar el mes actual.
+- [ ] Admin → Configuración → Cierre mensual → cerrar el mes actual.
 - [ ] El preceptor ya no puede editar ni tomar asistencia de ese mes.
 - [ ] Directivo → Correcciones → corregir un alumno de ese registro, con
   motivo → queda "Modificada" y aparece en la auditoría con el usuario del
@@ -108,7 +108,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 
 ## 7. Alertas 10 / 20 / 28
 - [ ] Cargar ausencias hasta superar 10, 20 y 28 faltas (o bajar los
-  umbrales en Gestión Técnica para probar rápido).
+  umbrales en Configuración para probar rápido).
 - [ ] 10 → tutor, alumno y preceptor; 20 → también Directivo (Inicio →
   "Alumnos con muchas faltas" → "Ver todos", "Marcar acta realizada");
   28 → también Admin (Dashboard).
@@ -171,13 +171,14 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Instalar según `guia_instalacion.md` con un XAMPP que traiga PHP 8.0.
 - [ ] `C:\xampp\php\php.exe tests\run.php` → "Todo OK".
 - [ ] Repetir los puntos 1 a 8 de esta lista.
-- [ ] Gestión Técnica → generar un backup (usa `mysqldump.exe` de XAMPP).
+- [ ] `C:\xampp\php\php.exe scripts\generar_sql_completo.php` encuentra
+  `mysqldump.exe` de XAMPP.
 
 ## 13. Diseño común y menú de cada rol
 - [ ] El encabezado dice "Administrador", "Directivo", "Preceptor", "Alumno"
   o "Padre/Tutor" según quién entra.
 - [ ] Menú del Administrador: Panel, Gestión de Cursos, Materias, Usuarios,
-  Mensajes, Reportes, Gestión Técnica. Sin Horarios ni Asistencia:
+  Mensajes, Reportes, Configuración. Sin Horarios ni Asistencia:
   `index.php?page=admin/horarios` vuelve al Panel.
 - [ ] Menú del Directivo: Panel, Solicitudes, Vinculaciones, Reemplazos,
   Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil.
@@ -256,7 +257,7 @@ script borra y vuelve a generar todos los datos demo).
   justificaciones que la corrida completa hasta ayer. Correr
   `--continuar` otra vez agrega 0 días y no hay dos tomas de la misma
   clase (curso, materia, fecha y módulo).
-- [ ] Los meses de marzo a octubre quedan cerrados (Gestión Técnica →
+- [ ] Los meses de marzo a octubre quedan cerrados (Configuración →
   Cierre mensual) y noviembre y diciembre abiertos.
 - [ ] Hay alumnos con 10, 20 y 28 o más faltas, retiros con motivo y
   adulto que retira, justificaciones aprobadas, rechazadas y pendientes,

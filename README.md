@@ -20,7 +20,7 @@ reportes.
 
 | Rol | Qué hace |
 |---|---|
-| **Administrador** | Usuarios (los crea sin contraseña, con los 5 roles), cursos, materias, cierre mensual, reportes (filtros en la URL, indicadores con variación contra el período anterior, gráficos, rankings de alumnos y cursos, detalle de cada alumno y exportación CSV/PDF con los filtros), configuración, backups, mensajes institucionales. Ve los comunicados, pero no los publica. |
+| **Administrador** | Usuarios (los crea sin contraseña, con los 5 roles), cursos, materias, cierre mensual, reportes (filtros en la URL, indicadores con variación contra el período anterior, gráficos, rankings de alumnos y cursos, detalle de cada alumno y exportación CSV/PDF con los filtros), configuración (ajustes, registro de actividad), mensajes institucionales. Ve los comunicados, pero no los publica. |
 | **Directivo** | Aprueba vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional, corrige meses cerrados y resuelve justificaciones fuera de término (Correcciones, con auditoría), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
 | **Preceptor** | Toma asistencia por materia (con regla de 15 minutos), edita dentro del mes abierto, registra retiros anticipados, aprueba/rechaza justificaciones, mensajes con tutores y Administración. |
 | **Alumno** | Consulta su asistencia (días con clase, faltas, porcentaje y faltas por materia), el detalle de cada día con clase, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |
@@ -37,7 +37,7 @@ propio de esa pantalla.
 
 | Rol | Menú lateral |
 |---|---|
-| **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Gestión Técnica. Mi Perfil, desde el encabezado. |
+| **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Configuración. Mi Perfil, desde el encabezado. |
 | **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil. Las alertas de 10/20/28 faltas están en el Panel ("Alumnos con muchas faltas" → "Ver todos"). |
 | **Preceptor** | Panel, Asistencia, Historial, Alumnos, Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil. |
 | **Alumno** | Panel, Asistencia, Horarios, Notificaciones, Padre/Tutor, Mi Perfil. |
@@ -116,15 +116,13 @@ Detalle en [`docs/DEPLOY.md`](eest-asistencia/docs/DEPLOY.md).
 ### Actualizar una base existente con datos
 
 **No** importes `eest_asistencia.sql` (reemplaza todo). Hacé un backup y
-después importá solo `sql/updates.sql`: es idempotente (se puede correr más
+después importá solo `sql/updates.sql` y luego `sql/actualizacion_2026_12.sql`: son idempotentes (se puede correr más
 de una vez) y no borra datos. Al final muestra consultas de diagnóstico para
 revisar a mano. Después, recalculá los resúmenes del ciclo lectivo:
 
 ```bash
 php eest-asistencia/scripts/recalcular_resumenes.php
 ```
-
-(o Admin → Gestión Técnica → "Recalcular resúmenes de asistencia").
 
 ## Usuarios demo
 
@@ -138,7 +136,7 @@ Si un usuario olvida su contraseña, usa "¿Olvidaste tu clave?" en el inicio de
 
 | Email | Nombre | Rol | Curso | Para probar |
 |---|---|---|---|---|
-| `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, materias, reportes, cierre mensual, recálculo, backups). |
+| `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, materias, reportes, Configuración con cierre mensual). |
 | `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Vinculaciones de padres/tutores, reemplazos, comunicados, alumnos con muchas faltas y actas, correcciones de meses cerrados y justificaciones fuera de término, mensajes con Administración. |
 | `directivo.demo@eest1.edu.ar` | Gabriela Romero | Directivo | — | Otra directiva; tiene una conversación con Administración. |
 | `directivo2.demo@eest1.edu.ar` | Héctor Villalba | Directivo | — | Otro directivo (alertas y mensajes por usuario). |
@@ -213,7 +211,7 @@ eest-asistencia/
 ├── scripts/           recalcular_resumenes.php, generar_sql_completo.php (tareas de consola)
 ├── tests/             run.php e integracion.md
 ├── docs/              reglas, informe, aclaraciones, DEPLOY.md
-├── backups/           backups generados desde Gestión Técnica (no se suben a git)
+├── backups/           backups hechos a mano (phpMyAdmin o mysqldump; no se suben a git)
 └── vendor/            Dompdf (commiteado a propósito)
 ```
 

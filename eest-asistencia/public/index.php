@@ -95,12 +95,6 @@ if ($page === 'admin/marcar_notificacion_leida_ajax' && is_post()) {
     exit;
 }
 
-if ($page === 'admin/configuracion/descargar_backup') {
-    require_once __DIR__ . '/../controllers/AdminGestionTecnicaController.php';
-    AdminGestionTecnicaController::descargarBackup();
-    exit;
-}
-
 if ($page === 'preceptor/enviar_mensaje_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/PreceptorController.php';
     PreceptorController::enviarMensajeAjax();
@@ -407,14 +401,8 @@ if (is_post()) {
         case 'admin_actualizar_configuracion':
             AdminGestionTecnicaController::actualizarConfiguracion();
             break;
-        case 'admin_recalcular_resumenes':
-            AdminGestionTecnicaController::recalcularResumenes();
-            break;
         case 'admin_cerrar_mes':
             AdminGestionTecnicaController::cerrarMes();
-            break;
-        case 'admin_ejecutar_backup':
-            AdminGestionTecnicaController::ejecutarBackup();
             break;
         case 'admin_actualizar_perfil':
             AdminPerfilController::actualizarPerfil();
