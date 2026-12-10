@@ -93,8 +93,8 @@ function login_user(array $user): void {
     $_SESSION['email']      = $user['email'];
     $_SESSION['rol']        = $user['rol'];
     $_SESSION['logged_in']  = true;
-    // Usuarios creados por el Admin con contraseña provisoria
-    // (primer_acceso = 1): el router los obliga a pasar por
+    // Cuentas con contraseña provisoria (primer_acceso = 1, como los
+    // preceptores cargados en la instalación): el router los obliga a pasar por
     // index.php?page=cambiar_password_inicial antes de ver cualquier panel.
     $_SESSION['debe_cambiar_password'] = ((int) ($user['primer_acceso'] ?? 0) === 1);
 

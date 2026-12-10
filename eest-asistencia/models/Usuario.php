@@ -40,24 +40,25 @@ class Usuario {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Crea un usuario SIN contraseña (password_hash NULL): la crea el propio
+     * usuario la primera vez que pone su email en el login.
+     */
     public static function create($data) {
         $db = Database::getConnection();
         $sql = "INSERT INTO usuarios (
-                    nombre, apellido, dni, email, telefono, rol, estado, password_hash
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        
-        $passwordHash = password_hash($data['password'], PASSWORD_DEFAULT);
-        
+                    nombre, apellido, dni, email, telefono, rol, estado, password_hash, primer_acceso
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, 0)";
+
         $stmt = $db->prepare($sql);
         $stmt->execute([
             $data['nombre'],
             $data['apellido'],
-            $data['dni'],
+            ($data['dni'] ?? '') !== '' ? $data['dni'] : null,
             $data['email'],
-            $data['telefono'] ?? null,
+            ($data['telefono'] ?? '') !== '' ? $data['telefono'] : null,
             $data['rol'],
             $data['estado'],
-            $passwordHash
         ]);
         return $db->lastInsertId();
     }

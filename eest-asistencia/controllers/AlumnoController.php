@@ -164,9 +164,9 @@ class AlumnoController {
      * vinculación para el Directivo:
      *  - Si ya existe un usuario padre_tutor con ese email o DNI se reutiliza
      *    (un tutor puede tener varios hijos). Si existe con otro rol, se rechaza.
-     *  - Si no existe, se crea pendiente, con primer_acceso = 1 y una
-     *    contraseña aleatoria inutilizable: la crea él mismo en "Primer
-     *    acceso" con el código que entrega el Directivo al aprobar.
+     *  - Si no existe, se crea pendiente y sin contraseña: cuando el
+     *    Directivo aprueba la vinculación, la crea él mismo la primera vez
+     *    que pone su email en el inicio de sesión.
      *  - No se duplica la misma dupla tutor–alumno pendiente o aprobada.
      */
     public static function solicitarVinculacionAjax(): void {
@@ -263,8 +263,8 @@ class AlumnoController {
                 $db->prepare("UPDATE usuarios SET dni = ? WHERE id = ? AND (dni IS NULL OR dni = '')")->execute([$dni, $tutorId]);
             } else {
                 $db->prepare("INSERT INTO usuarios (nombre, apellido, dni, email, telefono, password_hash, rol, estado, primer_acceso)
-                              VALUES (?, ?, ?, ?, ?, ?, 'padre_tutor', 'pendiente', 1)")
-                   ->execute([$nombre, $apellido, $dni, $email, $telefono, password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT)]);
+                              VALUES (?, ?, ?, ?, ?, NULL, 'padre_tutor', 'pendiente', 0)")
+                   ->execute([$nombre, $apellido, $dni, $email, $telefono]);
                 $tutorId = (int) $db->lastInsertId();
             }
 

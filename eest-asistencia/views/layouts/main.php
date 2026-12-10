@@ -1,6 +1,6 @@
 <?php
 $page = $GLOBALS['page'] ?? '';
-$isAuthPage = in_array($page, ['home', 'login', 'register_alumno', 'primer_acceso', 'cambiar_password_inicial']);
+$isAuthPage = in_array($page, ['home', 'login', 'crear_password', 'cambiar_password_inicial']);
 ?>
 <!DOCTYPE html>
 <html lang="es">

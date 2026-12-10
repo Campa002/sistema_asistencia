@@ -37,13 +37,6 @@ $filters = $data['filters'];
             </div>
 
             <!-- Mensajes flash -->
-            <?php if (has_flash('password_provisoria')): $prov = flash('password_provisoria'); ?>
-                <div class="alert alert-success" id="aviso-password-provisoria">
-                    <div style="font-weight: 700; margin-bottom: 6px;">Contraseña restablecida para <?= e($prov['nombre']) ?> (<?= e($prov['email']) ?>)</div>
-                    <div>Contraseña provisoria: <code id="password-provisoria" style="font-size: 18px; font-weight: 800; background: #fff; padding: 2px 8px; border-radius: 6px; letter-spacing: 1px;"><?= e($prov['password']) ?></code></div>
-                    <div style="font-size: 13px; margin-top: 6px;">Anotala y dásela al usuario: no se vuelve a mostrar. Al entrar, el sistema le pide que elija una contraseña nueva.</div>
-                </div>
-            <?php endif; ?>
             <?php if (has_flash('success')): ?>
                 <div class="alert alert-success">
                     <?= e(flash('success')) ?>
@@ -103,6 +96,7 @@ $filters = $data['filters'];
                             <div style="display: flex; align-items: center; gap: 12px; background: #F1F5F9; padding: 8px 12px; border-radius: 8px;">
                                 <button type="submit" name="rol" value="" style="background: <?= empty($filters['rol']) ? 'white' : 'transparent' ?>; color: <?= empty($filters['rol']) ? '#071D3A' : '#6C757D' ?>; border: 2px solid white; border-radius: 6px; padding: 8px 16px; font-weight: 700; cursor: pointer;">Todos</button>
                                 <button type="submit" name="rol" value="admin" style="background: <?= $filters['rol'] === 'admin' ? 'white' : 'transparent' ?>; color: <?= $filters['rol'] === 'admin' ? '#071D3A' : '#6C757D' ?>; border: none; border-radius: 6px; padding: 8px 16px; font-weight: 700; cursor: pointer;">Admin</button>
+                                <button type="submit" name="rol" value="directivo" style="background: <?= $filters['rol'] === 'directivo' ? 'white' : 'transparent' ?>; color: <?= $filters['rol'] === 'directivo' ? '#071D3A' : '#6C757D' ?>; border: none; border-radius: 6px; padding: 8px 16px; font-weight: 700; cursor: pointer;">Directivos</button>
                                 <button type="submit" name="rol" value="preceptor" style="background: <?= $filters['rol'] === 'preceptor' ? 'white' : 'transparent' ?>; color: <?= $filters['rol'] === 'preceptor' ? '#071D3A' : '#6C757D' ?>; border: none; border-radius: 6px; padding: 8px 16px; font-weight: 700; cursor: pointer;">Preceptores</button>
                                 <button type="submit" name="rol" value="alumno" style="background: <?= $filters['rol'] === 'alumno' ? 'white' : 'transparent' ?>; color: <?= $filters['rol'] === 'alumno' ? '#071D3A' : '#6C757D' ?>; border: none; border-radius: 6px; padding: 8px 16px; font-weight: 700; cursor: pointer;">Alumnos</button>
                                 <button type="submit" name="rol" value="padre_tutor" style="background: <?= $filters['rol'] === 'padre_tutor' ? 'white' : 'transparent' ?>; color: <?= $filters['rol'] === 'padre_tutor' ? '#071D3A' : '#6C757D' ?>; border: none; border-radius: 6px; padding: 8px 16px; font-weight: 700; cursor: pointer;">Padres/Tutores</button>
@@ -158,6 +152,9 @@ $filters = $data['filters'];
                                             <div>
                                                 <div style="font-size: 18px; font-weight: 800; color: #071D3A;"><?= e($usuario['nombre'] . ' ' . $usuario['apellido']) ?></div>
                                                 <div style="font-size: 13px; color: #6C757D;"><?= e($usuario['email']) ?></div>
+                                                <?php if (!empty($usuario['sin_password'])): ?>
+                                                    <div style="font-size: 12px; color: #6C757D; font-style: italic;">Todavía no creó su contraseña</div>
+                                                <?php endif; ?>
                                             </div>
                                         </div>
                                     </td>
@@ -246,9 +243,9 @@ $filters = $data['filters'];
                     </div>
                 </div>
                 <div class="form-grid-2">
-                    <div>
+                    <div id="create_dni_wrap">
                         <label class="form-label">DNI</label>
-                        <input type="text" name="dni" required class="filter-input form-control">
+                        <input type="text" name="dni" id="create_dni" required class="filter-input form-control">
                     </div>
                     <div>
                         <label class="form-label">Email</label>
@@ -261,21 +258,6 @@ $filters = $data['filters'];
                         <input type="text" name="telefono" class="filter-input form-control">
                     </div>
                     <div>
-                        <label class="form-label">Contraseña</label>
-                        <input type="password" name="password" required class="filter-input form-control">
-                    </div>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
-                    <div>
-                        <label class="form-label">Rol</label>
-                        <select name="rol" required class="filter-input form-control">
-                            <option value="">Seleccionar rol</option>
-                            <option value="admin">Administrador</option>
-                            <option value="directivo">Directivo</option>
-                            <option value="preceptor">Preceptor</option>
-                        </select>
-                    </div>
-                    <div>
                         <label class="form-label">Estado</label>
                         <select name="estado" class="filter-input form-control">
                             <option value="activo" selected>Activo</option>
@@ -283,6 +265,53 @@ $filters = $data['filters'];
                         </select>
                     </div>
                 </div>
+                <div style="margin-bottom: 24px;">
+                    <label class="form-label">Rol</label>
+                    <select name="rol" id="create_rol" required class="filter-input form-control" onchange="actualizarCamposRolCrear()">
+                        <option value="">Seleccionar rol</option>
+                        <option value="admin">Administrador</option>
+                        <option value="directivo">Directivo</option>
+                        <option value="preceptor">Preceptor</option>
+                        <option value="alumno">Alumno</option>
+                        <option value="padre_tutor">Padre/Tutor</option>
+                    </select>
+                </div>
+                <div id="create_curso_wrap" style="display: none; margin-bottom: 24px;">
+                    <label class="form-label">Curso del alumno (ciclo <?= e((string) $data['ciclo']) ?>)</label>
+                    <select name="curso_id" id="create_curso_id" class="filter-input form-control">
+                        <option value="">Elegí un curso...</option>
+                        <?php foreach ($data['cursos'] as $c): ?>
+                            <option value="<?= (int) $c['id'] ?>"><?= e($c['etiqueta']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div id="create_hijos_wrap" style="display: none; margin-bottom: 24px;">
+                    <div class="form-grid-2" style="margin-bottom: 8px;">
+                        <div>
+                            <label class="form-label">Hijo/s a vincular</label>
+                            <input type="text" id="create_hijos_buscar" class="filter-input form-control" placeholder="Buscar alumno o curso..." oninput="filtrarHijosCrear(this.value)">
+                        </div>
+                        <div>
+                            <label class="form-label">Relación</label>
+                            <select name="relacion" class="filter-input form-control">
+                                <option value="padre">Padre</option>
+                                <option value="madre">Madre</option>
+                                <option value="tutor" selected>Tutor</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="create_hijos_lista" style="max-height: 200px; overflow-y: auto; border: 1px solid #DEE2E6; border-radius: 8px; padding: 8px 12px;">
+                        <?php foreach ($data['alumnosParaVincular'] as $a): ?>
+                            <label class="opcion-hijo" data-texto="<?= e(mb_strtolower($a['nombre'] . ' ' . $a['curso'])) ?>" style="display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; font-size: 14px;">
+                                <input type="checkbox" name="hijos[]" value="<?= (int) $a['id'] ?>" onchange="contarHijosCrear()">
+                                <span><?= e($a['nombre']) ?></span>
+                                <span style="color: #6C757D; font-size: 12px;"><?= e($a['curso']) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <div id="create_hijos_contador" style="font-size: 12px; color: #6C757D; margin-top: 6px;">Ningún hijo elegido.</div>
+                </div>
+                <p style="font-size: 13px; color: #6C757D; margin: -8px 0 20px;">El usuario se crea sin contraseña: la crea él mismo la primera vez que pone su email en el inicio de sesión.</p>
                 <div class="acciones-derecha">
                     <button type="button" class="btn-outline" onclick="closeModal('createModal')">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Crear Usuario</button>
@@ -336,16 +365,9 @@ $filters = $data['filters'];
                         <input type="email" name="email" id="edit_email" required class="filter-input form-control">
                     </div>
                 </div>
-                <div class="form-grid-2">
-                    <div>
-                        <label class="form-label">Teléfono</label>
-                        <input type="text" name="telefono" id="edit_telefono" class="filter-input form-control">
-                    </div>
-                    <div>
-                        <label class="form-label">Nueva Contraseña (opcional)</label>
-                        <input type="password" name="password" id="edit_password" class="filter-input form-control">
-                        <div style="font-size: 12px; color: #6C757D; margin-top: 4px;">Es provisoria: el usuario la cambia en el próximo ingreso.</div>
-                    </div>
+                <div style="margin-bottom: 16px;">
+                    <label class="form-label">Teléfono</label>
+                    <input type="text" name="telefono" id="edit_telefono" class="filter-input form-control">
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
                     <div>
@@ -380,16 +402,6 @@ $filters = $data['filters'];
                 <div class="acciones-derecha">
                     <button type="button" class="btn-outline" onclick="closeModal('editModal')">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Guardar Cambios</button>
-                </div>
-            </form>
-            <form id="resetPasswordForm" method="POST" action="index.php" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #E9ECEF;"
-                  onsubmit="return confirm('¿Restablecer la contraseña de este usuario? Se genera una contraseña provisoria nueva y la actual deja de funcionar.');">
-                <input type="hidden" name="action" value="admin_restablecer_password">
-                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                <input type="hidden" name="id" id="reset_id">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-                    <div style="font-size: 13px; color: #6C757D; max-width: 340px;">¿Se olvidó la contraseña? Generá una provisoria: se muestra una sola vez y el usuario la cambia al entrar.</div>
-                    <button type="submit" class="btn-outline" id="btn-restablecer-password">Restablecer contraseña</button>
                 </div>
             </form>
         </div>
@@ -454,7 +466,6 @@ function openViewModal(usuario) {
 
 function openEditModal(usuario) {
     document.getElementById('edit_id').value = usuario.id;
-    document.getElementById('reset_id').value = usuario.id;
     document.getElementById('edit_nombre').value = usuario.nombre;
     document.getElementById('edit_apellido').value = usuario.apellido;
     document.getElementById('edit_dni').value = usuario.dni || '';
@@ -468,6 +479,31 @@ function openEditModal(usuario) {
     openModal('editModal');
 }
 
+
+// Agregar usuario: el curso (Alumno) o los hijos (Padre/Tutor) según el rol.
+function actualizarCamposRolCrear() {
+    const rol = document.getElementById('create_rol').value;
+    const esAlumno = rol === 'alumno';
+    document.getElementById('create_curso_wrap').style.display = esAlumno ? 'block' : 'none';
+    document.getElementById('create_curso_id').required = esAlumno;
+    document.getElementById('create_hijos_wrap').style.display = rol === 'padre_tutor' ? 'block' : 'none';
+    // Los alumnos no llevan DNI.
+    document.getElementById('create_dni_wrap').style.visibility = esAlumno ? 'hidden' : 'visible';
+    document.getElementById('create_dni').required = !esAlumno;
+}
+
+function filtrarHijosCrear(texto) {
+    const buscado = texto.trim().toLowerCase();
+    document.querySelectorAll('#create_hijos_lista .opcion-hijo').forEach(function (opcion) {
+        opcion.style.display = !buscado || opcion.dataset.texto.includes(buscado) ? 'flex' : 'none';
+    });
+}
+
+function contarHijosCrear() {
+    const elegidos = document.querySelectorAll('#create_hijos_lista input:checked').length;
+    document.getElementById('create_hijos_contador').textContent =
+        elegidos === 0 ? 'Ningún hijo elegido.' : (elegidos === 1 ? '1 hijo elegido.' : elegidos + ' hijos elegidos.');
+}
 
 function getRoleNameHTML(role) {
     const roles = {

@@ -15,10 +15,12 @@ class AdminUsuariosController {
             'busqueda' => input('busqueda', '')
         ];
         
-        // Nunca mandar al HTML el hash de la contraseña ni el código de
-        // primer acceso (la vista serializa cada fila a JSON para los modales).
+        // Nunca mandar al HTML el hash de la contraseña ni los tokens (la
+        // vista serializa cada fila a JSON para los modales): solo si tiene
+        // contraseña o todavía no la creó.
         $usuarios = array_map(
-            fn($u) => array_diff_key($u, ['password_hash' => null, 'token_recuperacion' => null, 'token_expiracion' => null, 'intentos_codigo' => null]),
+            fn($u) => ['sin_password' => $u['password_hash'] === null]
+                + array_diff_key($u, ['password_hash' => null, 'token_recuperacion' => null, 'token_expiracion' => null, 'intentos_codigo' => null]),
             Usuario::getAll($filters)
         );
         
@@ -41,6 +43,17 @@ class AdminUsuariosController {
         }
         unset($u);
 
+        // Alumnos activos para vincular a un Padre/Tutor nuevo.
+        $alumnosParaVincular = [];
+        foreach ($db->query("SELECT id, nombre, apellido FROM usuarios WHERE rol = 'alumno' AND estado = 'activo' ORDER BY apellido, nombre")->fetchAll(PDO::FETCH_ASSOC) as $a) {
+            $cursoId = $cursoPorAlumno[(int) $a['id']] ?? null;
+            $alumnosParaVincular[] = [
+                'id' => (int) $a['id'],
+                'nombre' => $a['apellido'] . ', ' . $a['nombre'],
+                'curso' => $cursoId ? ($etiquetas[$cursoId] ?? '') : '',
+            ];
+        }
+
         $stats = [
             'total' => Usuario::countAll(),
             'alumnos' => Usuario::countByRol('alumno'),
@@ -55,9 +68,20 @@ class AdminUsuariosController {
             'filters' => $filters,
             'cursos' => $cursos,
             'ciclo' => $ciclo,
+            'alumnosParaVincular' => $alumnosParaVincular,
         ];
     }
 
+    /** Roles que el Admin puede asignar al crear o editar un usuario. */
+    public const ROLES = ['admin', 'directivo', 'preceptor', 'alumno', 'padre_tutor'];
+    private const RELACIONES = ['padre', 'madre', 'tutor'];
+
+    /**
+     * Crea un usuario SIN contraseña: la crea el propio usuario la primera
+     * vez que pone su email en el login ("Creá tu contraseña"). Alumno: se
+     * matricula en el curso elegido. Padre/Tutor: se vincula (aprobado) con
+     * los hijos elegidos.
+     */
     public static function create() {
         require_role('admin');
 
@@ -71,26 +95,51 @@ class AdminUsuariosController {
         }
 
         $data = [
-            'nombre' => input('nombre', ''),
-            'apellido' => input('apellido', ''),
-            'dni' => input('dni', ''),
-            'email' => input('email', ''),
-            'telefono' => input('telefono', ''),
-            'rol' => input('rol', ''),
-            'estado' => input('estado', 'activo'),
-            'password' => input('password', '')
+            'nombre' => trim((string) input('nombre', '')),
+            'apellido' => trim((string) input('apellido', '')),
+            'dni' => trim((string) input('dni', '')),
+            'email' => strtolower(trim((string) input('email', ''))),
+            'telefono' => trim((string) input('telefono', '')),
+            'rol' => (string) input('rol', ''),
+            'estado' => input('estado', 'activo') === 'inactivo' ? 'inactivo' : 'activo',
         ];
+        $cursoId = (int) input('curso_id', 0);
+        $hijos = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['hijos'] ?? [])))));
+        $relacion = (string) input('relacion', 'tutor');
 
         // Validaciones
         $errors = [];
 
-        if (empty($data['nombre'])) $errors[] = 'El nombre es obligatorio';
-        if (empty($data['apellido'])) $errors[] = 'El apellido es obligatorio';
-        if (empty($data['email'])) $errors[] = 'El email es obligatorio';
-        if (empty($data['password'])) $errors[] = 'La contraseña es obligatoria';
-        if (empty($data['rol'])) $errors[] = 'El rol es obligatorio';
-        if (!in_array($data['rol'], ['admin', 'directivo', 'preceptor'])) {
-            $errors[] = 'Rol inválido';
+        if ($data['nombre'] === '') $errors[] = 'El nombre es obligatorio';
+        if ($data['apellido'] === '') $errors[] = 'El apellido es obligatorio';
+        if ($data['email'] === '') $errors[] = 'El email es obligatorio';
+        elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'El email no es válido';
+        if (!in_array($data['rol'], self::ROLES, true)) $errors[] = 'Elegí un rol válido';
+
+        // Los alumnos no llevan DNI (usuarios.dni es solo para adultos).
+        if ($data['rol'] === 'alumno') {
+            $data['dni'] = null;
+        } elseif ($data['dni'] === '') {
+            $errors[] = 'El DNI es obligatorio';
+        }
+
+        $curso = null;
+        if ($data['rol'] === 'alumno') {
+            $curso = $cursoId > 0 ? Matricula::cursoActivo($cursoId) : null;
+            if (!$curso) $errors[] = 'Elegí el curso del alumno';
+        }
+
+        $db = Database::getConnection();
+        if ($data['rol'] === 'padre_tutor') {
+            if (!in_array($relacion, self::RELACIONES, true)) $relacion = 'tutor';
+            if ($hijos) {
+                $marcas = implode(',', array_fill(0, count($hijos), '?'));
+                $stmt = $db->prepare("SELECT COUNT(*) FROM usuarios WHERE id IN ($marcas) AND rol = 'alumno' AND estado = 'activo'");
+                $stmt->execute($hijos);
+                if ((int) $stmt->fetchColumn() !== count($hijos)) $errors[] = 'Alguno de los hijos elegidos no es un alumno activo';
+            }
+        } else {
+            $hijos = [];
         }
 
         if (!empty($errors)) {
@@ -99,26 +148,41 @@ class AdminUsuariosController {
             return;
         }
 
+        $adminId = (int) $_SESSION['usuario_id'];
         try {
-            $nuevoId = Usuario::create($data);
-            LogActividad::registrar(
-                $_SESSION['usuario_id'],
-                'CREAR_USUARIO',
-                "Creó el usuario \"{$data['apellido']}, {$data['nombre']}\" (rol {$data['rol']})",
-                'usuarios',
-                (int) $nuevoId,
-                null,
-                array_diff_key($data, ['password' => null])
-            );
-            flash('success', 'Usuario creado exitosamente');
+            $db->beginTransaction();
+            $nuevoId = (int) Usuario::create($data);
+            if ($curso) {
+                Matricula::matricular($db, $nuevoId, (int) $curso['id']);
+            }
+            foreach ($hijos as $alumnoId) {
+                $db->prepare("INSERT INTO vinculaciones (padre_tutor_id, alumno_id, relacion, estado, aprobado_por, fecha_aprobacion)
+                              VALUES (?, ?, ?, 'aprobado', ?, NOW())")
+                   ->execute([$nuevoId, $alumnoId, $relacion, $adminId]);
+            }
+            $db->commit();
         } catch (PDOException $e) {
+            if ($db->inTransaction()) $db->rollBack();
             if (str_contains($e->getMessage(), 'Duplicate entry')) {
                 flash('errors', ['El email ya está registrado']);
             } else {
                 flash('errors', ['Error al crear el usuario']);
             }
+            redirect('index.php?page=admin/usuarios');
+            return;
         }
 
+        $detalle = $curso ? ' en ' . Matricula::etiqueta($curso) : ($hijos ? ', vinculado con ' . count($hijos) . ' hijo(s)' : '');
+        LogActividad::registrar(
+            $adminId,
+            'CREAR_USUARIO',
+            "Creó el usuario \"{$data['apellido']}, {$data['nombre']}\" (rol {$data['rol']}){$detalle}, sin contraseña",
+            'usuarios',
+            $nuevoId,
+            null,
+            $data + ($curso ? ['curso_id' => (int) $curso['id']] : []) + ($hijos ? ['hijos' => $hijos, 'relacion' => $relacion] : [])
+        );
+        flash('success', 'Usuario creado. La primera vez que ingrese con su email va a crear su contraseña.');
         redirect('index.php?page=admin/usuarios');
     }
 
@@ -156,11 +220,10 @@ class AdminUsuariosController {
         if (input('telefono') !== '') $data['telefono'] = input('telefono');
         if (!empty(input('rol'))) $data['rol'] = input('rol');
         if (!empty(input('estado'))) $data['estado'] = input('estado');
-        if (!empty(input('password'))) {
-            // Una contraseña puesta por el Admin es provisoria: el usuario
-            // la tiene que cambiar en el próximo ingreso.
-            $data['password'] = input('password');
-            $data['primer_acceso'] = 1;
+        if (isset($data['rol']) && !in_array($data['rol'], self::ROLES, true)) {
+            flash('errors', ['Rol inválido']);
+            redirect('index.php?page=admin/usuarios');
+            return;
         }
 
         // Curso del alumno (ciclo lectivo actual). Solo aplica si el usuario
@@ -193,21 +256,15 @@ class AdminUsuariosController {
                     );
                 }
             }
-            if (isset($data['password'])) {
-                LogActividad::registrar($_SESSION['usuario_id'], 'RESTABLECER_PASSWORD',
-                    "Asignó una contraseña provisoria a \"{$anterior['apellido']}, {$anterior['nombre']}\" (ID $id)",
-                    'usuarios', (int) $id, null, ['primer_acceso' => 1]);
-            }
-            $camposSinPassword = array_diff_key($data, ['password' => null, 'primer_acceso' => null]);
-            if (!empty($camposSinPassword)) {
+            if (!empty($data)) {
                 LogActividad::registrar(
                     $_SESSION['usuario_id'],
                     'ACTUALIZAR_USUARIO',
                     "Actualizó el usuario \"{$anterior['apellido']}, {$anterior['nombre']}\" (ID $id)",
                     'usuarios',
                     (int) $id,
-                    array_intersect_key($anterior, $camposSinPassword),
-                    $camposSinPassword
+                    array_intersect_key($anterior, $data),
+                    $data
                 );
             }
             flash('success', 'Usuario actualizado exitosamente');
@@ -220,61 +277,6 @@ class AdminUsuariosController {
         }
 
         redirect('index.php?page=admin/usuarios');
-    }
-
-    /**
-     * Restablece la contraseña de un usuario que la olvidó: genera una
-     * provisoria, la muestra una sola vez al Admin y obliga al usuario a
-     * cambiarla en el próximo ingreso (primer_acceso = 1).
-     */
-    public static function restablecerPassword() {
-        require_role('admin');
-        if (!is_post() || !verify_csrf_token((string) input('csrf_token', ''))) {
-            flash('errors', ['Token de seguridad inválido. Recargue la página e intente nuevamente.']);
-            redirect('index.php?page=admin/usuarios');
-            return;
-        }
-        $id = (int) input('id', 0);
-        $usuario = Usuario::getById($id);
-        if (!$usuario) {
-            flash('errors', ['Usuario no encontrado']);
-            redirect('index.php?page=admin/usuarios');
-            return;
-        }
-        if ($id === (int) $_SESSION['usuario_id']) {
-            flash('errors', ['Para cambiar tu propia contraseña usá "Mi perfil".']);
-            redirect('index.php?page=admin/usuarios');
-            return;
-        }
-
-        $provisoria = self::generarPasswordProvisoria();
-        $db = Database::getConnection();
-        $db->prepare("UPDATE usuarios SET password_hash = ?, primer_acceso = 1, token_recuperacion = NULL, token_expiracion = NULL, intentos_codigo = 0 WHERE id = ?")
-           ->execute([password_hash($provisoria, PASSWORD_DEFAULT), $id]);
-        LogActividad::registrar($_SESSION['usuario_id'], 'RESTABLECER_PASSWORD',
-            "Restableció la contraseña de \"{$usuario['apellido']}, {$usuario['nombre']}\" (ID $id): contraseña provisoria nueva",
-            'usuarios', $id, null, ['primer_acceso' => 1]);
-
-        // Se muestra una sola vez (el flash se borra al leerlo).
-        flash('password_provisoria', [
-            'nombre' => trim($usuario['nombre'] . ' ' . $usuario['apellido']),
-            'email' => $usuario['email'],
-            'password' => $provisoria,
-        ]);
-        redirect('index.php?page=admin/usuarios');
-    }
-
-    /** Contraseña provisoria legible: 10 caracteres sin letras ni números que se confundan. */
-    private static function generarPasswordProvisoria(): string {
-        $alfabeto = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
-        $max = strlen($alfabeto) - 1;
-        do {
-            $clave = '';
-            for ($i = 0; $i < 10; $i++) {
-                $clave .= $alfabeto[random_int(0, $max)];
-            }
-        } while (!preg_match('/\d/', $clave) || !preg_match('/[a-z]/', $clave) || !preg_match('/[A-Z]/', $clave));
-        return $clave;
     }
 
     public static function toggleEstado() {

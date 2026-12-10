@@ -15,28 +15,37 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Un preceptor de la escuela (por ejemplo `mariela.basarte@eest1.edu.ar`)
   → lo manda a "Cambiá tu contraseña"; no puede abrir ningún panel hasta
   cambiarla; después entra normal.
-- [ ] `alumno.pendiente.demo@alumnos.eest1.edu.ar` → "pendiente de aprobación".
+- [ ] En el login no está "Registrarse" e `index.php?page=register_alumno`
+  da 404.
 - [ ] Cerrar sesión → login; botón Atrás → no muestra el panel.
 - [ ] Con la sesión abierta, pegar `index.php?page=logout` (o
   `index.php?action=logout`) en la barra: vuelve al panel y la sesión sigue
   abierta. Solo el botón "Cerrar sesión" (POST con token) la cierra.
 
-## 2. Registro de alumno → aprobación → asistencia
-- [ ] Registrarse con nombre, apellido, email, contraseña (8+) y curso.
-- [ ] Directivo → Solicitudes de Acceso → Aprobar: el modal muestra el
-  curso pedido; se puede cambiar.
-- [ ] El alumno entra y aparece en "Tomar asistencia" de su curso (con
-  `preceptor.demo@`, aprobarlo en 4° 1ª o 4° 2ª).
+## 2. Alta de usuarios por el Admin → primer ingreso → asistencia
+- [ ] Admin → Usuarios → "Agregar usuario": no pide contraseña; el Rol
+  ofrece los 5 roles (Administrador, Directivo, Preceptor, Alumno y
+  Padre/Tutor).
+- [ ] Rol Alumno → pide el curso (y oculta el DNI). Crear uno en 4° 1ª: en
+  la lista dice "Todavía no creó su contraseña".
+- [ ] En el login, poner solo el email de ese alumno → "Creá tu
+  contraseña" (Nueva + Confirmar). Al guardar entra a su panel; aparece en
+  "Tomar asistencia" de 4° 1ª con `preceptor.demo@`.
+- [ ] Rol Padre/Tutor → elegir uno o dos hijos (buscador) y la relación;
+  al crear su contraseña ve a esos hijos.
+- [ ] Una cuenta inactiva sin contraseña no llega a "Creá tu contraseña";
+  `index.php?page=crear_password` sin pasar por el login vuelve al login.
+- [ ] Editar usuario: no hay campo de contraseña ni "Restablecer contraseña".
+- [ ] Filtros por rol de la lista: Todos, Admin, Directivos, Preceptores,
+  Alumnos, Padres/Tutores.
 
 ## 3. Padre/Tutor
 - [ ] Alumno → Padre/Tutor → cargar nombre, apellido, DNI, email,
   teléfono y relación → "Mis solicitudes" la muestra pendiente.
-- [ ] Directivo → Vinculaciones → Aprobar → aparece el código de 6 dígitos.
-- [ ] Primer acceso (link en login no; ir a `index.php?page=primer_acceso`)
-  con email + DNI + código → crea contraseña → entra y ve solo a ese alumno.
-- [ ] Con solo el email (sin DNI/código) no se puede.
-- [ ] Código equivocado 5 veces → queda bloqueado; "Nuevo código" en
-  Vinculaciones genera otro.
+- [ ] Directivo → Vinculaciones → Aprobar → la fila dice "Todavía no creó
+  su contraseña" (si el tutor es nuevo).
+- [ ] El tutor pone su email en el login → "Creá tu contraseña" → entra y
+  ve solo a ese alumno. Antes de la aprobación (cuenta pendiente) no puede.
 - [ ] Rechazar una vinculación → el alumno ve el motivo.
 
 ## 4. Toma de asistencia (preceptor.demo@eest1.edu.ar, curso 4° 1ª)

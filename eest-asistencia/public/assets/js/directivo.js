@@ -338,36 +338,15 @@ document.addEventListener(
   }
 );
 
-// ─── SOLICITUDES DE ACCESO (aprobar / rechazar reales) ───
-// Aprobar una solicitud. Para alumnos se abre un modal para confirmar (o
-// corregir) el curso en el que queda matriculado; para vinculaciones de
-// Padre/Tutor solo se confirma.
+// ─── VINCULACIONES DE PADRES/TUTORES (aprobar / rechazar reales) ───
+// Aprobar una solicitud de vinculación: se confirma en un modal.
 var solicitudAprobarActual = null;
 
-function aprobarSolicitud(solicitudId, tipo, cursoSolicitadoId, nombre) {
-  solicitudAprobarActual = { id: solicitudId, tipo: tipo || 'alumno' };
-  var esAlumno = solicitudAprobarActual.tipo === 'alumno';
-  var titulo = document.getElementById('aprobar-titulo');
-  var texto = document.getElementById('aprobar-texto');
-  var campoCurso = document.getElementById('aprobar-campo-curso');
-  var select = document.getElementById('aprobar-curso');
-  var pedido = document.getElementById('aprobar-curso-pedido');
-
-  titulo.textContent = esAlumno ? 'Aprobar alumno' : 'Aprobar vinculación';
-  texto.textContent = esAlumno
-    ? 'Se habilita la cuenta de ' + (nombre || 'el alumno') + ' y queda matriculado en el curso elegido.'
-    : 'Se aprueba la vinculación de ' + (nombre || 'el Padre/Tutor') + ' con el alumno.';
-  campoCurso.style.display = esAlumno ? '' : 'none';
-
-  if (esAlumno) {
-    select.value = cursoSolicitadoId ? String(cursoSolicitadoId) : '';
-    if (select.value === '') {
-      pedido.textContent = 'El curso que pidió el alumno no existe o no está activo: elegí uno.';
-    } else {
-      pedido.textContent = 'Preseleccionado: el curso que pidió el alumno al registrarse.';
-    }
-  }
-
+function aprobarSolicitud(solicitudId, nombre) {
+  solicitudAprobarActual = { id: solicitudId };
+  document.getElementById('aprobar-titulo').textContent = 'Aprobar vinculación';
+  document.getElementById('aprobar-texto').textContent =
+    'Se aprueba la vinculación de ' + (nombre || 'el Padre/Tutor') + ' con el alumno.';
   document.getElementById('modal-aprobar-overlay').style.display = 'flex';
 }
 
@@ -379,22 +358,13 @@ function cerrarModalAprobar() {
 function confirmarAprobarSolicitud() {
   if (!solicitudAprobarActual) return;
   var actual = solicitudAprobarActual;
-  var datos = { solicitud_id: actual.id, csrf_token: SD.csrfToken };
-  if (actual.tipo === 'alumno') {
-    var cursoId = document.getElementById('aprobar-curso').value;
-    if (!cursoId) {
-      showToast('Elegí el curso del alumno antes de aprobar.', 'warning');
-      return;
-    }
-    datos.curso_id = cursoId;
-  }
   var boton = document.getElementById('btn-confirmar-aprobar');
   boton.disabled = true;
 
   fetch('index.php?page=directivo/aprobar_solicitud_ajax', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(datos)
+    body: new URLSearchParams({ solicitud_id: actual.id, csrf_token: SD.csrfToken })
   })
     .then(function (r) { return r.json(); })
     .then(function (data) {
@@ -405,53 +375,14 @@ function confirmarAprobarSolicitud() {
       }
       cerrarModalAprobar();
       aplicarResolucionSolicitudEnDOM(actual.id, 'Aprobada', 'completo');
-      showToast(data.curso ? 'Alumno aprobado y matriculado en ' + data.curso + '.' : 'Solicitud aprobada correctamente.', 'success');
-      if (data.codigo) mostrarCodigoTutor(data);
+      showToast(data.tutor_sin_password
+        ? 'Vinculación aprobada. El Padre/Tutor crea su contraseña al ingresar con su email (' + (data.tutor_email || '') + ').'
+        : 'Vinculación aprobada correctamente.', 'success');
     })
     .catch(function () {
       boton.disabled = false;
       showToast('No se pudo aprobar la solicitud. Verificá tu conexión.', 'error');
     });
-}
-
-// Muestra (una sola vez) el código de primer acceso de un Padre/Tutor.
-function mostrarCodigoTutor(data) {
-  document.getElementById('codigo-tutor-valor').textContent = data.codigo;
-  document.getElementById('codigo-tutor-email').textContent = data.tutor_email || '';
-  document.getElementById('codigo-tutor-info').textContent =
-    'Vence en ' + (data.codigo_vence_dias || 7) + ' días. ' +
-    (data.email_enviado ? 'También se le envió por email.' : 'No se envió por email (el envío de correos no está configurado): entregáselo personalmente o por teléfono.');
-  document.getElementById('modal-codigo-overlay').style.display = 'flex';
-}
-
-function cerrarModalCodigo() {
-  document.getElementById('codigo-tutor-valor').textContent = '';
-  document.getElementById('modal-codigo-overlay').style.display = 'none';
-}
-
-function regenerarCodigoTutor(solicitudId) {
-  mostrarConfirmacionDirectivo(
-    'Generar nuevo código',
-    'El código anterior deja de funcionar. ¿Generar uno nuevo para este Padre/Tutor?',
-    function () {
-      fetch('index.php?page=directivo/regenerar_codigo_tutor_ajax', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ solicitud_id: solicitudId, csrf_token: SD.csrfToken })
-      })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          if (!data.ok) {
-            showToast(data.error || 'No se pudo generar el código.', 'error');
-            return;
-          }
-          mostrarCodigoTutor(data);
-        })
-        .catch(function () {
-          showToast('No se pudo generar el código. Verificá tu conexión.', 'error');
-        });
-    }
-  );
 }
 
 // Actualiza la fila de una solicitud sin recargar la página: se queda en

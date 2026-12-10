@@ -20,11 +20,11 @@ reportes.
 
 | Rol | Qué hace |
 |---|---|
-| **Administrador** | Usuarios (incluido restablecer contraseñas), cursos, materias, cierre mensual, reportes (filtros en la URL, indicadores con variación contra el período anterior, gráficos, rankings de alumnos y cursos, detalle de cada alumno y exportación CSV/PDF con los filtros), configuración, backups, mensajes institucionales. Ve los comunicados, pero no los publica. |
-| **Directivo** | Aprueba alumnos (y los matricula) y vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional, corrige meses cerrados y resuelve justificaciones fuera de término (Correcciones, con auditoría), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
+| **Administrador** | Usuarios (los crea sin contraseña, con los 5 roles), cursos, materias, cierre mensual, reportes (filtros en la URL, indicadores con variación contra el período anterior, gráficos, rankings de alumnos y cursos, detalle de cada alumno y exportación CSV/PDF con los filtros), configuración, backups, mensajes institucionales. Ve los comunicados, pero no los publica. |
+| **Directivo** | Aprueba vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional, corrige meses cerrados y resuelve justificaciones fuera de término (Correcciones, con auditoría), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
 | **Preceptor** | Toma asistencia por materia (con regla de 15 minutos), edita dentro del mes abierto, registra retiros anticipados, aprueba/rechaza justificaciones, mensajes con tutores y Administración. |
 | **Alumno** | Consulta su asistencia (días con clase, faltas, porcentaje y faltas por materia), el detalle de cada día con clase, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |
-| **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados (los mismos números y el mismo detalle por día que ve el alumno), envía justificaciones y conversa con el preceptor. Crea su contraseña en "Primer acceso" con un código que le entrega la Dirección. |
+| **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados (los mismos números y el mismo detalle por día que ve el alumno), envía justificaciones y conversa con el preceptor. Crea su contraseña la primera vez que pone su email en el inicio de sesión. |
 
 ## Menú de cada rol
 
@@ -132,12 +132,12 @@ Vienen en `sql/eest_asistencia.sql` (datos ficticios, salvo los
 preceptores de la escuela). Contraseña de todos: `1234`.
 **En producción se borran con `sql/limpiar_demo.sql`.**
 
-Si un usuario olvida su contraseña, el Administrador le asigna una provisoria desde Usuarios (Editar → "Restablecer contraseña"): se muestra una sola vez y el usuario la cambia en el primer ingreso.
+No hay registro público: los usuarios (de los 5 roles) los crea el Administrador desde Usuarios, sin contraseña. La primera vez que el usuario pone su email en el inicio de sesión, el sistema le pide "Creá tu contraseña" y entra.
 
 | Email | Nombre | Rol | Curso | Para probar |
 |---|---|---|---|---|
 | `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, materias, reportes, cierre mensual, recálculo, backups). |
-| `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Solicitudes de alumnos y vinculaciones, reemplazos, comunicados, alumnos con muchas faltas y actas, correcciones de meses cerrados y justificaciones fuera de término, mensajes con Administración. |
+| `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Vinculaciones de padres/tutores, reemplazos, comunicados, alumnos con muchas faltas y actas, correcciones de meses cerrados y justificaciones fuera de término, mensajes con Administración. |
 | `directivo.demo@eest1.edu.ar` | Gabriela Romero | Directivo | — | Otra directiva; tiene una conversación con Administración. |
 | `directivo2.demo@eest1.edu.ar` | Héctor Villalba | Directivo | — | Otro directivo (alertas y mensajes por usuario). |
 | `laura.directora@eest1.edu.ar` | Laura Gutiérrez | Directivo | — | Otra directiva. |
@@ -148,10 +148,9 @@ Si un usuario olvida su contraseña, el Administrador le asigna una provisoria d
 | `lucas.alumno@eest1.edu.ar` | Lucas Morales | Alumno | 4° 1ª (doble turno) | Panel del alumno con días con clase, faltas por materia, el calendario con el detalle de cada día (por ejemplo el 1/6), registros recientes, "Sin toma", el horario de 4° 1ª, notificaciones y vincular tutor. |
 | `carlos.padre@eest1.edu.ar` | Carlos Morales | Padre/Tutor | hijo: Lucas (4° 1ª) | Asistencia del hijo (Registro con el detalle de cada día), justificaciones, mensajes con el preceptor. |
 | `alumno.demo@alumnos.eest1.edu.ar` | Julián Castillo | Alumno | sin curso | Aparece en el diagnóstico de `updates.sql` (alumno activo sin curso); en Horarios ve el aviso de que todavía no tiene curso. |
-| `alumno.pendiente.demo@alumnos.eest1.edu.ar` | Valentina Ortiz | Alumno pendiente | pidió 7° 2ª | No puede entrar hasta que el Directivo apruebe la solicitud. |
 | `tutor.demo@familias.eest1.edu.ar` | Sergio Medina | Padre/Tutor | sin hijos vinculados | Panel del tutor sin alumnos. |
 | `nombre.apellido@alumnos.eest1.edu.ar` (unos 285 alumnos ficticios) | por ejemplo Tomás Ferreyra | Alumno | los 26 cursos | Asistencia día por día de todo el ciclo lectivo, generada con `scripts/generar_datos_demo.php`. |
-| `nombre.apellido@familias.eest1.edu.ar` (unos 270 tutores ficticios) | por ejemplo Leonardo Ramos | Padre/Tutor | hijos en esos cursos | Justificaciones, mensajes con el preceptor; algunos con dos hijos y algunos con vinculaciones pendientes o rechazadas. |
+| `nombre.apellido@familias.eest1.edu.ar` (unos 270 tutores ficticios) | por ejemplo Leonardo Ramos | Padre/Tutor | hijos en esos cursos | Justificaciones, mensajes con el preceptor; algunos con dos hijos y algunos con vinculaciones pendientes o rechazadas (esos tutores todavía no tienen contraseña). |
 
 ### Casos para mostrar
 

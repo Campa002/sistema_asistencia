@@ -44,3 +44,26 @@ SET @sql := IF(@existe > 0,
 PREPARE paso FROM @sql;
 EXECUTE paso;
 DEALLOCATE PREPARE paso;
+
+-- ---------------------------------------------------------------------
+-- 3. Sin registro público: los usuarios los crea el Admin sin contraseña
+-- ---------------------------------------------------------------------
+-- password_hash acepta NULL: una cuenta sin contraseña la crea el propio
+-- usuario la primera vez que pone su email en el login ("Creá tu
+-- contraseña").
+ALTER TABLE usuarios
+  MODIFY password_hash varchar(255) DEFAULT NULL COMMENT 'NULL = todavía no creó su contraseña';
+
+-- Ya no existe el código de 6 dígitos de "Primer acceso" del Padre/Tutor.
+-- Los tutores que lo estaban esperando (nunca entraron y tenían una
+-- contraseña aleatoria) quedan sin contraseña: cuando su vinculación esté
+-- aprobada, la crean al poner su email en el login.
+UPDATE usuarios
+   SET password_hash = NULL, primer_acceso = 0,
+       token_recuperacion = NULL, token_expiracion = NULL, intentos_codigo = 0,
+       updated_at = updated_at
+ WHERE rol = 'padre_tutor' AND primer_acceso = 1 AND ultimo_acceso IS NULL;
+-- Las solicitudes de alumnos que se habían registrado solos
+-- (solicitudes_acceso.tipo = 'alumno') se conservan como historial. Si
+-- quedó alguna pendiente, el Admin la resuelve desde Usuarios (filtro
+-- Estado: Pendiente): activar la cuenta y asignarle el curso, o borrarla.

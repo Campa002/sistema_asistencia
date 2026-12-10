@@ -73,7 +73,7 @@ $css_path = url('assets/css/styles.css?v=11');
                             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                             <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                         </svg>
-                        <input type="password" id="password" name="password" placeholder="••••••••" required>
+                        <input type="password" id="password" name="password" placeholder="••••••••" autocomplete="current-password">
                         <button type="button" class="toggle-password" onclick="togglePassword()">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -93,8 +93,7 @@ $css_path = url('assets/css/styles.css?v=11');
             </form>
 
             <div class="auth-links">
-                <p>¿No tiene una cuenta administrativa?</p>
-                <a href="<?= url('index.php?page=register_alumno') ?>">Registrarse →</a>
+                <p>¿Primer ingreso? Escribí tu email y tocá "Ingresar al Sistema" para crear tu contraseña.</p>
             </div>
         </div>
 

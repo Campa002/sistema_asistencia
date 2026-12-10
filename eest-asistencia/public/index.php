@@ -29,13 +29,13 @@ if (in_array($page, ['admin/asistencias', 'admin/horarios', 'admin/comunicados']
 }
 
 // Rutas públicas: NO requieren sesión
-$public_routes = ['home', 'login', 'register_alumno', 'primer_acceso', 'unauthorized', 'cambiar_password_inicial'];
+$public_routes = ['home', 'login', 'crear_password', 'unauthorized', 'cambiar_password_inicial'];
 
 // ========================================
 // 0. Cambio obligatorio de contraseña provisoria
 // ========================================
-// Un usuario logueado con primer_acceso = 1 (personal creado por el Admin)
-// solo puede ver la pantalla de cambio de contraseña o cerrar sesión. Se
+// Un usuario logueado con primer_acceso = 1 (contraseña provisoria) solo
+// puede ver la pantalla de cambio de contraseña o cerrar sesión. Se
 // chequea antes que cualquier otra ruta, incluidas las AJAX.
 if (debe_cambiar_password()) {
     $accionPost = is_post() ? (string) input('action', '') : '';
@@ -203,12 +203,6 @@ if ($page === 'directivo/enviar_mensaje_ajax' && is_post()) {
     exit;
 }
 
-if ($page === 'directivo/regenerar_codigo_tutor_ajax' && is_post()) {
-    require_once __DIR__ . '/../controllers/DirectivoController.php';
-    DirectivoController::regenerarCodigoTutorAjax();
-    exit;
-}
-
 if ($page === 'directivo/rechazar_solicitud_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/DirectivoController.php';
     DirectivoController::rechazarSolicitudAjax();
@@ -353,11 +347,8 @@ if (is_post()) {
         case 'logout':
             AuthController::logout();
             break;
-        case 'register_alumno':
-            AuthController::registerAlumno();
-            break;
-        case 'primer_acceso':
-            AuthController::primerAcceso();
+        case 'crear_password':
+            AuthController::crearPassword();
             break;
         case 'cambiar_password_inicial':
             AuthController::cambiarPasswordInicial();
@@ -367,9 +358,6 @@ if (is_post()) {
             break;
         case 'admin_update_usuario':
             AdminUsuariosController::update();
-            break;
-        case 'admin_restablecer_password':
-            AdminUsuariosController::restablecerPassword();
             break;
         case 'admin_toggle_estado_usuario':
             AdminUsuariosController::toggleEstado();
@@ -452,10 +440,21 @@ if ($page === 'home' || $page === '' || empty($page)) {
 }
 
 // ========================================
-// 3. Si usuario está logueado y accede a login/register, redirigir
+// 3. Si usuario está logueado y accede a login o a crear contraseña, redirigir
 // ========================================
-if (is_logged_in() && in_array($page, ['login', 'register_alumno', 'primer_acceso'])) {
+if (is_logged_in() && in_array($page, ['login', 'crear_password'])) {
     redirect_by_role();
+}
+
+// "Creá tu contraseña" solo para quien puso en el login el email de una
+// cuenta activa que todavía no tiene contraseña.
+$usuarioCrearPassword = null;
+if ($page === 'crear_password') {
+    require_once __DIR__ . '/../controllers/AuthController.php';
+    $usuarioCrearPassword = AuthController::usuarioParaCrearPassword();
+    if (!$usuarioCrearPassword) {
+        redirect('index.php?page=login');
+    }
 }
 
 // La pantalla de cambio de contraseña provisoria exige sesión, y solo tiene
@@ -526,7 +525,7 @@ if (isset($protected_routes[$page])) {
 // trabajando. No es un redirect (evita loops): se renderiza acá mismo
 // la página de mantenimiento y se corta la ejecución.
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
-$rutas_permitidas_en_mantenimiento = ['login', 'unauthorized'];
+$rutas_permitidas_en_mantenimiento = ['login', 'crear_password', 'unauthorized'];
 $mantenimiento_activo = ConfiguracionSistema::getValor('mantenimiento_modo', '0') === '1';
 $es_admin_logueado = is_logged_in() && has_role('admin');
 
@@ -549,12 +548,8 @@ if (in_array($page, $public_routes)) {
             require __DIR__ . '/../views/auth/login.php';
             $view_found = true;
             break;
-        case 'register_alumno':
-            require __DIR__ . '/../views/auth/register_alumno.php';
-            $view_found = true;
-            break;
-        case 'primer_acceso':
-            require __DIR__ . '/../views/auth/primer_acceso.php';
+        case 'crear_password':
+            require __DIR__ . '/../views/auth/crear_password.php';
             $view_found = true;
             break;
         case 'cambiar_password_inicial':
@@ -605,7 +600,7 @@ if (!$view_found) {
 
 $content = ob_get_clean();
 
-$is_auth_error_view = in_array($page, ['login', 'register_alumno', 'primer_acceso', 'cambiar_password_inicial', 'unauthorized']) || !$view_found;
+$is_auth_error_view = in_array($page, ['login', 'crear_password', 'cambiar_password_inicial', 'unauthorized']) || !$view_found;
 if (!$is_auth_error_view) {
     require __DIR__ . '/../views/layouts/main.php';
 } else {

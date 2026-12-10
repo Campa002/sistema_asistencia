@@ -91,7 +91,7 @@ lista completa, con el curso de cada uno, está en el `README.md`.
 | Rol | Email | Para probar |
 |---|---|---|
 | Administrador | `admin@eest1.edu.ar` | Todo el panel de Administración. |
-| Directivo | `directivo@eest1.edu.ar` | Solicitudes, vinculaciones, reemplazos, comunicados y alumnos con muchas faltas. |
+| Directivo | `directivo@eest1.edu.ar` | Vinculaciones, reemplazos, comunicados y alumnos con muchas faltas. |
 | Preceptor | `preceptor.demo@eest1.edu.ar` | Toma de asistencia de 4° 1ª y 4° 2ª con el horario real. |
 | Alumno | `lucas.alumno@eest1.edu.ar` | Panel del alumno (4° 1ª). |
 | Padre/Tutor | `carlos.padre@eest1.edu.ar` | Panel del tutor (padre de Lucas). |
@@ -101,8 +101,9 @@ Para probar flujos especiales:
 - `mariela.basarte@eest1.edu.ar` / `1234` (o cualquier preceptor de la
   escuela): tiene contraseña provisoria; al entrar el sistema lo obliga a
   cambiarla.
-- `alumno.pendiente.demo@alumnos.eest1.edu.ar` / `1234`: alumno con
-  solicitud pendiente; no puede entrar hasta que el Directivo la apruebe.
+- Primer ingreso sin contraseña: el Admin crea un usuario en Usuarios →
+  "Agregar usuario" (sin contraseña). Ese usuario pone su email en el
+  inicio de sesión y el sistema le pide "Creá tu contraseña".
 
 Casos para mostrar (datos hasta el 3/12/2026):
 
@@ -147,9 +148,10 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
 - **Hay que corregir una asistencia de un mes cerrado:** el Directivo corrige
   meses cerrados y resuelve justificaciones fuera de término (panel del
   Directivo → Correcciones). El Administrador solo hace el cierre mensual.
-- **Un usuario olvidó su contraseña:** el Administrador le asigna una
-  provisoria desde Usuarios (Editar → "Restablecer contraseña"); se muestra
-  una sola vez y el usuario la cambia en el primer ingreso.
+- **Un usuario nuevo no puede entrar:** los usuarios los crea el
+  Administrador (no hay registro público) y se crean sin contraseña: la
+  primera vez, el usuario pone solo su email en el inicio de sesión y el
+  sistema le pide que cree su contraseña.
 - **Apache no inicia:** cerrar IIS, Skype u otro servidor local (puerto 80).
 - **MySQL no inicia:** el puerto 3306 está ocupado.
 - **Página en blanco o error de base:** revisar que la base se llame

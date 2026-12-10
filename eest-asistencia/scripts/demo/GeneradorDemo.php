@@ -45,7 +45,6 @@ class GeneradorDemo {
         'diego.fernandez@eest1.edu.ar', 'valeria.suarez@eest1.edu.ar', 'laura.directora@eest1.edu.ar',
         'directivo.demo@eest1.edu.ar', 'alumno.demo@alumnos.eest1.edu.ar', 'preceptor.demo@eest1.edu.ar',
         'directivo2.demo@eest1.edu.ar', 'tutor.demo@familias.eest1.edu.ar',
-        'alumno.pendiente.demo@alumnos.eest1.edu.ar',
     ];
 
     public const DOMINIO_ALUMNOS = 'alumnos.eest1.edu.ar';
@@ -1337,44 +1336,13 @@ class GeneradorDemo {
     // Solicitudes recientes y final
     // ------------------------------------------------------------------
 
-    /** Cuentas que esperan aprobación (de los últimos días) y algunas rechazadas. */
+    /**
+     * Vinculaciones de Padre/Tutor que esperan aprobación (de los últimos
+     * días) y algunas rechazadas. Los alumnos no se registran solos: los
+     * crea el Admin.
+     */
     private function crearSolicitudesRecientes(): void {
         $id = self::ID_EXTRA;
-        $cursos = array_keys($this->cursos);
-        // Alumnos que se registraron en los últimos días.
-        for ($i = 0; $i < 3; $i++) {
-            $clave = "pendiente|$i";
-            $dia = $this->diaHabil($this->hasta, -$this->r->entero("$clave|dia", 0, 6)) ?? $this->hasta;
-            $this->reloj($dia, sprintf('%02d:%02d', $this->r->entero("$clave|h", 17, 22), $this->r->entero("$clave|m", 0, 59)));
-            $mujer = $this->r->si("$clave|g", 0.4);
-            $nombre = $this->r->elegir("$clave|n", $mujer ? NombresDemo::ALUMNAS : NombresDemo::ALUMNOS);
-            $apellido = $this->r->elegir("$clave|a", NombresDemo::APELLIDOS);
-            $this->db->prepare("INSERT INTO usuarios (id, nombre, apellido, email, password_hash, rol, estado, primer_acceso)
-                                VALUES (?, ?, ?, ?, ?, 'alumno', 'pendiente', 0)")
-                ->execute([$id, $nombre, $apellido, $this->emailLibre($nombre, $apellido, self::DOMINIO_ALUMNOS), $this->hashPassword]);
-            $this->db->prepare("INSERT INTO solicitudes_acceso (usuario_id, tipo, estado, datos_extra) VALUES (?, 'alumno', 'pendiente', ?)")
-                ->execute([$id, json_encode(['curso_id' => $this->r->elegir("$clave|c", $cursos)])]);
-            $id++;
-        }
-        // Alumnos rechazados (cuenta duplicada o fuera de la nómina).
-        $motivos = ['Ya tiene una cuenta activa con otro email.', 'No figura en la nómina de inscriptos del curso indicado.'];
-        foreach (['2026-04-08', '2026-08-26'] as $i => $dia) {
-            if ($dia > $this->hasta) continue;
-            $clave = "rechazado|$i";
-            $this->reloj($dia, '19:40');
-            $nombre = $this->r->elegir("$clave|n", NombresDemo::ALUMNOS);
-            $apellido = $this->r->elegir("$clave|a", NombresDemo::APELLIDOS);
-            $this->db->prepare("INSERT INTO usuarios (id, nombre, apellido, email, password_hash, rol, estado, primer_acceso)
-                                VALUES (?, ?, ?, ?, ?, 'alumno', 'rechazado', 0)")
-                ->execute([$id, $nombre, $apellido, $this->emailLibre($nombre, $apellido, self::DOMINIO_ALUMNOS), $this->hashPassword]);
-            $this->db->prepare("INSERT INTO solicitudes_acceso (usuario_id, tipo, estado, datos_extra) VALUES (?, 'alumno', 'pendiente', ?)")
-                ->execute([$id, json_encode(['curso_id' => $this->r->elegir("$clave|c", $cursos)])]);
-            $sol = (int) $this->db->lastInsertId();
-            $this->reloj($this->diaHabil($dia, 2) ?? $dia, '10:15');
-            $this->db->prepare("UPDATE solicitudes_acceso SET estado = 'rechazado', revisado_por = ?, fecha_revision = NOW(), motivo_rechazo = ? WHERE id = ?")
-                ->execute([$this->u['directivo_demo'], $motivos[$i], $sol]);
-            $id++;
-        }
         // Segundo adulto que pide vincularse: pendientes recientes y algunos rechazados.
         $candidatos = array_values(array_filter(array_keys($this->alumnos), fn($a) => $a >= self::ID_ALUMNOS && $this->alumnos[$a]['tutor']));
         foreach (['pendiente', 'pendiente', 'pendiente', 'pendiente', 'rechazado', 'rechazado'] as $i => $estado) {
@@ -1392,9 +1360,10 @@ class GeneradorDemo {
                 : ($i === 4 ? '2026-05-18' : '2026-09-14');
             if ($dia > $this->hasta) continue;
             $this->reloj($dia, sprintf('%02d:%02d', $this->r->entero("$clave|h", 14, 21), $this->r->entero("$clave|m", 0, 59)));
+            // Tutor nuevo: sin contraseña hasta que entra por primera vez.
             $this->db->prepare("INSERT INTO usuarios (id, nombre, apellido, dni, email, password_hash, rol, estado, primer_acceso)
-                                VALUES (?, ?, ?, ?, ?, ?, 'padre_tutor', 'pendiente', 1)")
-                ->execute([$id, $nombre, $apellido, $dni, $email, $this->hashPassword]);
+                                VALUES (?, ?, ?, ?, ?, NULL, 'padre_tutor', 'pendiente', 0)")
+                ->execute([$id, $nombre, $apellido, $dni, $email]);
             $this->db->prepare("INSERT INTO vinculaciones (padre_tutor_id, alumno_id, relacion, estado) VALUES (?, ?, ?, 'pendiente')")
                 ->execute([$id, $aid, $relacion]);
             $datos = ['alumno_id' => $aid, 'relacion' => $relacion, 'nombre' => $nombre, 'apellido' => $apellido,

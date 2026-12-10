@@ -33,8 +33,10 @@ class DirectivoController {
         $presentes = ($porEstado['presente'] ?? 0) + ($porEstado['llegada_tarde'] ?? 0) + ($porEstado['ausente_con_presente'] ?? 0);
         $ausentes = $porEstado['ausente'] ?? 0;
 
-        $solicitudesPendientes = (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso WHERE estado = 'pendiente'")->fetchColumn();
-        $solicitudesTotal = (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso")->fetchColumn();
+        // Solo quedan las solicitudes de vinculación de Padre/Tutor: los
+        // alumnos ya no se registran solos (los usuarios los crea el Admin).
+        $solicitudesPendientes = (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso WHERE estado = 'pendiente' AND tipo = 'vinculacion_padre'")->fetchColumn();
+        $solicitudesTotal = (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso WHERE tipo = 'vinculacion_padre'")->fetchColumn();
         $reemplazosSinAsignar = (int) $db->query("SELECT COUNT(*) FROM reemplazos_preceptores WHERE estado = 'sin_asignar'")->fetchColumn();
         $reemplazosAsignadosHoy = (int) $db->query("SELECT COUNT(*) FROM reemplazos_preceptores WHERE estado IN ('asignado','realizado') AND fecha = CURDATE()")->fetchColumn();
         $reemplazosTotal = (int) $db->query("SELECT COUNT(*) FROM reemplazos_preceptores")->fetchColumn();
@@ -55,39 +57,21 @@ class DirectivoController {
         // Avisos recientes (los más nuevos, dirigidos a directivo o a todos)
         $avisos = self::notificacionesPara($db, $directivoId, ['aviso', 'alerta', 'recordatorio'], 2);
 
-        // Solicitudes de acceso reales
-        // Últimas 50 de cada tipo: solicitudes de alumnos y vinculaciones de
-        // padres/tutores se muestran en secciones separadas (H15).
-        $solicitudes = [];
-        foreach (['alumno', 'vinculacion_padre'] as $tipoSol) {
-            $stmtS = $db->prepare("SELECT sa.*, u.nombre, u.apellido, u.dni, u.email, u.telefono
-                                  FROM solicitudes_acceso sa
-                                  JOIN usuarios u ON u.id = sa.usuario_id
-                                  WHERE sa.tipo = ?
-                                  ORDER BY sa.estado = 'pendiente' DESC, sa.created_at DESC LIMIT 50");
-            $stmtS->execute([$tipoSol]);
-            $solicitudes = array_merge($solicitudes, $stmtS->fetchAll(PDO::FETCH_ASSOC));
-        }
-
-        // Curso pedido por el alumno al registrarse (datos_extra.curso_id),
-        // para mostrarlo y poder corregirlo antes de aprobar (H4).
-        $cursosActivos = Matricula::cursosActivos();
-        $etiquetasCurso = [];
-        foreach ($cursosActivos as $c) $etiquetasCurso[(int) $c['id']] = $c['etiqueta'];
+        // Solicitudes de vinculación de Padre/Tutor (las últimas 50).
+        $stmtS = $db->query("SELECT sa.*, u.nombre, u.apellido, u.dni, u.email, u.telefono,
+                                    (u.password_hash IS NULL AND u.estado = 'activo') AS tutor_sin_password
+                             FROM solicitudes_acceso sa
+                             JOIN usuarios u ON u.id = sa.usuario_id
+                             WHERE sa.tipo = 'vinculacion_padre'
+                             ORDER BY sa.estado = 'pendiente' DESC, sa.created_at DESC LIMIT 50");
+        $solicitudes = $stmtS->fetchAll(PDO::FETCH_ASSOC);
         foreach ($solicitudes as &$sol) {
             $extra = json_decode((string) ($sol['datos_extra'] ?? ''), true) ?: [];
             $sol['extra'] = $extra;
-            $sol['curso_solicitado_id'] = (int) ($extra['curso_id'] ?? 0);
-            $sol['curso_solicitado_label'] = $etiquetasCurso[$sol['curso_solicitado_id']] ?? null;
-            $sol['alumno_nombre'] = null;
-            $sol['tutor_pendiente_password'] = false;
-            if ($sol['tipo'] === 'vinculacion_padre') {
-                $alu = Usuario::getById((int) ($extra['alumno_id'] ?? 0));
-                $sol['alumno_nombre'] = $alu ? trim($alu['apellido'] . ', ' . $alu['nombre'], ', ') : null;
-                $sol['relacion'] = $extra['relacion'] ?? 'tutor';
-                $tut = Usuario::getById((int) $sol['usuario_id']);
-                $sol['tutor_pendiente_password'] = $tut && (int) $tut['primer_acceso'] === 1 && $tut['estado'] === 'activo';
-            }
+            $alu = Usuario::getById((int) ($extra['alumno_id'] ?? 0));
+            $sol['alumno_nombre'] = $alu ? trim($alu['apellido'] . ', ' . $alu['nombre'], ', ') : null;
+            $sol['relacion'] = $extra['relacion'] ?? 'tutor';
+            $sol['tutor_sin_password'] = (bool) $sol['tutor_sin_password'];
         }
         unset($sol);
 
@@ -148,15 +132,9 @@ class DirectivoController {
                                     FROM cursos c WHERE c.estado = 'activo'
                                     ORDER BY c.anio, c.division")->fetchAll(PDO::FETCH_ASSOC);
 
-        $solicitudesAlumnos = array_values(array_filter($solicitudes, fn($x) => $x['tipo'] === 'alumno'));
-        $solicitudesVinculacion = array_values(array_filter($solicitudes, fn($x) => $x['tipo'] === 'vinculacion_padre'));
-        $contarPendientes = fn(array $l) => count(array_filter($l, fn($x) => $x['estado'] === 'pendiente'));
-
         return [
-            'solicitudesAlumnos' => $solicitudesAlumnos,
-            'solicitudesVinculacion' => $solicitudesVinculacion,
-            'pendientesAlumnos' => (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso WHERE estado = 'pendiente' AND tipo = 'alumno'")->fetchColumn(),
-            'pendientesVinculacion' => (int) $db->query("SELECT COUNT(*) FROM solicitudes_acceso WHERE estado = 'pendiente' AND tipo = 'vinculacion_padre'")->fetchColumn(),
+            'solicitudesVinculacion' => $solicitudes,
+            'pendientesVinculacion' => $solicitudesPendientes,
             'alertas' => self::alertasInasistencia($db),
             'comunicados' => ComunicadosController::listar(),
             'umbralActa' => (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20),
@@ -187,13 +165,11 @@ class DirectivoController {
             'graficoManana' => $graficoManana,
             'graficoTarde' => $graficoTarde,
             'avisos' => $avisos,
-            'solicitudes' => $solicitudes,
             'reemplazos' => $reemplazos,
             'registrosAsistencia' => $registrosAsistencia,
             'notificaciones' => $notificaciones,
             'cursosTodos' => $cursosTodos,
             'justificacionesFueraDeTermino' => $justificacionesFueraDeTermino,
-            'cursosActivos' => $cursosActivos,
             'fechaHoyLarga' => format_date_long_argentina(),
         ];
     }
@@ -503,13 +479,13 @@ class DirectivoController {
     }
 
     /**
-     * Aprueba una solicitud de acceso real (reglas_del_sistema.md: "Puede
-     * aprobar o rechazar solicitudes de alumnos" / "...vinculaciones de
-     * padres/tutores"). Desbloquea la cuenta (usuarios.estado) solo si
-     * seguía en 'pendiente' — nunca pisa un estado distinto. Para
-     * vinculacion_padre, además aprueba/crea la fila real en `vinculaciones`
-     * (sin esa fila, aprobar la solicitud no tendría ningún efecto real).
-     * No crea tablas nuevas, reutiliza solicitudes_acceso/usuarios/vinculaciones.
+     * Aprueba una solicitud de vinculación de Padre/Tutor
+     * (reglas_del_sistema.md: "Puede aprobar o rechazar vinculaciones de
+     * padres/tutores"). Desbloquea la cuenta del tutor (usuarios.estado)
+     * solo si seguía en 'pendiente' — nunca pisa un estado distinto — y
+     * aprueba/crea la fila real en `vinculaciones`. Si el tutor es nuevo
+     * (todavía sin contraseña), la crea él mismo la primera vez que pone su
+     * email en el login.
      */
     public static function aprobarSolicitudAjax(): void {
         require_role('directivo');
@@ -524,7 +500,7 @@ class DirectivoController {
 
         $solicitudId = (int) input('solicitud_id', 0);
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT * FROM solicitudes_acceso WHERE id = ?");
+        $stmt = $db->prepare("SELECT * FROM solicitudes_acceso WHERE id = ? AND tipo = 'vinculacion_padre'");
         $stmt->execute([$solicitudId]);
         $sol = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -539,76 +515,40 @@ class DirectivoController {
             return;
         }
 
-        // Alumno: aprobar = matricularlo en un curso (H4). El Directivo puede
-        // corregir el curso pedido en el registro; si no manda ninguno se usa
-        // el de datos_extra. El curso tiene que existir y estar activo.
-        $cursoAprobado = null;
-        $matricula = null;
-        if ($sol['tipo'] === 'alumno') {
-            $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
-            $cursoId = (int) input('curso_id', 0) ?: (int) ($extra['curso_id'] ?? 0);
-            $cursoAprobado = Matricula::cursoActivo($cursoId, $db);
-            if (!$cursoAprobado) {
-                http_response_code(422);
-                echo json_encode(['ok' => false, 'error' => 'Elegí un curso activo para matricular al alumno antes de aprobar.']);
-                return;
-            }
+        // El alumno tiene que existir y estar activo.
+        $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
+        $alumnoVinculado = Usuario::getById((int) ($extra['alumno_id'] ?? 0));
+        if (!$alumnoVinculado || $alumnoVinculado['rol'] !== 'alumno' || $alumnoVinculado['estado'] !== 'activo') {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'El alumno de esta solicitud no existe o no está activo.']);
+            return;
+        }
+        $tutor = Usuario::getById((int) $sol['usuario_id']);
+        if (!$tutor || $tutor['rol'] !== 'padre_tutor') {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'La cuenta del Padre/Tutor de esta solicitud no es válida.']);
+            return;
         }
 
-        // Vinculación: el alumno tiene que existir y estar activo.
-        $alumnoVinculado = null;
-        $tutor = null;
-        if ($sol['tipo'] === 'vinculacion_padre') {
-            $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
-            $alumnoVinculado = Usuario::getById((int) ($extra['alumno_id'] ?? 0));
-            if (!$alumnoVinculado || $alumnoVinculado['rol'] !== 'alumno' || $alumnoVinculado['estado'] !== 'activo') {
-                http_response_code(422);
-                echo json_encode(['ok' => false, 'error' => 'El alumno de esta solicitud no existe o no está activo.']);
-                return;
-            }
-            $tutor = Usuario::getById((int) $sol['usuario_id']);
-            if (!$tutor || $tutor['rol'] !== 'padre_tutor') {
-                http_response_code(422);
-                echo json_encode(['ok' => false, 'error' => 'La cuenta del Padre/Tutor de esta solicitud no es válida.']);
-                return;
-            }
-        }
-
-        $codigoAcceso = null;
         $db->beginTransaction();
         try {
             $db->prepare("UPDATE solicitudes_acceso SET estado = 'aprobado', revisado_por = ?, fecha_revision = NOW() WHERE id = ?")
                ->execute([$directivoId, $solicitudId]);
 
-            // Tutor nuevo (todavía sin contraseña): código de primer acceso.
-            if ($tutor && (int) $tutor['primer_acceso'] === 1) {
-                require_once __DIR__ . '/../models/CodigoAcceso.php';
-                $codigoAcceso = CodigoAcceso::generar((int) $tutor['id'], $db);
-            }
-
-            if ($cursoAprobado) {
-                $matricula = Matricula::matricular($db, (int) $sol['usuario_id'], (int) $cursoAprobado['id']);
-            }
-
             $db->prepare("UPDATE usuarios SET estado = 'activo' WHERE id = ? AND estado = 'pendiente'")
                ->execute([$sol['usuario_id']]);
 
-            if ($sol['tipo'] === 'vinculacion_padre') {
-                $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
-                $alumnoId = (int) ($extra['alumno_id'] ?? 0);
-                $relacion = in_array($extra['relacion'] ?? '', ['padre', 'madre', 'tutor', 'otro'], true) ? $extra['relacion'] : 'tutor';
-                if ($alumnoId > 0) {
-                    $chk = $db->prepare("SELECT id FROM vinculaciones WHERE padre_tutor_id = ? AND alumno_id = ?");
-                    $chk->execute([$sol['usuario_id'], $alumnoId]);
-                    $vinculacionId = $chk->fetchColumn();
-                    if ($vinculacionId) {
-                        $db->prepare("UPDATE vinculaciones SET estado = 'aprobado', relacion = ?, aprobado_por = ?, fecha_aprobacion = NOW() WHERE id = ?")
-                           ->execute([$relacion, $directivoId, $vinculacionId]);
-                    } else {
-                        $db->prepare("INSERT INTO vinculaciones (padre_tutor_id, alumno_id, relacion, estado, aprobado_por, fecha_aprobacion) VALUES (?, ?, ?, 'aprobado', ?, NOW())")
-                           ->execute([$sol['usuario_id'], $alumnoId, $relacion, $directivoId]);
-                    }
-                }
+            $alumnoId = (int) $alumnoVinculado['id'];
+            $relacion = in_array($extra['relacion'] ?? '', ['padre', 'madre', 'tutor', 'otro'], true) ? $extra['relacion'] : 'tutor';
+            $chk = $db->prepare("SELECT id FROM vinculaciones WHERE padre_tutor_id = ? AND alumno_id = ?");
+            $chk->execute([$sol['usuario_id'], $alumnoId]);
+            $vinculacionId = $chk->fetchColumn();
+            if ($vinculacionId) {
+                $db->prepare("UPDATE vinculaciones SET estado = 'aprobado', relacion = ?, aprobado_por = ?, fecha_aprobacion = NOW() WHERE id = ?")
+                   ->execute([$relacion, $directivoId, $vinculacionId]);
+            } else {
+                $db->prepare("INSERT INTO vinculaciones (padre_tutor_id, alumno_id, relacion, estado, aprobado_por, fecha_aprobacion) VALUES (?, ?, ?, 'aprobado', ?, NOW())")
+                   ->execute([$sol['usuario_id'], $alumnoId, $relacion, $directivoId]);
             }
 
             $db->commit();
@@ -621,40 +561,27 @@ class DirectivoController {
 
         require_once __DIR__ . '/../models/LogActividad.php';
         try {
-            $detalleCurso = $cursoAprobado ? ' y matriculó al alumno en ' . Matricula::etiqueta($cursoAprobado) : '';
-            LogActividad::registrar($directivoId, 'APROBAR_SOLICITUD', "Aprobó la solicitud de acceso #$solicitudId" . $detalleCurso, 'solicitudes_acceso', $solicitudId, null,
-                $cursoAprobado ? ['curso_id' => (int) $cursoAprobado['id'], 'matricula' => $matricula['accion'] ?? null] : null);
+            LogActividad::registrar($directivoId, 'APROBAR_SOLICITUD', "Aprobó la solicitud de vinculación #$solicitudId", 'solicitudes_acceso', $solicitudId, null, null);
         } catch (Exception $e) {
             // Best-effort.
         }
 
-        if ($sol['tipo'] === 'vinculacion_padre' && $alumnoVinculado && $tutor) {
-            require_once __DIR__ . '/../models/AvisoAutomatico.php';
-            AvisoAutomatico::vinculacion($solicitudId, (int) $alumnoVinculado['id'], (int) $tutor['id'], true, '', $directivoId);
-        }
-
-        // Email "best effort" con el código (solo si Resend está configurado).
-        $emailEnviado = false;
-        if ($codigoAcceso !== null) {
-            $emailEnviado = CodigoAcceso::enviarPorEmail($tutor, $codigoAcceso, trim($alumnoVinculado['nombre'] . ' ' . $alumnoVinculado['apellido']));
-        }
+        require_once __DIR__ . '/../models/AvisoAutomatico.php';
+        AvisoAutomatico::vinculacion($solicitudId, (int) $alumnoVinculado['id'], (int) $tutor['id'], true, '', $directivoId);
 
         echo json_encode([
             'ok' => true,
-            'curso' => $cursoAprobado ? Matricula::etiqueta($cursoAprobado) : null,
-            'codigo' => $codigoAcceso,
-            'codigo_vence_dias' => $codigoAcceso !== null ? CodigoAcceso::DIAS_VIGENCIA : null,
-            'tutor_email' => $tutor['email'] ?? null,
-            'email_enviado' => $emailEnviado,
+            'tutor_sin_password' => $tutor['password_hash'] === null,
+            'tutor_email' => $tutor['email'],
         ]);
     }
 
     /**
-     * Rechaza una solicitud de acceso real. Igual que aprobar, pero además
-     * exige un motivo (se guarda en motivo_rechazo, ya previsto en el
-     * esquema). Si estaba 'pendiente', la cuenta pasa a 'rechazado' — no
-     * puede iniciar sesión (mismo criterio que usa AuthController::login()
-     * para el estado 'inactivo'/'rechazado').
+     * Rechaza una solicitud de vinculación. Exige un motivo (se guarda en
+     * motivo_rechazo). Si al tutor no le queda otra vinculación viva y
+     * estaba 'pendiente', la cuenta pasa a 'rechazado' — no puede iniciar
+     * sesión (mismo criterio que usa AuthController::login() para el estado
+     * 'inactivo'/'rechazado').
      */
     public static function rechazarSolicitudAjax(): void {
         require_role('directivo');
@@ -676,7 +603,7 @@ class DirectivoController {
         }
 
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT * FROM solicitudes_acceso WHERE id = ?");
+        $stmt = $db->prepare("SELECT * FROM solicitudes_acceso WHERE id = ? AND tipo = 'vinculacion_padre'");
         $stmt->execute([$solicitudId]);
         $sol = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -696,22 +623,17 @@ class DirectivoController {
             $db->prepare("UPDATE solicitudes_acceso SET estado = 'rechazado', motivo_rechazo = ?, revisado_por = ?, fecha_revision = NOW() WHERE id = ?")
                ->execute([$motivo, $directivoId, $solicitudId]);
 
-            if ($sol['tipo'] === 'vinculacion_padre') {
-                $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
-                $alumnoId = (int) ($extra['alumno_id'] ?? 0);
-                if ($alumnoId > 0) {
-                    $db->prepare("UPDATE vinculaciones SET estado = 'rechazado' WHERE padre_tutor_id = ? AND alumno_id = ? AND estado = 'pendiente'")
-                       ->execute([$sol['usuario_id'], $alumnoId]);
-                }
-                // El tutor queda 'rechazado' solo si no le queda ninguna otra
-                // vinculación pendiente o aprobada (puede tener otros hijos).
-                $vivas = $db->prepare("SELECT COUNT(*) FROM vinculaciones WHERE padre_tutor_id = ? AND estado IN ('pendiente','aprobado')");
-                $vivas->execute([$sol['usuario_id']]);
-                if ((int) $vivas->fetchColumn() === 0) {
-                    $db->prepare("UPDATE usuarios SET estado = 'rechazado', token_recuperacion = NULL, token_expiracion = NULL WHERE id = ? AND estado = 'pendiente'")
-                       ->execute([$sol['usuario_id']]);
-                }
-            } else {
+            $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
+            $alumnoId = (int) ($extra['alumno_id'] ?? 0);
+            if ($alumnoId > 0) {
+                $db->prepare("UPDATE vinculaciones SET estado = 'rechazado' WHERE padre_tutor_id = ? AND alumno_id = ? AND estado = 'pendiente'")
+                   ->execute([$sol['usuario_id'], $alumnoId]);
+            }
+            // El tutor queda 'rechazado' solo si no le queda ninguna otra
+            // vinculación pendiente o aprobada (puede tener otros hijos).
+            $vivas = $db->prepare("SELECT COUNT(*) FROM vinculaciones WHERE padre_tutor_id = ? AND estado IN ('pendiente','aprobado')");
+            $vivas->execute([$sol['usuario_id']]);
+            if ((int) $vivas->fetchColumn() === 0) {
                 $db->prepare("UPDATE usuarios SET estado = 'rechazado' WHERE id = ? AND estado = 'pendiente'")
                    ->execute([$sol['usuario_id']]);
             }
@@ -726,74 +648,16 @@ class DirectivoController {
 
         require_once __DIR__ . '/../models/LogActividad.php';
         try {
-            LogActividad::registrar($directivoId, 'RECHAZAR_SOLICITUD', "Rechazó la solicitud de acceso #$solicitudId: $motivo", 'solicitudes_acceso', $solicitudId, null, null);
+            LogActividad::registrar($directivoId, 'RECHAZAR_SOLICITUD', "Rechazó la solicitud de vinculación #$solicitudId: $motivo", 'solicitudes_acceso', $solicitudId, null, null);
         } catch (Exception $e) {
             // Best-effort.
         }
-        if ($sol['tipo'] === 'vinculacion_padre') {
-            $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
-            if ((int) ($extra['alumno_id'] ?? 0) > 0) {
-                require_once __DIR__ . '/../models/AvisoAutomatico.php';
-                AvisoAutomatico::vinculacion($solicitudId, (int) $extra['alumno_id'], (int) $sol['usuario_id'], false, $motivo, $directivoId);
-            }
+        if ($alumnoId > 0) {
+            require_once __DIR__ . '/../models/AvisoAutomatico.php';
+            AvisoAutomatico::vinculacion($solicitudId, $alumnoId, (int) $sol['usuario_id'], false, $motivo, $directivoId);
         }
 
         echo json_encode(['ok' => true]);
-    }
-
-    /**
-     * Genera un código de primer acceso nuevo para un Padre/Tutor con una
-     * vinculación ya aprobada que todavía no creó su contraseña (el código
-     * anterior venció, se perdió o se bloqueó por intentos). Invalida el
-     * código anterior.
-     */
-    public static function regenerarCodigoTutorAjax(): void {
-        require_role('directivo');
-        header('Content-Type: application/json');
-        $directivoId = (int) $_SESSION['usuario_id'];
-
-        if (!verify_csrf_token((string) input('csrf_token', ''))) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido. Recargá la página e intentá de nuevo.']);
-            return;
-        }
-
-        $solicitudId = (int) input('solicitud_id', 0);
-        $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT * FROM solicitudes_acceso WHERE id = ? AND tipo = 'vinculacion_padre' AND estado = 'aprobado'");
-        $stmt->execute([$solicitudId]);
-        $sol = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$sol) {
-            http_response_code(404);
-            echo json_encode(['ok' => false, 'error' => 'Vinculación aprobada no encontrada.']);
-            return;
-        }
-        $tutor = Usuario::getById((int) $sol['usuario_id']);
-        if (!$tutor || $tutor['rol'] !== 'padre_tutor' || (int) $tutor['primer_acceso'] !== 1 || $tutor['estado'] !== 'activo') {
-            http_response_code(409);
-            echo json_encode(['ok' => false, 'error' => 'Este Padre/Tutor ya creó su contraseña o su cuenta no está activa.']);
-            return;
-        }
-
-        require_once __DIR__ . '/../models/CodigoAcceso.php';
-        $codigo = CodigoAcceso::generar((int) $tutor['id'], $db);
-
-        $extra = json_decode((string) $sol['datos_extra'], true) ?: [];
-        $alumno = Usuario::getById((int) ($extra['alumno_id'] ?? 0));
-        $emailEnviado = CodigoAcceso::enviarPorEmail($tutor, $codigo, $alumno ? trim($alumno['nombre'] . ' ' . $alumno['apellido']) : 'tu hijo/a');
-
-        require_once __DIR__ . '/../models/LogActividad.php';
-        try {
-            LogActividad::registrar($directivoId, 'REGENERAR_CODIGO_TUTOR', "Generó un nuevo código de primer acceso para {$tutor['apellido']}, {$tutor['nombre']}", 'usuarios', (int) $tutor['id'], null, null);
-        } catch (Exception $e) { /* best effort */ }
-
-        echo json_encode([
-            'ok' => true,
-            'codigo' => $codigo,
-            'codigo_vence_dias' => CodigoAcceso::DIAS_VIGENCIA,
-            'tutor_email' => $tutor['email'],
-            'email_enviado' => $emailEnviado,
-        ]);
     }
 
     /**

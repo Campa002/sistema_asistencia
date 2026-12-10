@@ -46,7 +46,7 @@ header('Pragma: no-cache');
   </div>
 </div>
 
-<!-- Modal: aprobar solicitud (alumno: confirmar/corregir curso) -->
+<!-- Modal: aprobar una solicitud de vinculación -->
 <div class="modal" id="modal-aprobar-overlay" style="display:none;">
   <div class="modal-content">
     <div class="modal-header">
@@ -54,35 +54,9 @@ header('Pragma: no-cache');
       <button type="button" class="modal-close-btn" onclick="cerrarModalAprobar()" aria-label="Cerrar">&times;</button>
     </div>
     <div id="aprobar-texto" style="font-size:14px;color:var(--gris-texto);margin-bottom:12px;"></div>
-    <div class="form-group" id="aprobar-campo-curso">
-      <label for="aprobar-curso">Curso en el que se matricula</label>
-      <select id="aprobar-curso">
-        <option value="">Elegí un curso...</option>
-        <?php foreach ($portal['cursosActivos'] as $c): ?>
-          <option value="<?= (int) $c['id'] ?>"><?= e($c['etiqueta']) ?></option>
-        <?php endforeach; ?>
-      </select>
-      <div id="aprobar-curso-pedido" style="font-size:12px;color:var(--gris-texto);margin-top:6px;"></div>
-    </div>
     <div class="modal-actions">
       <button class="btn-outline" onclick="cerrarModalAprobar()">Cancelar</button>
       <button class="btn-primary-sm" id="btn-confirmar-aprobar" onclick="confirmarAprobarSolicitud()">Aprobar</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: código de primer acceso del Padre/Tutor (se muestra una sola vez) -->
-<div class="modal" id="modal-codigo-overlay" style="display:none;">
-  <div class="modal-content">
-    <div class="modal-titulo">Código de primer acceso</div>
-    <div style="font-size:14px;color:var(--gris-texto);margin-bottom:10px;">
-      Entregale este código al Padre/Tutor (<strong id="codigo-tutor-email"></strong>). Lo usa junto con su email y su DNI en la pantalla <strong>Primer acceso</strong> para crear su contraseña.
-    </div>
-    <div id="codigo-tutor-valor" style="font-size:34px;font-weight:800;letter-spacing:8px;text-align:center;color:var(--azul-oscuro, #1A2B4C);padding:14px 0;border:2px dashed #dfe3e8;border-radius:10px;margin-bottom:10px;"></div>
-    <div id="codigo-tutor-info" style="font-size:12px;color:var(--gris-texto);margin-bottom:6px;"></div>
-    <div style="font-size:12px;color:var(--gris-texto);">Por seguridad no se vuelve a mostrar. Si se pierde, generá uno nuevo desde la solicitud aprobada.</div>
-    <div class="modal-actions">
-      <button class="btn-primary-sm" onclick="cerrarModalCodigo()">Listo</button>
     </div>
   </div>
 </div>
@@ -330,7 +304,6 @@ $opcionMenu = fn(string $id, string $icono, string $texto, ?array $contador = nu
 ];
 $menu_lateral = [
     $opcionMenu('dashboard', 'panel', 'Panel'),
-    $opcionMenu('solicitudes', 'solicitudes', 'Solicitudes', ['id' => 'nav-contador-solicitudes', 'valor' => $portal['pendientesAlumnos'] ?? 0]),
     $opcionMenu('vinculaciones', 'vinculaciones', 'Vinculaciones', ['id' => 'nav-contador-vinculaciones', 'valor' => $portal['pendientesVinculacion'] ?? 0]),
     $opcionMenu('reemplazos', 'reemplazos', 'Reemplazos'),
     $opcionMenu('asistencia', 'asistencia', 'Asistencia'),
@@ -381,7 +354,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
           <div class="stat-desc">Registradas</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">SOLICITUDES</div>
+          <div class="stat-label">VINCULACIONES</div>
           <div class="stat-value"><?= e($portal['solicitudesPendientes']) ?></div>
           <div class="stat-desc" style="color: var(--naranja); font-weight: 600;">Pendientes</div>
         </div>
@@ -528,94 +501,12 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
       </div>
     </section>
 
-    <!-- ===== SOLICITUDES DE ACCESO (ALUMNOS) ===== -->
-    <section class="seccion" id="seccion-solicitudes">
-      <div class="page-header">
-        <div class="page-title">
-          <h1>Solicitudes de Acceso</h1>
-          <p>Alumnos que se registraron y esperan aprobación. Al aprobar, quedan matriculados en su curso.</p>
-        </div>
-      </div>
-
-      <div class="cuadricula-solicitudes">
-        <div class="stat-card">
-          <div class="stat-label">PENDIENTES</div>
-          <div class="stat-value"><?= e((string) $portal['pendientesAlumnos']) ?></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">MOSTRADAS</div>
-          <div class="stat-value"><?= e((string) count($portal['solicitudesAlumnos'])) ?></div>
-        </div>
-      </div>
-
-      <div class="data-table-container">
-          <div class="data-table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>NOMBRE</th>
-                  <th>DNI</th>
-                  <th>CONTACTO</th>
-                  <th>DETALLE</th>
-                  <th>FECHA</th>
-                  <th>ESTADO</th>
-                  <th>ACCIONES</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php if (empty($portal['solicitudesAlumnos'])): ?>
-                  <tr><td colspan="7" style="text-align:center;color:var(--gris-texto)">No hay solicitudes de alumnos.</td></tr>
-                <?php else: foreach ($portal['solicitudesAlumnos'] as $s): ?>
-                <?php
-                  $fechaSol = new DateTimeImmutable($s['created_at']);
-                  $estadoClase = ['pendiente' => 'pendiente', 'aprobado' => 'completo', 'rechazado' => 'sin-asignar'][$s['estado']] ?? 'pendiente';
-                  $estadoLabel = ucfirst($s['estado']);
-                ?>
-                  <tr id="solicitud-row-<?= (int) $s['id'] ?>">
-                    <td><strong><?= e(trim($s['nombre'] . ' ' . $s['apellido'])) ?></strong></td>
-                    <td><?= e($s['dni'] ?? '—') ?></td>
-                    <td><div><?= e($s['email']) ?></div><div style="font-size:12px; color:var(--gris-texto);"><?= e($s['telefono'] ?? '—') ?></div></td>
-                    <td>
-                      <?php if ($s['tipo'] === 'alumno'): ?>
-                        <span class="status-badge info">Estudiante</span>
-                        <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e($s['curso_solicitado_label'] ?? 'Sin curso válido') ?></div>
-                      <?php else: ?>
-                        <span class="status-badge inactive">Padre/Tutor</span>
-                        <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(ucfirst($s['relacion'] ?? 'tutor')) ?> de <?= e($s['alumno_nombre'] ?? 'alumno no encontrado') ?></div>
-                      <?php endif; ?>
-                    </td>
-                    <td><?= e(format_date_short_argentina($s['created_at'])) ?></td>
-                    <td id="solicitud-estado-<?= (int) $s['id'] ?>"><span class="indicador-estado indicador-estado--<?= e($estadoClase) ?>"><?= e($estadoLabel) ?></span></td>
-                    <td id="solicitud-acciones-<?= (int) $s['id'] ?>">
-                      <?php if ($s['estado'] === 'pendiente'): ?>
-                        <button class="btn-accion btn-accion--aprobar" title="Aprobar" onclick="aprobarSolicitud(<?= (int) $s['id'] ?>, '<?= e($s['tipo']) ?>', <?= (int) $s['curso_solicitado_id'] ?>, <?= e(json_encode(trim($s['nombre'] . ' ' . $s['apellido']), JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></button>
-                        <button class="btn-accion btn-accion--rechazar" title="Rechazar" onclick="abrirModalRechazo(<?= (int) $s['id'] ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg></button>
-                      <?php else: ?>
-                        <span style="font-size:12px;color:var(--gris-texto)">
-                          <?= $s['estado'] === 'aprobado' ? 'Aprobada' : 'Rechazada' ?>
-                          <?php if (!empty($s['fecha_revision'])): ?>
-                            — <?= e(format_date_short_argentina($s['fecha_revision'])) ?>
-                          <?php endif; ?>
-                        </span>
-                        <?php if (!empty($s['tutor_pendiente_password']) && $s['estado'] === 'aprobado'): ?>
-                          <div><button class="btn-outline" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="regenerarCodigoTutor(<?= (int) $s['id'] ?>)">Nuevo código</button></div>
-                        <?php endif; ?>
-                      <?php endif; ?>
-                    </td>
-                  </tr>
-                <?php endforeach; endif; ?>
-              </tbody>
-            </table>
-          </div>
-      </div>
-    </section>
-
     <!-- ===== VINCULACIONES DE PADRES/TUTORES ===== -->
     <section class="seccion" id="seccion-vinculaciones">
       <div class="page-header">
         <div class="page-title">
           <h1>Vinculaciones de Padres/Tutores</h1>
-          <p>Pedidos de los alumnos para vincular a su padre, madre o tutor. Al aprobar se genera el código de primer acceso.</p>
+          <p>Pedidos de los alumnos para vincular a su padre, madre o tutor. Si el Padre/Tutor es nuevo, crea su contraseña la primera vez que pone su email en el inicio de sesión.</p>
         </div>
       </div>
 
@@ -658,19 +549,14 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
                     <td><?= e($s['dni'] ?? '—') ?></td>
                     <td><div><?= e($s['email']) ?></div><div style="font-size:12px; color:var(--gris-texto);"><?= e($s['telefono'] ?? '—') ?></div></td>
                     <td>
-                      <?php if ($s['tipo'] === 'alumno'): ?>
-                        <span class="status-badge info">Estudiante</span>
-                        <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e($s['curso_solicitado_label'] ?? 'Sin curso válido') ?></div>
-                      <?php else: ?>
-                        <span class="status-badge inactive">Padre/Tutor</span>
-                        <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(ucfirst($s['relacion'] ?? 'tutor')) ?> de <?= e($s['alumno_nombre'] ?? 'alumno no encontrado') ?></div>
-                      <?php endif; ?>
+                      <span class="status-badge inactive">Padre/Tutor</span>
+                      <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(ucfirst($s['relacion'] ?? 'tutor')) ?> de <?= e($s['alumno_nombre'] ?? 'alumno no encontrado') ?></div>
                     </td>
                     <td><?= e(format_date_short_argentina($s['created_at'])) ?></td>
                     <td id="solicitud-estado-<?= (int) $s['id'] ?>"><span class="indicador-estado indicador-estado--<?= e($estadoClase) ?>"><?= e($estadoLabel) ?></span></td>
                     <td id="solicitud-acciones-<?= (int) $s['id'] ?>">
                       <?php if ($s['estado'] === 'pendiente'): ?>
-                        <button class="btn-accion btn-accion--aprobar" title="Aprobar" onclick="aprobarSolicitud(<?= (int) $s['id'] ?>, '<?= e($s['tipo']) ?>', <?= (int) $s['curso_solicitado_id'] ?>, <?= e(json_encode(trim($s['nombre'] . ' ' . $s['apellido']), JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></button>
+                        <button class="btn-accion btn-accion--aprobar" title="Aprobar" onclick="aprobarSolicitud(<?= (int) $s['id'] ?>, <?= e(json_encode(trim($s['nombre'] . ' ' . $s['apellido']), JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></button>
                         <button class="btn-accion btn-accion--rechazar" title="Rechazar" onclick="abrirModalRechazo(<?= (int) $s['id'] ?>)"><svg viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg></button>
                       <?php else: ?>
                         <span style="font-size:12px;color:var(--gris-texto)">
@@ -679,8 +565,8 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
                             — <?= e(format_date_short_argentina($s['fecha_revision'])) ?>
                           <?php endif; ?>
                         </span>
-                        <?php if (!empty($s['tutor_pendiente_password']) && $s['estado'] === 'aprobado'): ?>
-                          <div><button class="btn-outline" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="regenerarCodigoTutor(<?= (int) $s['id'] ?>)">Nuevo código</button></div>
+                        <?php if (!empty($s['tutor_sin_password']) && $s['estado'] === 'aprobado'): ?>
+                          <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;">Todavía no creó su contraseña</div>
                         <?php endif; ?>
                       <?php endif; ?>
                     </td>
@@ -1333,4 +1219,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=17"></script>
+<script src="../public/assets/js/directivo.js?v=18"></script>

@@ -38,7 +38,7 @@ Guía para instalar o actualizar el sistema en el servidor institucional
   zona del servidor MySQL.
 - **Email (opcional):** `RESEND_API_KEY` por variable de entorno o en
   `config/email.local.php` (ver `email.example.php`). Sin clave el sistema
-  funciona igual; los códigos de primer acceso se entregan en mano.
+  funciona igual.
 
 ## 3. Instalación nueva
 
@@ -73,11 +73,15 @@ mysql -u eest_user -p eest_asistencia < sql/limpiar_demo.sql
    sin problema.
 3. El Admin entra con `admin@eest1.edu.ar` / `1234`; el sistema le
    exige cambiar la contraseña en ese primer ingreso.
-4. El Admin da de alta a los directivos (Admin → Usuarios).
+4. El Admin da de alta a los directivos, alumnos y padres/tutores
+   (Admin → Usuarios → "Agregar usuario"). Se crean sin contraseña: cada
+   uno la crea la primera vez que pone su email en el inicio de sesión.
 5. Se les comunica a los preceptores su contraseña provisoria (`1234`):
    al primer ingreso el sistema les pide cambiarla.
-6. Los alumnos se registran solos y el Directivo los aprueba; los
-   tutores se vinculan desde el panel del alumno.
+6. No hay registro público. A un alumno se le asigna el curso al crearlo
+   y a un Padre/Tutor, sus hijos. Los alumnos también pueden pedir la
+   vinculación de su padre/madre/tutor desde su panel (la aprueba el
+   Directivo).
 
 No hace falta correr `updates.sql` ni recalcular: el archivo ya los trae.
 
@@ -112,7 +116,7 @@ reemplaza todas las tablas.
 
 | Cambio | Para qué |
 |---|---|
-| `usuarios.intentos_codigo` | Intentos fallidos del código de primer acceso del tutor (se bloquea a los 5). |
+| `usuarios.intentos_codigo` | Intentos fallidos del código de primer acceso del tutor (se bloqueaba a los 5). Ya no se usa: el código se quitó en `actualizacion_2026_12.sql`. |
 | Tabla `retiros_anticipados` | Motivo, mayor/menor de edad, adulto que retira (nombre, apellido, DNI), observaciones y quién registró cada retiro. |
 | `notificaciones.usuario_destino_id`, `alumno_id`, `clave_dedup` (+ índice único) | Alertas dirigidas a un usuario puntual y sin repetir. |
 | Claves `alerta_faltas_aviso` (10) y `alerta_faltas_acta` (20) | Umbrales de alerta editables en Gestión Técnica (28 sigue siendo `maximo_faltas`). |

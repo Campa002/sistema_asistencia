@@ -411,7 +411,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
         <div class="page-header">
           <div class="page-title">
             <h1>Asignar Padre/Tutor</h1>
-            <p>Cargá los datos de tu padre, madre o tutor. La Dirección revisa la solicitud y, si la aprueba, le entrega un código para que cree su contraseña.</p>
+            <p>Cargá los datos de tu padre, madre o tutor. La Dirección revisa la solicitud y, si la aprueba, tu padre, madre o tutor crea su contraseña la primera vez que ingresa con su email.</p>
           </div>
         </div>
 

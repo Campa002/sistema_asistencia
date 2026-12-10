@@ -46,15 +46,13 @@ El Administrador tiene permisos completos sobre el sistema.
 
 Puede crear, editar, borrar, auditar, corregir y configurar.
 
-Puede gestionar usuarios, cursos, materias, horarios, reportes, parámetros técnicos y mantenimiento. Ve los comunicados globales, pero no los publica (los publica el Directivo).
+Es el único que crea usuarios (de los 5 roles). Puede gestionar usuarios, cursos, materias, horarios, reportes, parámetros técnicos y mantenimiento. Ve los comunicados globales, pero no los publica (los publica el Directivo).
 
 Hace el cierre mensual (Gestión Técnica). No corrige asistencias: las correcciones de meses cerrados las hace el Directivo.
 
 ## Directivo
 
 El Directivo supervisa la información institucional.
-
-Puede aprobar o rechazar solicitudes de alumnos.
 
 Puede aprobar o rechazar vinculaciones de padres/tutores.
 
@@ -116,11 +114,15 @@ No puede ver información de alumnos no vinculados.
 
 ## 4. Registro de usuarios
 
+No hay registro público: no existe la opción "Registrarse". Todos los usuarios (Administrador, Directivo, Preceptor, Alumno y Padre/Tutor) los crea el Administrador desde Usuarios → "Agregar usuario".
+
+El Administrador crea el usuario SIN contraseña (usuarios.password_hash queda en NULL).
+
+Primer ingreso: el usuario pone su email en el inicio de sesión y, en lugar de un error, el sistema le muestra "Creá tu contraseña" (Nueva contraseña + Confirmar contraseña, mínimo 8 caracteres). Esa pantalla solo está disponible para cuentas activas que todavía no tienen contraseña. Al guardarla, entra al sistema.
+
 ## Alumno
 
-El Alumno se registra solo desde la pantalla inicial.
-
-El alumno debe cargar:
+El Administrador carga:
 
 Nombre.
 
@@ -128,31 +130,17 @@ Apellido.
 
 Correo electrónico.
 
-Contraseña.
-
-Curso.
-
-División.
-
-Turno.
-
-Especialidad si corresponde.
+Curso (define año, división, turno y especialidad): el alumno queda matriculado en el ciclo lectivo actual.
 
 No se debe pedir DNI al alumno.
-
-La cuenta del alumno queda en estado pendiente.
-
-El Directivo aprueba o rechaza la solicitud.
-
-Cuando el Directivo aprueba, el alumno puede ingresar al sistema.
 
 ## Padre/Tutor
 
 El Padre/Tutor no se registra libremente desde cero.
 
-Primero debe existir un alumno aprobado.
+El Administrador lo crea y elige el o los hijos a vincular (la vinculación queda aprobada).
 
-Desde la cuenta del alumno debe existir una sección llamada “Asignar Padre/Tutor” o “Vincular Padre/Tutor”.
+También el alumno puede pedir la vinculación desde su cuenta: desde la cuenta del alumno debe existir una sección llamada “Asignar Padre/Tutor” o “Vincular Padre/Tutor”.
 
 El alumno carga los datos del padre/tutor:
 
@@ -172,9 +160,7 @@ Esa carga genera una solicitud de vinculación para el Directivo.
 
 El Directivo aprueba o rechaza la vinculación.
 
-Si es posible implementar link por email, usar esa opción.
-
-Si el link por email es demasiado complejo, usar la versión simple: el Directivo aprueba la vinculación y el Padre/Tutor crea su contraseña en una pantalla de “Primer acceso”.
+Si el Padre/Tutor es nuevo, la cuenta se crea sin contraseña: cuando el Directivo aprueba la vinculación, crea su contraseña la primera vez que pone su email en el inicio de sesión (ya no hay código de primer acceso).
 
 ## Preceptores, Directivos y Administradores
 
