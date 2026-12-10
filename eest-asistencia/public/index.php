@@ -71,7 +71,7 @@ if (preg_match('#^(alumno|padre_tutor|preceptor)/notificaciones_ajax$#', $page, 
     exit;
 }
 
-if (preg_match('#^(admin|alumno|padre_tutor|preceptor)/marcar_todas_leidas_ajax$#', $page, $mTodas) && is_post()) {
+if (preg_match('#^(admin|alumno|directivo|padre_tutor|preceptor)/marcar_todas_leidas_ajax$#', $page, $mTodas) && is_post()) {
     require_once __DIR__ . '/../models/Notificacion.php';
     Notificacion::marcarTodasAjax($mTodas[1]);
     exit;

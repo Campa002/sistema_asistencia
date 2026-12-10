@@ -46,4 +46,4 @@ $itemsCampana = array_map([Notificacion::class, 'paraPanel'], $filasCampana);
         </div>
     </div>
 </div>
-<script src="<?= url('assets/js/notificaciones-admin.js?v=1') ?>" defer></script>
+<script src="<?= url('assets/js/notificaciones-admin.js?v=2') ?>" defer></script>

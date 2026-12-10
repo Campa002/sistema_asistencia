@@ -209,10 +209,15 @@ $linkReportes = $periodoDesde
                     <?php
                     // Alertas de inasistencias dirigidas al Admin (umbral de
                     // máximo de faltas, ver NotificacionFaltas).
-                    // El contador cuenta solo estas alertas (la campana del
-                    // header suma también los pedidos de contraseña).
-                    $alertasAdmin = Notificacion::visiblesPara((int) $usuario_id, 'admin', ['alerta'], 200);
-                    $alertasNoLeidas = count(array_filter($alertasAdmin, fn($a) => !$a['leida']));
+                    // Solo las no leídas: la que se marca como leída (acá o
+                    // en la campana) desaparece. El contador cuenta solo
+                    // estas alertas (la campana suma también los pedidos de
+                    // contraseña).
+                    $alertasAdmin = array_values(array_filter(
+                        Notificacion::visiblesPara((int) $usuario_id, 'admin', ['alerta'], 200),
+                        fn($a) => !$a['leida']
+                    ));
+                    $alertasNoLeidas = count($alertasAdmin);
                     $alertasAdmin = array_slice($alertasAdmin, 0, 5);
                     ?>
                     <div class="dashboard-card" id="card-alertas-admin">
@@ -222,20 +227,17 @@ $linkReportes = $periodoDesde
                                 <span class="badge" id="badge-alertas-admin" style="background: #DC3545;"><?= e((string) $alertasNoLeidas) ?> sin leer</span>
                             <?php endif; ?>
                         </div>
-                        <?php if (empty($alertasAdmin)): ?>
-                            <p style="color: #6C757D; padding: 8px 0;">No hay alertas.</p>
-                        <?php else: foreach ($alertasAdmin as $al): ?>
-                            <div class="message-item" id="alerta-admin-<?= (int) $al['id'] ?>" style="<?= $al['leida'] ? 'opacity:.6;' : '' ?>">
+                        <p id="alertas-admin-vacio" style="color: #6C757D; padding: 8px 0;<?= $alertasAdmin ? ' display:none;' : '' ?>">No hay alertas sin leer.</p>
+                        <?php foreach ($alertasAdmin as $al): ?>
+                            <div class="message-item alerta-admin" id="alerta-admin-<?= (int) $al['id'] ?>">
                                 <div class="message-content" style="width:100%;">
                                     <div class="message-header"><span class="message-title"><?= e($al['titulo']) ?></span></div>
                                     <p class="message-text"><?= e($al['contenido']) ?></p>
                                     <span class="message-meta"><?= e(format_date($al['created_at'], 'd/m/Y H:i')) ?></span>
-                                    <?php if (!$al['leida']): ?>
-                                        <button type="button" class="card-action-btn" style="margin-left:8px;" onclick="marcarAlertaAdmin(<?= (int) $al['id'] ?>, this)">Marcar como leída</button>
-                                    <?php endif; ?>
+                                    <button type="button" class="card-action-btn" style="margin-left:8px;" onclick="marcarAlertaAdmin(<?= (int) $al['id'] ?>, this)">Marcar como leída</button>
                                 </div>
                             </div>
-                        <?php endforeach; endif; ?>
+                        <?php endforeach; ?>
                     </div>
                     <script>
                     function marcarAlertaAdmin(id, boton) {
@@ -246,14 +248,27 @@ $linkReportes = $periodoDesde
                             body: new URLSearchParams({ notificacion_id: id, csrf_token: <?= json_encode(csrf_token()) ?> })
                         }).then(function (r) { return r.json(); }).then(function (data) {
                             if (!data.ok) { boton.disabled = false; return; }
-                            document.getElementById('alerta-admin-' + id).style.opacity = '.6';
-                            boton.remove();
-                            var badge = document.getElementById('badge-alertas-admin');
+                            quitarAlertaAdmin(id);
+                            // Campana del header: baja el contador y sale del listado.
+                            if (window.NotificacionesAdmin) window.NotificacionesAdmin.leida(id, data.noLeidas);
+                        }).catch(function () { boton.disabled = false; });
+                    }
+                    // Saca una alerta leída de la tarjeta (null = todas) y baja su contador.
+                    function quitarAlertaAdmin(id) {
+                        var items = id === null
+                            ? document.querySelectorAll('.alerta-admin')
+                            : [document.getElementById('alerta-admin-' + id)];
+                        var badge = document.getElementById('badge-alertas-admin');
+                        Array.prototype.forEach.call(items, function (el) {
+                            if (!el) return;
+                            el.remove();
                             if (badge) {
                                 var resto = parseInt(badge.textContent, 10) - 1;
-                                if (resto > 0) badge.textContent = resto + ' sin leer'; else badge.remove();
+                                if (resto > 0) badge.textContent = resto + ' sin leer'; else { badge.remove(); badge = null; }
                             }
-                        }).catch(function () { boton.disabled = false; });
+                        });
+                        if (id === null && badge) badge.remove();
+                        if (!document.querySelector('.alerta-admin')) document.getElementById('alertas-admin-vacio').style.display = '';
                     }
                     </script>
 

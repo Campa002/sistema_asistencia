@@ -48,7 +48,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 // Insignias del estado de las solicitudes de Padre/Tutor.
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=16">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=17">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -581,5 +581,5 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/detalle-dia.js?v=2"></script>
-<script src="../public/assets/js/notificaciones.js?v=3"></script>
+<script src="../public/assets/js/notificaciones.js?v=4"></script>
 <script src="../public/assets/js/alumnos.js?v=19"></script>

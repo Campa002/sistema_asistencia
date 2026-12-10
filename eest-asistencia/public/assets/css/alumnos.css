@@ -48,6 +48,8 @@
 
 /* Notificaciones del Panel: versión compacta de la lista común */
 .notif-lista--resumen .notif-item { padding: 10px 12px; gap: 10px; }
+.notif-lista--resumen .notif-fila--nueva .notif-item { padding-bottom: 40px; }
+.notif-lista--resumen .notif-fila__marcar { bottom: 8px; padding: 4px 10px; }
 .notif-lista--resumen .notif-item__icono { width: 30px; height: 30px; }
 .notif-lista--resumen .notif-item__titulo { font-size: 14px; }
 .notif-lista--resumen .notif-item__texto { -webkit-line-clamp: 1; }

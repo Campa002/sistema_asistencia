@@ -6,6 +6,9 @@
  *   - el modal con el texto completo de un aviso o notificación (al abrirlo
  *     se marca como leído);
  *   - los contadores de la campana y del menú;
+ *   - "Marcar como leída" en cada notificación y "Marcar todas como
+ *     leídas": las leídas dejan de verse en la lista por defecto (No leídas)
+ *     y en el resumen del inicio, y el contador baja;
  *   - lo que trae el polling (comunicados nuevos, editados, reactivados o
  *     desactivados sin recargar).
  *
@@ -172,8 +175,10 @@
   }
 
   // ─── Pantalla Notificaciones: filtros, lista, "Ver más", marcar todas ───
+  // Por defecto se ven las no leídas: una notificación leída deja de
+  // aparecer (sigue en "Todas").
   var FILTROS = [
-    ['todas', 'Todas'], ['no_leidas', 'No leídas'], ['comunicados', 'Comunicados'],
+    ['no_leidas', 'No leídas'], ['todas', 'Todas'], ['comunicados', 'Comunicados'],
     ['asistencia', 'Asistencia'], ['cuenta', 'Cuenta']
   ];
   var VACIOS = {
@@ -186,9 +191,12 @@
   var pantalla = null;     // {cont, filtro, ids, hayMas, cargada, pedido}
   var pedidaAntes = null;  // la pantalla se pidió antes de iniciar (sección restaurada)
 
+  // Cada notificación va en una fila con su botón "Marcar como leída" (si
+  // no está leída): el botón queda afuera del de abrir (no se anidan).
   function htmlItem(n) {
     var etiqueta = ETIQUETAS[n.subtipo] || 'Aviso';
-    return '<button type="button" class="notif-item notif-item--' + esc(n.subtipo || 'aviso') + (n.leida ? '' : ' notif-item--nueva') + '" data-notificacion="' + n.id + '"'
+    return '<div class="notif-fila' + (n.leida ? '' : ' notif-fila--nueva') + '">'
+      + '<button type="button" class="notif-item notif-item--' + esc(n.subtipo || 'aviso') + (n.leida ? '' : ' notif-item--nueva') + '" data-notificacion="' + n.id + '"'
       + ' aria-label="' + esc((n.leida ? '' : 'No leída: ') + etiqueta + ': ' + n.titulo) + '">'
       + '<span class="notif-item__icono">' + icono(n.subtipo, 18) + '</span>'
       + '<span class="notif-item__cuerpo">'
@@ -197,13 +205,16 @@
       + '<span class="notif-item__fecha">' + esc(n.fecha) + '</span></span>'
       + '<span class="notif-item__titulo">' + (n.leida ? '' : '<span class="punto-no-leido" aria-hidden="true"></span>') + esc(n.titulo) + '</span>'
       + '<span class="notif-item__texto">' + esc(n.contenido) + '</span>'
-      + '</span></button>';
+      + '</span></button>'
+      + (n.leida ? '' : '<button type="button" class="notif-fila__marcar" data-marcar-leida="' + n.id + '"'
+        + ' aria-label="' + esc('Marcar como leída: ' + n.titulo) + '">Marcar como leída</button>')
+      + '</div>';
   }
 
   function montarPantalla(id) {
     var cont = document.getElementById(id);
     if (!cont) return;
-    pantalla = { cont: cont, filtro: 'todas', ids: [], hayMas: false, cargada: false, pedido: 0 };
+    pantalla = { cont: cont, filtro: 'no_leidas', ids: [], hayMas: false, cargada: false, pedido: 0 };
     cont.innerHTML = '<div class="notif-barra">'
       + '<div class="notif-filtros" role="group" aria-label="Filtrar notificaciones">'
       + FILTROS.map(function (f) {
@@ -224,7 +235,7 @@
 
   // Muestra la pantalla con un filtro (o el que tenía) y trae la 1.ª página.
   function mostrarPantalla(filtro) {
-    if (!pantalla) { pedidaAntes = filtro || 'todas'; return; }
+    if (!pantalla) { pedidaAntes = filtro || 'no_leidas'; return; }
     if (filtro && FILTROS.some(function (f) { return f[0] === filtro; })) {
       if (filtro === pantalla.filtro && pantalla.cargada) { pintarPantalla(); return; }
       pantalla.filtro = filtro;
@@ -273,6 +284,8 @@
     if (todas) todas.disabled = noLeidas === 0;
     var lista = c.querySelector('#notif-lista');
     var items = pantalla.ids.map(function (id) { return porId[id]; }).filter(Boolean);
+    // En "No leídas", la que se marca como leída se va de la lista.
+    if (pantalla.filtro === 'no_leidas') items = items.filter(function (n) { return !n.leida; });
     if (!items.length) {
       lista.innerHTML = cargando ? '<div class="estado-vacio">Cargando…</div>'
         : '<div class="estado-vacio notif-vacio">' + icono('aviso', 28) + '<span>' + esc(VACIOS[pantalla.filtro]) + '</span></div>';
@@ -326,10 +339,10 @@
     var cont = r && document.getElementById(r.contenedor);
     if (!cont) return;
     var lista = ordenados(Object.keys(porId).map(function (id) { return porId[id]; })
-      .filter(function (n) { return n.tipo !== 'comunicado'; })).slice(0, r.cantidad || 5);
+      .filter(function (n) { return n.tipo !== 'comunicado' && !n.leida; })).slice(0, r.cantidad || 5);
     cont.innerHTML = lista.length
       ? lista.map(htmlItem).join('')
-      : '<div class="texto-vacio">Sin notificaciones.</div>';
+      : '<div class="texto-vacio">No tenés notificaciones sin leer.</div>';
   }
 
   // ─── Polling ───
@@ -381,6 +394,12 @@
 
     // Clic en un aviso o una notificación (delegado: las listas se redibujan).
     document.addEventListener('click', function (ev) {
+      var m = ev.target.closest && ev.target.closest('button[data-marcar-leida]');
+      if (m) {
+        var idLeida = parseInt(m.getAttribute('data-marcar-leida'), 10);
+        if (porId[idLeida] && !porId[idLeida].leida) marcarLeida(idLeida);
+        return;
+      }
       var b = ev.target.closest && ev.target.closest('button[data-notificacion]');
       if (b) abrir(parseInt(b.getAttribute('data-notificacion'), 10));
     });

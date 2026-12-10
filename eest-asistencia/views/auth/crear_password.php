@@ -7,7 +7,7 @@
  *
  * Variables: $usuarioCrearPassword (fila de usuarios con 'modo_password').
  */
-$css_path = url('assets/css/styles.css?v=12');
+$css_path = url('assets/css/styles.css?v=13');
 $nombreUsuario = trim(($usuarioCrearPassword['nombre'] ?? '') . ' ' . ($usuarioCrearPassword['apellido'] ?? ''));
 $esRestablecer = ($usuarioCrearPassword['modo_password'] ?? 'nueva') === 'restablecer';
 ?>

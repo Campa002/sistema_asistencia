@@ -128,6 +128,19 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   mensaje" y el buscador arriba de la lista, las burbujas propias a la
   derecha con la hora adentro, y en celular "Volver" para regresar a la lista.
 
+## 8b. Notificaciones leídas (todos los paneles)
+- [ ] Alumno, Padre/Tutor, Preceptor y Directivo: Notificaciones abre en
+  "No leídas"; cada una tiene "Marcar como leída". Al tocarlo desaparece de
+  la lista y bajan los contadores de la campana y del menú; en "Todas"
+  sigue apareciendo como leída.
+- [ ] "Marcar todas como leídas" → la lista queda vacía ("no tenés
+  notificaciones sin leer") y el contador desaparece.
+- [ ] Alumno: el resumen de Notificaciones del inicio muestra solo las no
+  leídas, con el mismo botón.
+- [ ] Admin: la campana lista solo las no leídas; marcar una (o todas) la
+  saca de la campana y de la tarjeta "Alertas de inasistencias" del inicio,
+  y viceversa.
+
 ## 9. Permisos
 - [ ] Con sesión de alumno, abrir `index.php?page=admin/usuarios` →
   "No autorizado". Sin sesión → login.

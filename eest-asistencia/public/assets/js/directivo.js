@@ -255,7 +255,7 @@ function filtrarSolicitudes(boton) {
   );
 }
 
-// Filtros de notificaciones
+// Filtros de notificaciones: "No leídas" (por defecto) o "Todas".
 function filtrarNotificaciones(boton) {
   document
     .querySelectorAll('.tab-notif')
@@ -268,6 +268,8 @@ function filtrarNotificaciones(boton) {
   boton.classList.add(
     'tab-notif--activo'
   );
+  var lista = document.getElementById('lista-notificaciones-directivo');
+  if (lista) lista.setAttribute('data-filtro', boton.getAttribute('data-filtro-notif') || 'todas');
 }
 
 // Menú lateral (views/layouts/sidebar.php): en celular se abre con el
@@ -728,26 +730,65 @@ function confirmarNuevoReemplazo() {
 }
 
 // ─── NOTIFICACIONES (marcar como leída, real) ───
+// Deja una notificación de la lista como leída (sale de "No leídas").
+function pintarNotificacionLeida(elemento) {
+  elemento.classList.add('item-notificacion--leida');
+  var boton = elemento.querySelector('.item-notificacion__marcar');
+  if (boton) boton.remove();
+  var punto = elemento.querySelector('.item-notificacion__punto-lectura');
+  if (punto) {
+    punto.classList.remove('item-notificacion__punto-lectura--no-leida');
+    punto.classList.add('item-notificacion__punto-lectura--leida');
+  }
+}
+
+// Contadores: campana del header, menú y pestaña "No leídas".
+function actualizarContadoresNotificaciones(noLeidas) {
+  ['notif-badge-count', 'nav-contador-notificaciones'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) { el.textContent = noLeidas; el.style.display = noLeidas > 0 ? '' : 'none'; }
+  });
+  var lista = document.getElementById('lista-notificaciones-directivo');
+  var sinLeer = lista ? lista.querySelectorAll('.item-notificacion:not(.item-notificacion--leida)').length : 0;
+  var conteo = document.getElementById('notif-conteo-no-leidas');
+  if (conteo) conteo.textContent = sinLeer;
+  var vacia = document.getElementById('notif-vacia-no-leidas');
+  if (vacia) vacia.style.display = sinLeer ? 'none' : '';
+  var todas = document.getElementById('notif-marcar-todas');
+  if (todas) todas.disabled = sinLeer === 0 && noLeidas === 0;
+}
+
 function marcarNotificacionLeida(notificacionId, elemento) {
+  var boton = elemento && elemento.querySelector('.item-notificacion__marcar');
+  if (boton) boton.disabled = true;
   postJSON('index.php?page=directivo/marcar_notificacion_leida_ajax', { notificacion_id: notificacionId })
     .then(function (data) {
       if (!data.ok) {
+        if (boton) boton.disabled = false;
         showToast(data.error || 'No se pudo marcar como leída.', 'error');
         return;
       }
-      if (elemento) {
-        elemento.style.cursor = 'default';
-        elemento.style.backgroundColor = '#fafafa';
-        elemento.removeAttribute('onclick');
-        var punto = elemento.querySelector('.item-notificacion__punto-lectura');
-        if (punto) {
-          punto.classList.remove('item-notificacion__punto-lectura--no-leida');
-          punto.classList.add('item-notificacion__punto-lectura--leida');
-        }
-      }
+      if (elemento) pintarNotificacionLeida(elemento);
+      actualizarContadoresNotificaciones(data.noLeidas);
     })
     .catch(function () {
+      if (boton) boton.disabled = false;
       showToast('No se pudo marcar como leída. Verificá tu conexión.', 'error');
+    });
+}
+
+function marcarTodasNotificacionesLeidas(boton) {
+  if (boton) boton.disabled = true;
+  postJSON('index.php?page=directivo/marcar_todas_leidas_ajax', {})
+    .then(function (data) {
+      if (!data.ok) throw new Error();
+      document.querySelectorAll('#lista-notificaciones-directivo .item-notificacion').forEach(pintarNotificacionLeida);
+      actualizarContadoresNotificaciones(data.noLeidas);
+      showToast('Todas las notificaciones quedaron como leídas.', 'success');
+    })
+    .catch(function () {
+      if (boton) boton.disabled = false;
+      showToast('No se pudieron marcar como leídas. Verificá tu conexión.', 'error');
     });
 }
 
@@ -1218,8 +1259,10 @@ if (window.Polling) {
       intervalo: 45000,
       ultimoId: function () { return ultimaNotifIdDirectivo; },
       onNotificaciones: function (noLeidas, nuevas, ultimoId) {
-        var el = document.getElementById('nav-contador-notificaciones');
-        if (el) { el.textContent = noLeidas; el.style.display = noLeidas > 0 ? '' : 'none'; }
+        ['nav-contador-notificaciones', 'notif-badge-count'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) { el.textContent = noLeidas; el.style.display = noLeidas > 0 ? '' : 'none'; }
+        });
         if (nuevas.length) {
           showToast(nuevas.length === 1 ? 'Nueva notificación: ' + nuevas[0].titulo : nuevas.length + ' notificaciones nuevas (recargá para verlas en la lista).', 'info');
         }

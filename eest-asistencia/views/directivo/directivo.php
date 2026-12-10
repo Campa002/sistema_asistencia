@@ -21,7 +21,7 @@ header('Pragma: no-cache');
 ?>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css?v=6">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=7">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 
@@ -313,8 +313,10 @@ $menu_lateral = [
     $opcionMenu('mensajes', 'mensajes', 'Mensajes', ['id' => 'nav-contador-mensajes', 'valor' => $portal['msgsNoLeidos'] ?? 0]),
     $opcionMenu('perfil', 'perfil', 'Mi Perfil'),
 ];
+$notifNoLeidasDir = (int) ($portal['notifNoLeidas'] ?? 0);
 $encabezado_acciones = '<button type="button" class="header-icon-btn" title="Notificaciones" aria-label="Notificaciones" onclick="mostrarSeccion(\'notificaciones\', null)">'
-    . icono('notificaciones', 22) . '</button>';
+    . icono('notificaciones', 22)
+    . '<span class="header-contador" id="notif-badge-count"' . ($notifNoLeidasDir > 0 ? '' : ' style="display:none"') . '>' . $notifNoLeidasDir . '</span></button>';
 $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
 ?>
 <div class="dashboard-wrapper">
@@ -1050,13 +1052,23 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
       </div>
 
       <div class="data-table-container">
+        <?php
+        // Por defecto se ven las no leídas; la que se marca como leída se
+        // va de la lista (sigue en "Todas").
+        $notifSinLeer = count(array_filter($portal['notificaciones'], fn($n) => !$n['leida']));
+        ?>
         <div class="tabs-notificaciones">
-          <button class="tab-notif tab-notif--activo">Todas <span class="tab-notif__conteo"><?= e(count($portal['notificaciones'])) ?></span></button>
+          <button type="button" class="tab-notif tab-notif--activo" data-filtro-notif="no_leidas" onclick="filtrarNotificaciones(this)">No leídas <span class="tab-notif__conteo" id="notif-conteo-no-leidas"><?= e((string) $notifSinLeer) ?></span></button>
+          <button type="button" class="tab-notif" data-filtro-notif="todas" onclick="filtrarNotificaciones(this)">Todas <span class="tab-notif__conteo tab-notif__conteo--gris"><?= e((string) count($portal['notificaciones'])) ?></span></button>
+          <div class="acciones-notificaciones">
+            <button type="button" class="btn-notif-accion btn-notif-accion--azul" id="notif-marcar-todas" onclick="marcarTodasNotificacionesLeidas(this)"<?= $notifSinLeer ? '' : ' disabled' ?>>Marcar todas como leídas</button>
+          </div>
         </div>
 
-        <div class="lista-notificaciones">
+        <div class="lista-notificaciones" id="lista-notificaciones-directivo" data-filtro="no_leidas">
+          <div class="notif-vacia" id="notif-vacia-no-leidas" style="padding:20px;color:var(--gris-texto);text-align:center;<?= $notifSinLeer ? 'display:none;' : '' ?>">No tenés notificaciones sin leer.</div>
           <?php if (empty($portal['notificaciones'])): ?>
-            <div style="padding:20px;color:var(--gris-texto);text-align:center;">Sin notificaciones.</div>
+            <div class="notif-vacia-todas" style="padding:20px;color:var(--gris-texto);text-align:center;">Sin notificaciones.</div>
           <?php else: foreach ($portal['notificaciones'] as $n):
               $leida = (bool) $n['leida'];
               $tipoInfo = [
@@ -1065,7 +1077,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
                 'recordatorio' => ['clase' => 'reemplazo', 'label' => 'Recordatorio', 'icono' => 'gris'],
               ][$n['tipo']] ?? ['clase' => 'sistema', 'label' => ucfirst($n['tipo']), 'icono' => 'gris'];
           ?>
-            <div class="item-notificacion" <?= $leida ? 'style="background-color: #fafafa;"' : 'style="cursor:pointer"' ?> <?= $leida ? '' : 'onclick="marcarNotificacionLeida(' . (int) $n['id'] . ', this)"' ?>>
+            <div class="item-notificacion<?= $leida ? ' item-notificacion--leida' : '' ?>" data-notificacion-id="<?= (int) $n['id'] ?>">
               <div class="item-notificacion__punto-lectura <?= $leida ? 'item-notificacion__punto-lectura--leida' : 'item-notificacion__punto-lectura--no-leida' ?>"></div>
               <div class="item-notificacion__icono-contenedor item-notificacion__icono-contenedor--<?= $tipoInfo['icono'] === 'rojo' ? 'rojo-claro' : 'gris' ?>">
                 <svg viewBox="0 0 24 24" fill="<?= $tipoInfo['icono'] === 'rojo' ? 'var(--rojo)' : 'var(--gris-texto)' ?>"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
@@ -1075,7 +1087,12 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
                 <div class="item-notificacion__titulo"><?= e($n['titulo']) ?></div>
                 <div class="item-notificacion__descripcion"><?= e($n['contenido']) ?></div>
               </div>
-              <div class="item-notificacion__tiempo"><?= e(format_date_short_argentina($n['created_at'])) ?></div>
+              <div class="item-notificacion__lateral">
+                <div class="item-notificacion__tiempo"><?= e(format_date_short_argentina($n['created_at'])) ?></div>
+                <?php if (!$leida): ?>
+                  <button type="button" class="item-notificacion__marcar" onclick="marcarNotificacionLeida(<?= (int) $n['id'] ?>, this.closest('.item-notificacion'))">Marcar como leída</button>
+                <?php endif; ?>
+              </div>
             </div>
           <?php endforeach; endif; ?>
         </div>
@@ -1219,4 +1236,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=18"></script>
+<script src="../public/assets/js/directivo.js?v=19"></script>

@@ -3,7 +3,9 @@
  * Abre y cierra el listado, marca una o todas como leídas (reutiliza
  * admin/marcar_notificacion_leida_ajax y admin/marcar_todas_leidas_ajax:
  * Notificacion::marcarLeidaAjax y Notificacion::marcarTodasAjax) y
- * actualiza el contador. Una notificación leída se va del listado.
+ * actualiza el contador. Una notificación leída se va del listado y de la
+ * tarjeta "Alertas de inasistencias" del inicio (views/admin/dashboard.php),
+ * que a su vez avisa acá con NotificacionesAdmin.leida(id, noLeidas).
  */
 (function () {
   'use strict';
@@ -39,6 +41,16 @@
   function revisarVacio() {
     vacio.hidden = !!raiz.querySelector('.notif-admin__item');
   }
+  // Saca la notificación de la campana y de la tarjeta de alertas del inicio.
+  function quitar(id) {
+    var item = raiz.querySelector('.notif-admin__item[data-notificacion="' + id + '"]');
+    if (item) item.remove();
+    if (window.quitarAlertaAdmin) window.quitarAlertaAdmin(id);
+    revisarVacio();
+  }
+  window.NotificacionesAdmin = {
+    leida: function (id, noLeidas) { quitar(id); setNoLeidas(noLeidas); }
+  };
   function post(ruta, datos) {
     var body = new URLSearchParams(datos || {});
     body.append('csrf_token', raiz.getAttribute('data-csrf'));
@@ -60,10 +72,8 @@
     post('admin/marcar_notificacion_leida_ajax', { notificacion_id: id })
       .then(function (data) {
         if (!data || !data.ok) throw new Error();
-        var item = raiz.querySelector('.notif-admin__item[data-notificacion="' + id + '"]');
-        if (item) item.remove();
+        quitar(id);
         setNoLeidas(data.noLeidas);
-        revisarVacio();
       })
       .catch(function () { b.disabled = false; error(); });
   });
@@ -73,7 +83,8 @@
     post('admin/marcar_todas_leidas_ajax')
       .then(function (data) {
         if (!data || !data.ok) throw new Error();
-        raiz.querySelectorAll('.notif-admin__item').forEach(function (el) { el.remove(); });
+        raiz.querySelectorAll('.notif-admin__item').forEach(function (el) { quitar(el.getAttribute('data-notificacion')); });
+        if (window.quitarAlertaAdmin) window.quitarAlertaAdmin(null);
         setNoLeidas(data.noLeidas);
         revisarVacio();
       })

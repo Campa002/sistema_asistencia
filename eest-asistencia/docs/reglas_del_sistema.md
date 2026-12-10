@@ -366,7 +366,9 @@ Matriz de alertas:
 Al llegar al máximo de faltas (`configuracion_sistema.maximo_faltas`, 28 por defecto) el alumno tiene que pedir una **extensión** a los directivos.
 
 ### Notificaciones de cada rol
-Todo lo que le llega a un usuario está en su pantalla **Notificaciones** (Alumno, Padre/Tutor y Preceptor), con el contador de la campana y del menú y el polling cada 45 s. La pantalla filtra por Todas · No leídas · Comunicados · Asistencia · Cuenta; cada notificación se abre en un modal y queda leída, y "Marcar todas como leídas" deja el contador en 0. El estado de leída es por usuario (`notificaciones_leidas`).
+Todo lo que le llega a un usuario está en su pantalla **Notificaciones** (Alumno, Padre/Tutor, Preceptor y Directivo), con el contador de la campana y del menú y el polling cada 45 s. El Administrador las ve en la campana del header, que despliega el listado. La pantalla filtra por No leídas · Todas · Comunicados · Asistencia · Cuenta (el Directivo: No leídas · Todas).
+
+En todos los paneles, cada notificación tiene su botón "Marcar como leída" (también queda leída al abrirla en el modal) y está "Marcar todas como leídas". Una notificación leída deja de verse en la campana y en el listado por defecto (No leídas; sigue en "Todas") y el contador baja; "Marcar todas como leídas" lo deja en 0. En el inicio, el resumen de notificaciones del Alumno y la tarjeta "Alertas de inasistencias" del Admin muestran solo las no leídas. El estado de leída es por usuario (`notificaciones_leidas`).
 
 | Rol | Notificación | Cuándo | Filtro | Origen |
 |---|---|---|---|---|

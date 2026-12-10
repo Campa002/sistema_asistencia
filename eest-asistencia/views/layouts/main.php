@@ -8,7 +8,7 @@ $isAuthPage = in_array($page, ['home', 'login', 'crear_password', 'olvide_passwo
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Gestión de Asistencia - EEST N°1</title>
-    <link rel="stylesheet" href="<?= url('assets/css/styles.css?v=12') ?>">
+    <link rel="stylesheet" href="<?= url('assets/css/styles.css?v=13') ?>">
     <!-- Utilidades comunes (esc, csrfToken, postJSON): antes del JS de cada panel. -->
     <script src="<?= url('assets/js/app.js?v=2') ?>"></script>
 
