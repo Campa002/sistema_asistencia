@@ -18,6 +18,9 @@ require_once __DIR__ . '/../includes/helpers.php';
  * no le corresponde.
  */
 class PadreTutorController {
+    /** Tipos de justificación que puede elegir el Padre/Tutor: Médica (con certificado) y Personal (con motivo escrito). */
+    public const TIPOS_JUSTIFICACION = ['medica', 'personal'];
+
 
     /**
      * $alumnoIdSeleccionado: para tutores con más de un alumno vinculado
@@ -394,23 +397,38 @@ class PadreTutorController {
         }
 
         $detalleId = (int) input('detalle_id', 0);
-        $tipo = input('tipo', 'personal');
-        if (!in_array($tipo, ['medica', 'personal', 'academica', 'otro'], true)) $tipo = 'otro';
-
-        // El archivo (PDF, JPG o PNG) es obligatorio y reemplaza al motivo
-        // escrito. Se valida antes de tocar la base; se guarda recién cuando
-        // la ausencia pasó todos los controles.
-        $archivoSubido = $_FILES['archivo'] ?? null;
-        [, $errorArchivo] = ArchivoJustificacion::validar(
-            (string) ($archivoSubido['tmp_name'] ?? ''),
-            (int) ($archivoSubido['size'] ?? 0),
-            is_array($archivoSubido) ? (int) $archivoSubido['error'] : UPLOAD_ERR_NO_FILE,
-            ArchivoJustificacion::maxBytes()
-        );
-        if ($errorArchivo !== null) {
+        // Dos tipos: Médica (con el certificado adjunto: PDF, JPG o PNG) y
+        // Personal (con el motivo escrito, sin archivo). Todo se valida antes
+        // de tocar la base; el archivo se guarda recién cuando la ausencia
+        // pasó todos los controles.
+        $tipo = (string) input('tipo', '');
+        if (!in_array($tipo, self::TIPOS_JUSTIFICACION, true)) {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => $errorArchivo]);
+            echo json_encode(['ok' => false, 'error' => 'Elegí el tipo de justificación: Médica o Personal.']);
             return;
+        }
+        $motivoEscrito = '';
+        if ($tipo === 'medica') {
+            $archivoSubido = $_FILES['archivo'] ?? null;
+            [, $errorArchivo] = ArchivoJustificacion::validar(
+                (string) ($archivoSubido['tmp_name'] ?? ''),
+                (int) ($archivoSubido['size'] ?? 0),
+                is_array($archivoSubido) ? (int) $archivoSubido['error'] : UPLOAD_ERR_NO_FILE,
+                ArchivoJustificacion::maxBytes()
+            );
+            if ($errorArchivo !== null) {
+                http_response_code(422);
+                echo json_encode(['ok' => false, 'error' => $errorArchivo]);
+                return;
+            }
+        } else {
+            $motivoEscrito = trim((string) input('motivo', ''));
+            if (mb_strlen($motivoEscrito) < 5) {
+                http_response_code(422);
+                echo json_encode(['ok' => false, 'error' => 'Escribí el motivo de la ausencia.']);
+                return;
+            }
+            $motivoEscrito = mb_substr($motivoEscrito, 0, 500);
         }
 
         $db = Database::getConnection();
@@ -456,21 +474,26 @@ class PadreTutorController {
             return;
         }
 
-        $archivo = ArchivoJustificacion::guardarSubido('archivo');
-        if (!$archivo['ok']) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => $archivo['error']]);
-            return;
+        if ($tipo === 'medica') {
+            $archivo = ArchivoJustificacion::guardarSubido('archivo');
+            if (!$archivo['ok']) {
+                http_response_code(422);
+                echo json_encode(['ok' => false, 'error' => $archivo['error']]);
+                return;
+            }
+            // "motivo" queda con el nombre del archivo para los listados y las
+            // exportaciones (CSV/PDF) que ya lo muestran.
+            $motivo = 'Archivo adjunto: ' . $archivo['nombre'];
+        } else {
+            $archivo = ['path' => null, 'nombre' => null, 'tipo' => null];
+            $motivo = $motivoEscrito;
         }
-        // "motivo" queda con el nombre del archivo para los listados y las
-        // exportaciones (CSV/PDF) que ya lo muestran.
-        $motivo = 'Archivo adjunto: ' . $archivo['nombre'];
         try {
             $db->prepare("INSERT INTO justificaciones (alumno_id, detalle_id, enviado_por, tipo, motivo, archivo_path, archivo_nombre, archivo_tipo, estado)
                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendiente')")
                ->execute([(int) $detalle['alumno_id'], $detalleId, $padreTutorId, $tipo, $motivo, $archivo['path'], $archivo['nombre'], $archivo['tipo']]);
         } catch (Throwable $e) {
-            ArchivoJustificacion::borrar($archivo['path']);
+            if ($archivo['path'] !== null) ArchivoJustificacion::borrar($archivo['path']);
             throw $e;
         }
         $nuevoId = (int) $db->lastInsertId();
@@ -488,7 +511,7 @@ class PadreTutorController {
             'ok' => true,
             'justificacionId' => $nuevoId,
             'motivo' => $motivo,
-            'archivoUrl' => ArchivoJustificacion::url(['id' => $nuevoId, 'archivo_path' => $archivo['path']]),
+            'archivoUrl' => $archivo['path'] !== null ? ArchivoJustificacion::url(['id' => $nuevoId, 'archivo_path' => $archivo['path']]) : null,
             'archivoNombre' => $archivo['nombre'],
         ]);
     }

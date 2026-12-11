@@ -746,16 +746,6 @@ class GeneradorDemo {
             'Se quedó cuidando a su hermano menor que estaba enfermo.',
             'Mudanza de la familia ese día.',
         ],
-        'academica' => [
-            'Participó de las Olimpíadas de Matemática representando a la escuela.',
-            'Rindió el examen internacional de inglés.',
-            'Viajó con el club a un torneo provincial.',
-        ],
-        'otro' => [
-            'Paro de colectivos: no tuvo cómo llegar a la escuela.',
-            'Se inundó la calle por la tormenta y no pudimos salir.',
-            'Corte de luz y agua en el barrio desde la noche anterior.',
-        ],
     ];
 
     private const COMENTARIOS_RECHAZO = [
@@ -784,11 +774,11 @@ class GeneradorDemo {
     /**
      * Archivos ficticios de ejemplo (uploads/justificaciones/, en el
      * repositorio) que adjuntan las justificaciones de demostración: un
-     * certificado médico para las médicas y una constancia para el resto.
+     * certificado médico para las médicas (las personales van sin archivo,
+     * solo con el motivo escrito).
      */
     private const ARCHIVOS_JUSTIFICACION = [
         'medica' => ['justificaciones/6150d50a82fa76bf1999ffa0dce22e0c.pdf', 'certificado-medico.pdf'],
-        'otro' => ['justificaciones/de7775698cce4f3ad6245307d7acbd73.pdf', 'constancia.pdf'],
     ];
 
     /** La familia envía justificaciones (a la noche) de ausencias de días anteriores o del mismo día. */
@@ -800,7 +790,7 @@ class GeneradorDemo {
                                        ORDER BY reg.hora_inicio, da.id");
         $stmtDup = $this->db->prepare("SELECT id FROM justificaciones WHERE detalle_id = ? AND estado IN ('pendiente', 'aprobada') LIMIT 1");
         $stmtIns = $this->db->prepare("INSERT INTO justificaciones (alumno_id, detalle_id, enviado_por, tipo, motivo, archivo_path, archivo_nombre, archivo_tipo, estado)
-                                       VALUES (?, ?, ?, ?, ?, ?, ?, 'pdf', 'pendiente')");
+                                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendiente')");
         foreach ($this->alumnos as $aid => $alumno) {
             if (!$alumno['tutor']) continue;
             $p = self::PERFILES[$this->perfil($aid)];
@@ -813,15 +803,16 @@ class GeneradorDemo {
                 $stmtDet->execute([$aid, $dia]);
                 $detalles = $stmtDet->fetchAll(PDO::FETCH_COLUMN);
                 if (!$detalles) continue;
-                $tipo = $this->r->ponderado("tipo-just|$aid|$dia", ['medica' => 62, 'personal' => 20, 'otro' => 10, 'academica' => 8]);
+                $tipo = $this->r->ponderado("tipo-just|$aid|$dia", ['medica' => 75, 'personal' => 25]);
                 $motivo = $this->r->elegir("motivo-just|$aid|$dia", self::MOTIVOS_JUSTIFICACION[$tipo]);
                 $this->reloj($fecha, sprintf('%02d:%02d', $this->r->entero("hora-just|$aid|$dia", 18, 22), $this->r->entero("min-just|$aid|$dia", 0, 59)));
                 $ultima = 0;
                 foreach ($detalles as $detalleId) {
                     $stmtDup->execute([$detalleId]);
                     if ($stmtDup->fetchColumn()) continue;
-                    [$archivoPath, $archivoNombre] = self::ARCHIVOS_JUSTIFICACION[$tipo === 'medica' ? 'medica' : 'otro'];
-                    $stmtIns->execute([$aid, $detalleId, $alumno['tutor']['id'], $tipo, $motivo, $archivoPath, $archivoNombre]);
+                    // Médica: certificado adjunto. Personal: solo el motivo escrito.
+                    [$archivoPath, $archivoNombre] = $tipo === 'medica' ? self::ARCHIVOS_JUSTIFICACION['medica'] : [null, null];
+                    $stmtIns->execute([$aid, $detalleId, $alumno['tutor']['id'], $tipo, $motivo, $archivoPath, $archivoNombre, $archivoPath ? 'pdf' : null]);
                     $ultima = (int) $this->db->lastInsertId();
                 }
                 // Un aviso por alumno y día a los preceptores del curso.

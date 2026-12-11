@@ -460,17 +460,22 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
     <p class="texto-gris mb-16" id="just-detalle-info"></p>
     <div class="form-group">
       <label for="just-tipo">Tipo</label>
-      <select id="just-tipo">
+      <select id="just-tipo" onchange="actualizarCamposJustificar()">
+        <option value="" selected disabled>Elegí el tipo</option>
         <option value="medica">Médica</option>
-        <option value="personal" selected>Personal</option>
-        <option value="academica">Académica</option>
-        <option value="otro">Otro</option>
+        <option value="personal">Personal</option>
       </select>
     </div>
-    <div class="form-group">
-      <label for="just-archivo">Adjuntar archivo</label>
+    <!-- Médica: se adjunta el certificado. -->
+    <div class="form-group" id="just-campo-archivo" hidden>
+      <label for="just-archivo">Certificado médico</label>
       <input type="file" id="just-archivo" class="input-archivo" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="just-archivo-ayuda">
-      <small class="nota-gris" id="just-archivo-ayuda">Certificado o constancia en PDF, JPG o PNG (hasta <?= e(ArchivoJustificacion::tamanioLegible(ArchivoJustificacion::maxBytes())) ?>).</small>
+      <small class="nota-gris" id="just-archivo-ayuda">PDF, JPG o PNG (hasta <?= e(ArchivoJustificacion::tamanioLegible(ArchivoJustificacion::maxBytes())) ?>).</small>
+    </div>
+    <!-- Personal: se escribe el motivo. -->
+    <div class="form-group" id="just-campo-motivo" hidden>
+      <label for="just-motivo">Motivo</label>
+      <textarea id="just-motivo" rows="3" maxlength="500" placeholder="Contá por qué faltó..."></textarea>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-outline" onclick="cerrarModalJustificar()">Cancelar</button>
@@ -520,6 +525,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/detalle-dia.js?v=4"></script>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/padretutor.js?v=17"></script>
+<script src="../public/assets/js/padretutor.js?v=18"></script>
 
 </div>

@@ -107,9 +107,18 @@ var justificarDetalleActual = null;
 function abrirModalJustificar(detalleId, fecha, materia){
   justificarDetalleActual = detalleId;
   document.getElementById('just-detalle-info').textContent = fecha + ' — ' + materia;
-  document.getElementById('just-tipo').value = 'personal';
+  document.getElementById('just-tipo').value = '';
   document.getElementById('just-archivo').value = '';
+  document.getElementById('just-motivo').value = '';
+  actualizarCamposJustificar();
   document.getElementById('modal-justificar-overlay').style.display = 'flex';
+}
+
+// Médica: certificado adjunto. Personal: motivo escrito.
+function actualizarCamposJustificar(){
+  var tipo = document.getElementById('just-tipo').value;
+  document.getElementById('just-campo-archivo').hidden = tipo !== 'medica';
+  document.getElementById('just-campo-motivo').hidden = tipo !== 'personal';
 }
 
 function cerrarModalJustificar(){
@@ -129,15 +138,23 @@ function tamanioLegible(bytes){
 function enviarJustificacion(){
   if (!justificarDetalleActual) return;
   var tipo = document.getElementById('just-tipo').value;
-  var input = document.getElementById('just-archivo');
-  var archivo = input && input.files ? input.files[0] : null;
-  if (!archivo) { showToast('Adjuntá el archivo de la justificación (PDF, JPG o PNG).', 'warning'); return; }
-  if (TIPOS_ARCHIVO_JUST.indexOf(archivo.type) === -1 && !EXTENSIONES_ARCHIVO_JUST.test(archivo.name)) {
-    showToast('Solo se aceptan archivos PDF, JPG o PNG.', 'warning'); return;
-  }
-  var maximo = SD.archivoMaxBytes || 0;
-  if (maximo && archivo.size > maximo) {
-    showToast('El archivo supera el tamaño máximo de ' + tamanioLegible(maximo) + '.', 'warning'); return;
+  if (tipo !== 'medica' && tipo !== 'personal') { showToast('Elegí el tipo de justificación.', 'warning'); return; }
+  var archivo = null;
+  var motivo = '';
+  if (tipo === 'medica') {
+    var input = document.getElementById('just-archivo');
+    archivo = input && input.files ? input.files[0] : null;
+    if (!archivo) { showToast('Adjuntá el certificado médico (PDF, JPG o PNG).', 'warning'); return; }
+    if (TIPOS_ARCHIVO_JUST.indexOf(archivo.type) === -1 && !EXTENSIONES_ARCHIVO_JUST.test(archivo.name)) {
+      showToast('Solo se aceptan archivos PDF, JPG o PNG.', 'warning'); return;
+    }
+    var maximo = SD.archivoMaxBytes || 0;
+    if (maximo && archivo.size > maximo) {
+      showToast('El archivo supera el tamaño máximo de ' + tamanioLegible(maximo) + '.', 'warning'); return;
+    }
+  } else {
+    motivo = document.getElementById('just-motivo').value.trim();
+    if (motivo.length < 5) { showToast('Escribí el motivo de la ausencia.', 'warning'); return; }
   }
 
   var detalleId = justificarDetalleActual;
@@ -149,7 +166,8 @@ function enviarJustificacion(){
   body.append('detalle_id', detalleId);
   body.append('tipo', tipo);
   body.append('csrf_token', SD.csrfToken);
-  body.append('archivo', archivo);
+  if (archivo) body.append('archivo', archivo);
+  else body.append('motivo', motivo);
   fetch('index.php?page=padre_tutor/enviar_justificacion_ajax', { method: 'POST', body: body })
     .then(function (r) { return r.json(); })
     .then(function (data) {
