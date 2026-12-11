@@ -38,7 +38,7 @@ propio de esa pantalla.
 | Rol | Menú lateral |
 |---|---|
 | **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Configuración. Mi Perfil, desde el encabezado. |
-| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Comunicados, Notificaciones, Mensajes, Mi Perfil. El Panel muestra arriba los totales del ciclo lectivo (días con clase, presentes, ausentes, llegadas tarde, vinculaciones pendientes y reemplazos por asignar), la "Asistencia de hoy" de toda la escuela (presentes, ausentes, llegadas tarde y retiros anticipados, contando alumnos) y accesos rápidos: Asistencia de hoy, Buscar Alumno, Nuevo Reemplazo e Imprimir Reporte. |
+| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Comunicados, Notificaciones, Mensajes, Mi Perfil. El Panel muestra arriba los totales del ciclo lectivo (días con clase, presentes, ausentes, llegadas tarde, vinculaciones pendientes y reemplazos por asignar), la "Asistencia de hoy" de toda la escuela (presentes —con llegadas tarde y retiros—, ausentes, llegadas tarde y retiros anticipados, contando alumnos) y accesos rápidos: Asistencia de hoy, Buscar Alumno, Nuevo Reemplazo e Imprimir Reporte. |
 | **Preceptor** | Panel, Asistencia, Historial, Alumnos, Justificaciones, Mensajes, Notificaciones, Mi Perfil. Los retiros anticipados se cargan desde la toma (botón RA). |
 | **Alumno** | Panel, Asistencia, Horarios, Notificaciones, Padre/Tutor, Mi Perfil. |
 | **Padre/Tutor** | Resumen, Registro, Mensajes, Justificaciones, Mi Perfil. Registro y Justificaciones aparecen cuando tiene un alumno vinculado. |
@@ -65,6 +65,13 @@ propio de esa pantalla.
   (`resumen_asistencia_diaria`). El mismo número aparece en el Alumno, el
   Padre/Tutor, el Preceptor, el Directivo y los Reportes del Admin (también
   en el CSV y el PDF). Ver `docs/reglas_del_sistema.md` §12.
+- **Presentes:** días con clase en los que el alumno asistió (presente,
+  llegada tarde o retiro anticipado); un día ausente, justificado o no, no
+  cuenta (20 días con clase y 5 ausentes = 15 presentes). No depende de las
+  faltas fraccionarias. Para un curso o la escuela es la suma de los
+  alumnos. Se calcula en un solo lugar (`Reporte::presentesPorCursoYAlumno`)
+  y aparece en todos los paneles, en los Reportes del Admin y en sus
+  exportaciones.
 - **Mis faltas por materia (Alumno):** clases y faltas de cada materia con
   el peso de cada estado. La suma puede superar el total oficial porque el
   tope de 1 falta por día se aplica al total del día.

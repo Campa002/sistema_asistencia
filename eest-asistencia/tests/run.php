@@ -452,9 +452,10 @@ check('justificado y ausente → ausente', 'ausente', DetalleDia::estadoDelDia([
 check('mismo color de calendario que antes (tarde)', 'tarde', DetalleDia::COLOR_CALENDARIO[DetalleDia::estadoDelDia(['retirado_anticipado'])]);
 $cnt = AsistenciaDelDia::contar(['presente', 'presente', 'ausente', 'justificado', 'llegada_tarde', 'llegada_tarde', 'retirado_anticipado']);
 check('Asistencia de hoy: cada alumno cuenta una vez', 7, $cnt['alumnos']);
-check('Asistencia de hoy: presentes / ausentes / tarde / retiros', [2, 2, 2, 1],
+check('Asistencia de hoy: presentes (con tarde y retiro) / ausentes / tarde / retiros', [5, 2, 2, 1],
     [$cnt['presentes'], $cnt['ausentes'], $cnt['tarde'], $cnt['retiros']]);
 check('Asistencia de hoy: ausentes sin justificar y justificados', [1, 1], [$cnt['ausentesSinJustificar'], $cnt['justificados']]);
+check('Asistencia de hoy: presentes + ausentes = alumnos', $cnt['alumnos'], $cnt['presentes'] + $cnt['ausentes']);
 check('Asistencia de hoy: sin tomas → 0 alumnos', 0, AsistenciaDelDia::contar([])['alumnos']);
 $u = ['aviso' => 10.0, 'segundo_aviso' => 20.0, 'maximo' => 28.0];
 check('Faltas del ciclo: 9,75 → sin color', '', AsistenciaDelDia::nivelFaltas(9.75, $u));

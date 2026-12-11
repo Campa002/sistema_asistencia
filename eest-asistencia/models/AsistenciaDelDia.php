@@ -3,6 +3,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/DetalleDia.php';
 require_once __DIR__ . '/CalculadoraFaltas.php';
 require_once __DIR__ . '/Matricula.php';
+require_once __DIR__ . '/Reporte.php';
 
 /**
  * Asistencia de un día contada por ALUMNO (no por planilla ni por materia):
@@ -25,10 +26,11 @@ class AsistenciaDelDia {
 
     /**
      * Cuenta los estados del día (función pura). $estadosDia: un estado del
-     * día por alumno con toma. Los cuatro números del Panel agrupan así:
-     * Presentes = presente; Ausentes = ausente + justificado; Llegadas tarde
-     * = llegada tarde; Retiros anticipados = retirado anticipado. Cada
-     * alumno cuenta una sola vez.
+     * día por alumno con toma. Cada alumno cuenta una sola vez: Presentes =
+     * los que asistieron (presente, llegada tarde o retiro anticipado, la
+     * misma regla de los presentes del ciclo); Ausentes = ausente +
+     * justificado. Presentes + Ausentes = alumnos. Llegadas tarde y Retiros
+     * anticipados son parte de los Presentes.
      */
     public static function contar(array $estadosDia): array {
         $n = array_fill_keys(['presente', 'ausente', 'justificado', 'llegada_tarde', 'retirado_anticipado'], 0);
@@ -38,7 +40,7 @@ class AsistenciaDelDia {
         return [
             'alumnos' => array_sum($n),
             'porEstado' => $n,
-            'presentes' => $n['presente'],
+            'presentes' => CalculadoraFaltas::asistieronDeConteo($n),
             'ausentes' => $n['ausente'] + $n['justificado'],
             'ausentesSinJustificar' => $n['ausente'],
             'justificados' => $n['justificado'],
@@ -164,6 +166,8 @@ class AsistenciaDelDia {
         $clases = self::clasesPorAlumno($fecha, $cursoId);
         $faltas = NotificacionFaltas::faltasDelCicloDeAlumnos(array_column($alumnos, 'id'), $ciclo);
         $umbrales = NotificacionFaltas::umbrales();
+        // Días del ciclo que asistió, en este curso (misma cuenta que los reportes).
+        $presentes = Reporte::presentesPorAlumno(Reporte::filtrosCiclo($ciclo) + ['curso_id' => $cursoId]);
         $filas = [];
         foreach ($alumnos as $a) {
             $id = (int) $a['id'];
@@ -179,6 +183,7 @@ class AsistenciaDelDia {
                 'clases' => $clasesAlumno,
                 'faltas' => (float) ($faltas[$id] ?? 0.0),
                 'faltas_nivel' => self::nivelFaltas((float) ($faltas[$id] ?? 0.0), $umbrales),
+                'presentes' => (int) ($presentes[$id]['presentes'] ?? 0),
             ];
         }
         return $filas;
@@ -256,6 +261,7 @@ class AsistenciaDelDia {
         $ciclo = Matricula::cicloLectivoActual();
         $faltas = NotificacionFaltas::faltasDelCicloDeAlumnos($ids, $ciclo);
         $umbrales = NotificacionFaltas::umbrales();
+        $presentes = Reporte::presentesPorAlumno(Reporte::filtrosCiclo($ciclo));
         $in = implode(',', array_fill(0, count($ids), '?'));
         $stmtT = $db->prepare("SELECT v.alumno_id, v.relacion, u.nombre, u.apellido, u.email, u.telefono
                                FROM vinculaciones v JOIN usuarios u ON u.id = v.padre_tutor_id
@@ -287,6 +293,7 @@ class AsistenciaDelDia {
                 'curso' => $curso,
                 'faltas' => (float) ($faltas[$id] ?? 0.0),
                 'faltas_nivel' => self::nivelFaltas((float) ($faltas[$id] ?? 0.0), $umbrales),
+                'presentes' => (int) ($presentes[$id]['presentes'] ?? 0),
                 'ciclo' => $ciclo,
                 'tutores' => $tutores[$id] ?? [],
             ];

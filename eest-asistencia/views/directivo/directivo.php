@@ -348,7 +348,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
               <div class="asistencia-hoy__dato asistencia-hoy__dato--tarde"><strong><?= e((string) $hoyAsist['tarde']) ?></strong><span>Llegadas tarde</span></div>
               <div class="asistencia-hoy__dato asistencia-hoy__dato--retiro"><strong><?= e((string) $hoyAsist['retiros']) ?></strong><span>Retiros anticipados</span></div>
             </div>
-            <p class="asistencia-hoy__nota"><?= e((string) $hoyAsist['alumnos']) ?> alumnos con asistencia tomada hoy. Cada alumno se cuenta una vez, según su estado del día.</p>
+            <p class="asistencia-hoy__nota"><?= e((string) $hoyAsist['alumnos']) ?> alumnos con asistencia tomada hoy. Cada alumno se cuenta una vez, según su estado del día; Presentes incluye las llegadas tarde y los retiros.</p>
           <?php endif; ?>
         </div>
       </div>
@@ -663,7 +663,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
         <div class="stat-card">
           <div class="stat-label">PRESENTES</div>
           <div class="stat-value" id="asist-tarjeta-presentes"><?= (int) $tarjetasAsistencia['presentes'] ?></div>
-          <div class="stat-desc">Alumnos presentes</div>
+          <div class="stat-desc">Asistieron (con tarde o retiro)</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">AUSENTES</div>
@@ -1006,4 +1006,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=23"></script>
+<script src="../public/assets/js/directivo.js?v=24"></script>

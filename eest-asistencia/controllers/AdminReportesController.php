@@ -174,17 +174,17 @@ class AdminReportesController {
 
         $fila([]);
         $fila(['Ranking de alumnos']);
-        $fila(['Alumno', 'Curso', 'Especialidad', 'Días con clase', 'Faltas', 'Asistencia %', 'Faltas justificadas', 'Llegadas tarde', 'Retiros']);
+        $fila(['Alumno', 'Curso', 'Especialidad', 'Días con clase', 'Presentes', 'Faltas', 'Asistencia %', 'Faltas justificadas', 'Llegadas tarde', 'Retiros']);
         foreach (Estadisticas::rankingAlumnos($f, $filtros['orden'], $filtros['dir']) as $a) {
-            $fila([$a['alumno'], $a['curso'], $a['especialidad'] ?? '-', $a['dias'], $n($a['faltas']), $n($a['porcentaje']),
+            $fila([$a['alumno'], $a['curso'], $a['especialidad'] ?? '-', $a['dias'], $a['presentes'], $n($a['faltas']), $n($a['porcentaje']),
                    $n($a['justificadas']), $a['tardes'], $a['retiros']]);
         }
 
         $fila([]);
         $fila(['Ranking de cursos']);
-        $fila(['Curso', 'Especialidad', 'Turno', 'Días con clase', 'Alumnos', 'Faltas', 'Asistencia %', 'Ausentismo %', 'Llegadas tarde', 'Retiros', 'Alumnos con ' . self::num(NotificacionFaltas::umbrales()['segundo_aviso'] ?? 20) . '+ faltas']);
+        $fila(['Curso', 'Especialidad', 'Turno', 'Días con clase', 'Alumnos', 'Presentes', 'Faltas', 'Asistencia %', 'Ausentismo %', 'Llegadas tarde', 'Retiros', 'Alumnos con ' . self::num(NotificacionFaltas::umbrales()['segundo_aviso'] ?? 20) . '+ faltas']);
         foreach ($t['ranking_cursos'] as $c) {
-            $fila([$c['division'] . '°', $c['especialidad'] ?? '-', ucfirst((string) $c['turno']), $c['dias_con_clase'], $c['alumnos'],
+            $fila([$c['division'] . '°', $c['especialidad'] ?? '-', ucfirst((string) $c['turno']), $c['dias_con_clase'], $c['alumnos'], $c['presentes'],
                    $n($c['faltas']), $n($c['porcentaje']), $n($c['porcentaje_ausentismo']), $c['tardes'], $c['retiros'], $c['alumnos_segundo_aviso']]);
         }
 
@@ -222,6 +222,7 @@ class AdminReportesController {
         $fila([]);
         $fila(['Resumen del período']);
         $fila(['Días con clase', $r['dias']]);
+        $fila(['Presentes', $r['presentes']]);
         $fila(['Faltas', $n($r['faltas'])]);
         $fila(['Asistencia %', $n($r['porcentaje'])]);
         $fila(['Faltas justificadas', $n($r['justificadas'])]);
@@ -373,26 +374,26 @@ class AdminReportesController {
 
         // Ranking de cursos
         $html .= '<h2>Ranking de cursos (de mayor a menor ausentismo)</h2><table><thead><tr><th>Curso</th><th>Especialidad</th><th>Turno</th>'
-            . '<th class="num">Días</th><th class="num">Alumnos</th><th class="num">Faltas</th><th class="num">Asist. %</th><th class="num">Ausent. %</th>'
+            . '<th class="num">Días</th><th class="num">Alumnos</th><th class="num">Presentes</th><th class="num">Faltas</th><th class="num">Asist. %</th><th class="num">Ausent. %</th>'
             . '<th class="num">Tardes</th><th class="num">Retiros</th><th class="num">Con ' . $h(self::num(NotificacionFaltas::umbrales()['segundo_aviso'] ?? 20)) . '+</th></tr></thead><tbody>';
         foreach ($t['ranking_cursos'] as $c) {
             $html .= '<tr><td>' . $h($c['division'] . '°') . '</td><td>' . $h($c['especialidad'] ?? '-') . '</td><td>' . $h(ucfirst((string) $c['turno'])) . '</td>'
-                . '<td class="num">' . $c['dias_con_clase'] . '</td><td class="num">' . $c['alumnos'] . '</td><td class="num">' . $h(self::num($c['faltas'])) . '</td>'
+                . '<td class="num">' . $c['dias_con_clase'] . '</td><td class="num">' . $c['alumnos'] . '</td><td class="num">' . $c['presentes'] . '</td><td class="num">' . $h(self::num($c['faltas'])) . '</td>'
                 . '<td class="num">' . $h(self::num($c['porcentaje'])) . '</td><td class="num">' . $h(self::num($c['porcentaje_ausentismo'])) . '</td>'
                 . '<td class="num">' . $c['tardes'] . '</td><td class="num">' . $c['retiros'] . '</td><td class="num">' . $c['alumnos_segundo_aviso'] . '</td></tr>';
         }
-        if (!$t['ranking_cursos']) $html .= '<tr><td colspan="11" class="vacio">Sin tomas en el período.</td></tr>';
+        if (!$t['ranking_cursos']) $html .= '<tr><td colspan="12" class="vacio">Sin tomas en el período.</td></tr>';
         $html .= '</tbody></table>';
 
         // Ranking de alumnos
-        $html .= '<h2>Ranking de alumnos</h2><table><thead><tr><th>#</th><th>Alumno</th><th>Curso</th><th class="num">Días</th>'
+        $html .= '<h2>Ranking de alumnos</h2><table><thead><tr><th>#</th><th>Alumno</th><th>Curso</th><th class="num">Días</th><th class="num">Pres.</th>'
             . '<th class="num">Faltas</th><th class="num">Asist. %</th><th class="num">Justif.</th><th class="num">Tardes</th><th class="num">Retiros</th></tr></thead><tbody>';
         foreach ($ranking as $pos => $a) {
             $html .= '<tr><td>' . ($pos + 1) . '</td><td>' . $h($a['alumno']) . '</td><td>' . $h($a['curso'] . ' ' . ($a['especialidad'] ?? '')) . '</td>'
-                . '<td class="num">' . $a['dias'] . '</td><td class="num">' . $h(self::num($a['faltas'])) . '</td><td class="num">' . $h(self::num($a['porcentaje'] ?? 0)) . '</td>'
+                . '<td class="num">' . $a['dias'] . '</td><td class="num">' . $a['presentes'] . '</td><td class="num">' . $h(self::num($a['faltas'])) . '</td><td class="num">' . $h(self::num($a['porcentaje'] ?? 0)) . '</td>'
                 . '<td class="num">' . $h(self::num($a['justificadas'])) . '</td><td class="num">' . $a['tardes'] . '</td><td class="num">' . $a['retiros'] . '</td></tr>';
         }
-        if (!$ranking) $html .= '<tr><td colspan="9" class="vacio">Sin tomas en el período.</td></tr>';
+        if (!$ranking) $html .= '<tr><td colspan="10" class="vacio">Sin tomas en el período.</td></tr>';
         return $html . '</tbody></table></body></html>';
     }
 
@@ -403,9 +404,9 @@ class AdminReportesController {
         $html = '<div class="meta"><b>Curso:</b> ' . $h($a['anio'] ? $a['anio'] . '° ' . $a['division'] . '° · ' . ($a['especialidad'] ?? '') . ' · turno ' . $a['turno'] : '-')
             . ($a['dni'] ? ' &nbsp; <b>DNI:</b> ' . $h($a['dni']) : '') . ' &nbsp; <b>Email:</b> ' . $h($a['email']) . '</div>';
         $kpis = [
-            ['Días con clase', $r['dias']], ['Faltas', self::num($r['faltas'])], ['Asistencia', $r['porcentaje'] !== null ? self::num($r['porcentaje']) . '%' : '-'],
+            ['Días con clase', $r['dias']], ['Presentes', $r['presentes']], ['Faltas', self::num($r['faltas'])], ['Asistencia', $r['porcentaje'] !== null ? self::num($r['porcentaje']) . '%' : '-'],
             ['Faltas justificadas', self::num($r['justificadas'])], ['Llegadas tarde', $r['tardes']], ['Retiros', $r['retiros']],
-            ['Faltas del ciclo', self::num($r['faltas_ciclo'])], ['', ''],
+            ['Faltas del ciclo', self::num($r['faltas_ciclo'])],
         ];
         $html .= '<h2>Resumen del período</h2><table class="kpis"><tr>';
         foreach ($kpis as $i => $k) {
@@ -635,6 +636,7 @@ class AdminReportesController {
         $u = $ind['umbrales'];
         $filas = [
             ['clave' => 'dias_con_clase', 'texto' => 'Días con clase', 'valor' => $ind['dias_con_clase'], 'tipo' => 'entero', 'mejor' => null],
+            ['clave' => 'presentes', 'texto' => 'Presentes', 'valor' => $ind['presentes'], 'tipo' => 'entero', 'mejor' => null],
             ['clave' => 'porcentaje', 'texto' => 'Asistencia', 'valor' => $ind['porcentaje'], 'tipo' => 'porcentaje', 'mejor' => 'sube'],
             ['clave' => 'faltas', 'texto' => 'Faltas', 'valor' => $ind['faltas'], 'tipo' => 'decimal', 'mejor' => 'baja'],
             ['clave' => 'tardes', 'texto' => 'Llegadas tarde', 'valor' => $ind['tardes'], 'tipo' => 'entero', 'mejor' => 'baja'],

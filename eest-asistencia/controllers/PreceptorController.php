@@ -57,6 +57,7 @@ class PreceptorController {
                     // Para sugerir mayor/menor de edad en el modal del retiro.
                     'nacimiento' => !empty($al['fecha_nacimiento']) ? $al['fecha_nacimiento'] : null,
                     'diasConClase' => $asistenciaAlumnos[(int) $al['id']]['dias_con_clase'] ?? 0,
+                    'presentes' => $asistenciaAlumnos[(int) $al['id']]['presentes'] ?? 0,
                     'faltas' => $asistenciaAlumnos[(int) $al['id']]['faltas'] ?? 0,
                     'asistencia' => $asistenciaAlumnos[(int) $al['id']]['porcentaje'] ?? null,
                 ];
@@ -288,7 +289,7 @@ class PreceptorController {
         ];
     }
 
-    /** % de asistencia de hoy (tomas presentes o tarde sobre el total) de los cursos a cargo. */
+    /** % de asistencia de hoy (tomas en que el alumno asistió sobre el total) de los cursos a cargo. */
     private static function asistenciaHoyPct(array $cursoIds, string $hoy): ?float {
         if (empty($cursoIds)) return null;
         $in = implode(',', array_fill(0, count($cursoIds), '?'));
@@ -305,8 +306,7 @@ class PreceptorController {
             $total += (int) $r['n'];
         }
         if ($total === 0) return null;
-        $presentes = ($porEstado['presente'] ?? 0) + ($porEstado['llegada_tarde'] ?? 0);
-        return round(($presentes / $total) * 100, 1);
+        return round((CalculadoraFaltas::asistieronDeConteo($porEstado) / $total) * 100, 1);
     }
 
     /**
@@ -328,7 +328,9 @@ class PreceptorController {
 
     /** Un registro como lo muestra el Historial del Preceptor. */
     private static function itemHistorial(array $reg, array $conteo, bool $conCambios): array {
-        $presentes = ($conteo['presente'] ?? 0) + ($conteo['llegada_tarde'] ?? 0);
+        // Presentes = asistieron (presente, tarde o retiro); ausentes =
+        // ausentes, justificados o no (mismo criterio que en todo el sistema).
+        $presentes = CalculadoraFaltas::asistieronDeConteo($conteo);
         $horario = self::formatHorario($reg['hora_inicio'], $reg['hora_fin']);
         return [
             'registroId' => (int) $reg['id'],
@@ -337,7 +339,7 @@ class PreceptorController {
             'date' => self::fechaCorta($reg['fecha']),
             'turno' => ucfirst($reg['curso_turno']) . ' (' . $horario . ')',
             'presentes' => $presentes,
-            'ausentes' => $conteo['ausente'] ?? 0,
+            'ausentes' => ($conteo['ausente'] ?? 0) + ($conteo['justificado'] ?? 0),
             'status' => $reg['estado'] !== 'anulada' ? 'completa' : 'anulada',
             'modified' => $reg['estado'] === 'modificada' || $conCambios,
             // editable_normal viene de Asistencia::decorateRegistro(): true
@@ -981,7 +983,7 @@ class PreceptorController {
             'accion' => $resultado['accion'],
             'registroId' => $resultado['registroId'],
             'total' => count($estadosValidados) + count($justificados),
-            'presentes' => count(array_filter($estadosValidados, fn($c) => $c['codigo'] === 'p')),
+            'presentes' => count(array_filter($estadosValidados, fn($c) => in_array($c['codigo'], ['p', 't', 'ra'], true))),
             'curso' => $cursoFila ? self::datosCurso($cursoFila, $cicloActual, $hoy, count($idsValidos)) : null,
             'historial' => $registro ? self::itemHistorial($registro, $conteo, (bool) $stmtMod->fetchColumn()) : null,
             'totales' => self::totalesHistorial($preceptorId, $cicloActual)

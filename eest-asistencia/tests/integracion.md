@@ -139,7 +139,9 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Panel del Directivo → "Asistencia de hoy": Presentes, Ausentes,
   Llegadas tarde y Retiros anticipados de toda la escuela, contando cada
   alumno una vez (un alumno ausente en una materia y presente en otra
-  cuenta como ausente). Sin tomas hoy: "Todavía no se tomó asistencia hoy".
+  cuenta como ausente). Presentes incluye las llegadas tarde y los retiros:
+  Presentes + Ausentes = alumnos con toma hoy. Sin tomas hoy: "Todavía no
+  se tomó asistencia hoy".
 - [ ] Tarjetas de arriba del Panel del Directivo: DÍAS CON CLASE,
   PRESENTES, AUSENTES y LLEGADAS TARDE con los totales del ciclo lectivo
   (dicen "Ciclo lectivo 2026"), VINCULACIONES pendientes y REEMPLAZOS por
@@ -149,11 +151,20 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Accesos rápidos del Panel del Directivo (los cuatro con manito):
   "Asistencia de hoy" abre Asistencia Institucional con la fecha de hoy;
   "Buscar Alumno" abre un buscador (nombre, apellido o DNI, desde 2 letras)
-  que muestra curso, faltas del ciclo (amarillo desde 10, rojo desde 28) y
+  que muestra curso, presentes del ciclo (en días), faltas del ciclo
+  (amarillo desde 10, rojo desde 28) y
   tutores vinculados; "Nuevo Reemplazo" abre el modal de reemplazo;
   "Imprimir Reporte" abre en otra pestaña la asistencia de hoy por curso y
   el diálogo de impresión. Un Preceptor que llama a
   `directivo/buscar_alumno_ajax` recibe 403; sin token CSRF, 403.
+- [ ] Campo **Presentes** (días que asistió: presente, tarde o retiro; un
+  día ausente, justificado o no, no cuenta). Un alumno con 20 días con clase
+  y 5 días ausente muestra 15, aunque tenga llegadas tarde. Aparece con el
+  mismo número en: panel del Alumno, panel del Padre/Tutor (por hijo),
+  Preceptor (columna PRESENTES de Alumnos, detalle del alumno, historial de
+  tomas), Directivo (Asistencia Institucional por alumno, Buscar Alumno) y
+  Reportes del Admin (indicadores, tablas de alumnos y cursos, ficha del
+  alumno, CSV y PDF). Para un curso es la suma de sus alumnos.
 - [ ] Directivo → Asistencia: no hay botón ACTUALIZAR ni "Mostrando 20
   registros recientes". Sin curso: "Elegí un curso para ver la asistencia de
   sus alumnos" y las tarjetas dicen "Toda la escuela · Hoy". Elegir 4° 1ª y

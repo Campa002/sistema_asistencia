@@ -975,6 +975,7 @@ function tarjetaAlumnoBuscado(a) {
       (a.dni ? ' <span class="buscar-alumno__dni">DNI ' + esc(a.dni) + '</span>' : '') + '</div>' +
     '<div class="buscar-alumno__fila"><span>Curso</span><div>' +
       (a.curso ? esc(a.curso) : '<span class="buscar-alumno__sin-dato">Sin curso en el ciclo ' + a.ciclo + '</span>') + '</div></div>' +
+    '<div class="buscar-alumno__fila"><span>Presentes en el ciclo ' + a.ciclo + '</span><div>' + (a.presentes || 0) + ' días</div></div>' +
     '<div class="buscar-alumno__fila"><span>Faltas del ciclo ' + a.ciclo + '</span><div>' +
       '<span class="faltas-ciclo' + (a.faltas_nivel ? ' faltas-ciclo--' + a.faltas_nivel : '') + '">' + formatoFaltas(a.faltas) + '</span></div></div>' +
     '<div class="buscar-alumno__fila"><span>Tutores</span><div>' + tutores + '</div></div>' +

@@ -1014,7 +1014,11 @@ function renderModalDetalle() {
   if (cursoEl) cursoEl.textContent = data.curso + ' – ' + data.materia;
 
   const subEl = document.getElementById('detalle-sub');
-  if (subEl) subEl.textContent = 'Fecha: ' + data.fecha + ' | Turno: ' + data.turno;
+  // Presentes = asistieron (presente, tarde o retiro); ausentes =
+  // ausentes, justificados o no.
+  const presentes = data.alumnos.filter(function (a) { return a.estado === 'p' || a.estado === 't' || a.estado === 'ra'; }).length;
+  const ausentes = data.alumnos.filter(function (a) { return a.estado === 'a' || a.estado === 'j'; }).length;
+  if (subEl) subEl.textContent = 'Fecha: ' + data.fecha + ' | Turno: ' + data.turno + ' | Presentes: ' + presentes + ' · Ausentes: ' + ausentes;
 
   const aviso = document.getElementById('detalle-solo-lectura-aviso');
   if (aviso) aviso.style.display = (!data.editable) ? 'block' : 'none';
@@ -1205,6 +1209,7 @@ function renderAlumnos() {
           <td>${esc(student.dni || '—')}</td>
           <td>${esc(student.course)}</td>
           <td class="al-centro">${esc(student.diasConClase)}</td>
+          <td class="al-centro">${esc(student.presentes)}</td>
           <td class="al-centro">${esc(numeroAR(student.faltas))}</td>
           <td class="al-centro${student.asistencia !== null && student.asistencia < 75 ? ' texto-rojo' : ''}">
             ${student.asistencia === null ? '—' : esc(numeroAR(student.asistencia)) + '%'}

@@ -64,8 +64,8 @@ $fechaTexto = date('d/m/Y', strtotime($fecha));
     <div class="dato">Retiros anticipados<b><?= (int) $resumen['retiros'] ?></b></div>
   </div>
   <div class="nota">
-    <?= (int) $resumen['alumnos'] ?> alumnos con asistencia tomada hoy. Cada alumno se cuenta una vez, según su estado del día
-    (Ausentes incluye <?= (int) $resumen['justificados'] ?> justificados).
+    <?= (int) $resumen['alumnos'] ?> alumnos con asistencia tomada hoy. Cada alumno se cuenta una vez, según su estado del día:
+    Presentes son los que asistieron (incluye las llegadas tarde y los retiros) y Ausentes incluye <?= (int) $resumen['justificados'] ?> justificados.
   </div>
 
   <h2>Por curso</h2>

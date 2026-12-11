@@ -282,6 +282,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
               <th>DNI</th>
               <th>CURSO</th>
               <th title="Días del ciclo lectivo, hasta hoy, en que el curso tuvo al menos una toma de asistencia">DÍAS CON CLASE</th>
+              <th title="Días en que el alumno asistió (presente, tarde o retiro anticipado)">PRESENTES</th>
               <th>FALTAS</th>
               <th>ASISTENCIA</th>
               <th>ESTADO</th>
@@ -660,6 +661,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/preceptor.js?v=22"></script>
+<script src="../public/assets/js/preceptor.js?v=23"></script>
 
 </div>

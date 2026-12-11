@@ -132,7 +132,6 @@ class Reporte {
                     cur.division,
                     esp.nombre as especialidad_nombre,
                     cur.turno,
-                    SUM(CASE WHEN det.estado = 'presente' THEN 1 ELSE 0 END) as presentes,
                     SUM(CASE WHEN det.estado = 'ausente' THEN 1 ELSE 0 END) as ausentes,
                     SUM(CASE WHEN det.estado = 'llegada_tarde' THEN 1 ELSE 0 END) as llegadas_tarde,
                     SUM(CASE WHEN det.estado = 'justificado' THEN 1 ELSE 0 END) as justificados,
@@ -226,16 +225,21 @@ class Reporte {
 
     /**
      * Calcula faltas_total real por alumno (sin fan-out), los días con
-     * clase de su curso y el porcentaje de asistencia (fórmula única,
-     * CalculadoraFaltas::porcentajeAsistencia). Modifica $alumnos por
-     * referencia agregando 'faltas_total', 'dias_con_clase' (también como
-     * 'dias_total') y 'porcentaje_asistencia'.
+     * clase de su curso, el porcentaje de asistencia (fórmula única,
+     * CalculadoraFaltas::porcentajeAsistencia) y los PRESENTES por día
+     * (presentesPorCursoYAlumno). Modifica $alumnos por referencia
+     * agregando 'faltas_total', 'dias_con_clase' (también como
+     * 'dias_total'), 'porcentaje_asistencia', 'presentes' y 'dias_ausente'.
      */
     private static function mergeFaltasPorAlumno(array &$alumnos, array $filters): void {
         $faltasPorAlumno = self::getFaltasPorAlumno($filters);
         $diasPorCurso = self::diasConClasePorCurso(array_column($alumnos, 'curso_id'), $filters);
+        $presentes = $alumnos ? self::presentesPorCursoYAlumno($filters) : [];
 
         foreach ($alumnos as &$alumno) {
+            $p = $presentes[(int) $alumno['curso_id']][(int) $alumno['alumno_id']] ?? ['presentes' => 0, 'ausentes' => 0];
+            $alumno['presentes'] = $p['presentes'];
+            $alumno['dias_ausente'] = $p['ausentes'];
             $faltas_total = $faltasPorAlumno[$alumno['alumno_id']] ?? 0.0;
             $dias = $diasPorCurso[(int) $alumno['curso_id']] ?? 0;
             $alumno['faltas_total'] = $faltas_total;
@@ -318,14 +322,17 @@ class Reporte {
 
     private static function asistenciaDeFila(?array $fila): array {
         if (!$fila) {
-            return ['dias_con_clase' => 0, 'faltas' => 0.0, 'porcentaje' => null, 'presentes' => 0, 'ausentes' => 0,
+            return ['dias_con_clase' => 0, 'faltas' => 0.0, 'porcentaje' => null, 'presentes' => 0, 'dias_ausente' => 0, 'ausentes' => 0,
                     'llegadas_tarde' => 0, 'justificados' => 0, 'retiros' => 0];
         }
         return [
             'dias_con_clase' => (int) $fila['dias_con_clase'],
             'faltas' => (float) $fila['faltas_total'],
             'porcentaje' => CalculadoraFaltas::porcentajeAsistencia((int) $fila['dias_con_clase'], (float) $fila['faltas_total']),
+            // Días que asistió (presente, tarde o retiro) y días ausente.
             'presentes' => (int) $fila['presentes'],
+            'dias_ausente' => (int) $fila['dias_ausente'],
+            // Clases (tomas) ausente.
             'ausentes' => (int) $fila['ausentes'],
             'llegadas_tarde' => (int) $fila['llegadas_tarde'],
             'justificados' => (int) $fila['justificados'],

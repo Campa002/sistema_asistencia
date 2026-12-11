@@ -49,6 +49,7 @@ class Estadisticas {
 
         return [
             'dias_con_clase' => self::diasConClase($f),
+            'presentes' => Reporte::presentesTotales($f)['presentes'],
             'porcentaje' => CalculadoraFaltas::porcentajeAsistencia($alumnoDias, $faltas),
             'faltas' => round($faltas, 2),
             'tardes' => (int) $conteos['llegadas_tarde'],
@@ -145,10 +146,10 @@ class Estadisticas {
      */
     public static function variaciones(array $actual, ?array $anterior): array {
         if (!$anterior) return [];
-        $claves = ['dias_con_clase', 'porcentaje', 'faltas', 'tardes', 'retiros', 'porcentaje_justificadas'];
+        $claves = ['dias_con_clase', 'presentes', 'porcentaje', 'faltas', 'tardes', 'retiros', 'porcentaje_justificadas'];
         $var = [];
         foreach ($claves as $k) {
-            if ($actual[$k] === null || $anterior[$k] === null) continue;
+            if (($actual[$k] ?? null) === null || ($anterior[$k] ?? null) === null) continue;
             $var[$k] = ['anterior' => $anterior[$k], 'diferencia' => round($actual[$k] - $anterior[$k], 2)];
         }
         foreach ($actual['umbrales'] as $nivel => $u) {
@@ -296,18 +297,20 @@ class Estadisticas {
     // Rankings
     // ------------------------------------------------------------------
 
-    public const ORDENES_ALUMNOS = ['faltas', 'porcentaje', 'alumno', 'curso', 'tardes', 'retiros', 'justificadas', 'dias'];
+    public const ORDENES_ALUMNOS = ['faltas', 'porcentaje', 'alumno', 'curso', 'tardes', 'retiros', 'justificadas', 'dias', 'presentes'];
 
     /**
      * Todos los alumnos con tomas en el período, con días con clase de su
-     * curso, faltas, % de asistencia, faltas justificadas, llegadas tarde y
-     * retiros, ordenados por $orden ($dir: asc | desc).
+     * curso, presentes (días que asistió), faltas, % de asistencia, faltas
+     * justificadas, llegadas tarde y retiros, ordenados por $orden ($dir:
+     * asc | desc).
      */
     public static function rankingAlumnos(array $f, string $orden = 'faltas', string $dir = 'desc'): array {
         $porCurso = Reporte::faltasPorCursoYAlumno($f);
         if (!$porCurso) return [];
         $diasCurso = Reporte::diasConClasePorCurso(array_keys($porCurso), $f);
         $conteos = self::conteosAgrupados($f, 'det.alumno_id');
+        $presentes = Reporte::presentesPorAlumno($f);
 
         // Un alumno que cambió de curso en el período suma ambos; se
         // muestra el curso donde tuvo más días con toma.
@@ -346,6 +349,7 @@ class Estadisticas {
                 'curso_orden' => sprintf('%02d-%02d', $c['anio'], $c['division']),
                 'especialidad' => $c['especialidad'],
                 'dias' => $a['dias_curso'],
+                'presentes' => $presentes[$id]['presentes'] ?? 0,
                 'faltas' => round($a['faltas'], 2),
                 'porcentaje' => CalculadoraFaltas::porcentajeAsistencia($a['dias_curso'], $a['faltas']),
                 'justificadas' => round($a['justificadas'], 2),
@@ -356,16 +360,18 @@ class Estadisticas {
         return self::ordenar($filas, $orden, $dir);
     }
 
-    /** Cursos con tomas en el período: asistencia, faltas, tardes, retiros y alumnos en cada umbral. */
+    /** Cursos con tomas en el período: asistencia, presentes, faltas, tardes, retiros y alumnos en cada umbral. */
     public static function rankingCursos(array $f): array {
         $conteos = self::conteosAgrupados($f, 'reg.curso_id');
         $porCurso = Reporte::faltasPorCursoYAlumno($f);
+        $presentes = Reporte::presentesPorCursoYAlumno($f);
         $umbrales = NotificacionFaltas::umbrales();
         $segundoAviso = (float) ($umbrales['segundo_aviso'] ?? 20);
         $filas = [];
         foreach (Reporte::asistenciaPorCurso($f) as $c) {
             $id = $c['curso_id'];
             $filas[] = $c + [
+                'presentes' => array_sum(array_column($presentes[$id] ?? [], 'presentes')),
                 'tardes' => $conteos[$id]['tardes'] ?? 0,
                 'retiros' => $conteos[$id]['retiros'] ?? 0,
                 'alumnos_segundo_aviso' => count(array_filter($porCurso[$id] ?? [], fn($a) => $a['faltas'] >= $segundoAviso)),
@@ -405,6 +411,7 @@ class Estadisticas {
         $fila = self::rankingAlumnos($f)[0] ?? null;
         $resumen = [
             'dias' => $fila['dias'] ?? 0,
+            'presentes' => $fila['presentes'] ?? 0,
             'faltas' => $fila['faltas'] ?? 0.0,
             'porcentaje' => $fila['porcentaje'] ?? null,
             'justificadas' => $fila['justificadas'] ?? 0.0,

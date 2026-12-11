@@ -43,6 +43,7 @@ $fechaTexto = date('d/m/Y', strtotime($fecha));
             <th>ALUMNO</th>
             <th>ESTADO DEL DÍA</th>
             <th>DETALLE</th>
+            <th class="num">PRESENTES</th>
             <th class="num">FALTAS DEL CICLO</th>
           </tr>
         </thead>
@@ -62,11 +63,12 @@ $fechaTexto = date('d/m/Y', strtotime($fecha));
                   <span class="texto-gris">—</span>
                 <?php endif; ?>
               </td>
+              <td class="num"><?= (int) $a['presentes'] ?></td>
               <td class="num"><span class="faltas-ciclo<?= $a['faltas_nivel'] !== '' ? ' faltas-ciclo--' . e($a['faltas_nivel']) : '' ?>"><?= e(formato_numero($a['faltas'])) ?></span></td>
             </tr>
             <?php if ($a['clases']): ?>
               <tr class="asistencia-alumno__detalle" id="<?= e($idDetalle) ?>" hidden>
-                <td colspan="4">
+                <td colspan="5">
                   <table class="tabla-detalle-clases">
                     <thead><tr><th>Horario</th><th>Turno</th><th>Materia</th><th>Estado</th></tr></thead>
                     <tbody>
@@ -88,7 +90,7 @@ $fechaTexto = date('d/m/Y', strtotime($fecha));
       </table>
     </div>
     <div class="asistencia-curso__nota">
-      Tocá un alumno para ver su asistencia en cada clase del día. Faltas del ciclo:
+      Tocá un alumno para ver su asistencia en cada clase del día. Presentes: días del ciclo en que asistió (presente, tarde o con retiro). Faltas del ciclo:
       <span class="faltas-ciclo faltas-ciclo--aviso">amarillo</span> desde <?= e(formato_numero($umbrales['aviso'] ?? 10)) ?>,
       <span class="faltas-ciclo faltas-ciclo--maximo">rojo</span> desde <?= e(formato_numero($umbrales['maximo'] ?? 28)) ?>.
     </div>

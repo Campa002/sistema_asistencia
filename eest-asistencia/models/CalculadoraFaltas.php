@@ -334,6 +334,16 @@ class CalculadoraFaltas {
      * días con clase y 5 días ausente = 15 presentes.
      * $estadosPorDia: ['2026-03-02' => ['presente', 'ausente'], ...]
      */
+    /**
+     * Presentes de UNA toma (o de un día de un curso), a partir de
+     * [estado => cantidad]: los que asistieron (ESTADOS_ASISTIO).
+     */
+    public static function asistieronDeConteo(array $porEstado): int {
+        $n = 0;
+        foreach (self::ESTADOS_ASISTIO as $e) $n += (int) ($porEstado[$e] ?? 0);
+        return $n;
+    }
+
     public static function contarPresentes(array $estadosPorDia): int {
         $n = 0;
         foreach ($estadosPorDia as $estados) {

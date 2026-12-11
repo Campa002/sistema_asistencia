@@ -280,6 +280,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                                 <?= $thOrden('alumno', 'Alumno') ?>
                                 <?= $thOrden('curso', 'Curso') ?>
                                 <?= $thOrden('dias', 'Días', 'num') ?>
+                                <?= $thOrden('presentes', 'Presentes', 'num') ?>
                                 <?= $thOrden('faltas', 'Faltas', 'num') ?>
                                 <?= $thOrden('porcentaje', 'Asistencia', 'num') ?>
                                 <?= $thOrden('justificadas', 'Justificadas', 'num') ?>
@@ -295,6 +296,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                                     <td><a class="reportes-link" href="<?= e($urlCon(['alumno_id' => $a['alumno_id'], 'pag' => null])) ?>"><?= e($a['alumno']) ?></a></td>
                                     <td><span class="badge-curso"><?= e($a['curso']) ?></span> <span class="texto-gris"><?= e($a['especialidad'] ?? '') ?></span></td>
                                     <td class="num"><?= e((string) $a['dias']) ?></td>
+                                    <td class="num"><?= e((string) $a['presentes']) ?></td>
                                     <td class="num"><strong class="<?= $a['faltas'] >= ($ind['umbrales']['maximo']['umbral'] ?? 28) ? 'texto-rojo' : '' ?>"><?= e($n($a['faltas'])) ?></strong></td>
                                     <td class="num"><?= e($n($a['porcentaje'])) ?>%</td>
                                     <td class="num"><?= e($n($a['justificadas'])) ?></td>
@@ -339,6 +341,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                                 <th class="th-tabla" data-tipo="texto"><button type="button">Turno</button></th>
                                 <th class="th-tabla num" data-tipo="numero"><button type="button">Días</button></th>
                                 <th class="th-tabla num" data-tipo="numero"><button type="button">Alumnos</button></th>
+                                <th class="th-tabla num" data-tipo="numero"><button type="button">Presentes</button></th>
                                 <th class="th-tabla num" data-tipo="numero"><button type="button">Faltas</button></th>
                                 <th class="th-tabla num" data-tipo="numero"><button type="button">Asistencia</button></th>
                                 <th class="th-tabla num" data-tipo="numero" aria-sort="descending"><button type="button">Ausentismo ▼</button></th>
@@ -354,6 +357,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                                     <td><?= e(ucfirst((string) $c['turno'])) ?></td>
                                     <td class="num" data-valor="<?= $c['dias_con_clase'] ?>"><?= $c['dias_con_clase'] ?></td>
                                     <td class="num" data-valor="<?= $c['alumnos'] ?>"><?= $c['alumnos'] ?></td>
+                                    <td class="num" data-valor="<?= $c['presentes'] ?>"><?= $c['presentes'] ?></td>
                                     <td class="num" data-valor="<?= $c['faltas'] ?>"><?= e($n($c['faltas'])) ?></td>
                                     <td class="num" data-valor="<?= $c['porcentaje'] ?>"><?= e($n($c['porcentaje'])) ?>%</td>
                                     <td class="num" data-valor="<?= $c['porcentaje_ausentismo'] ?>"><strong><?= e($n($c['porcentaje_ausentismo'])) ?>%</strong></td>

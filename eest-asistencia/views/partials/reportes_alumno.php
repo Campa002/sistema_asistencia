@@ -47,6 +47,7 @@ $d = $data['detalle'];
         <section class="kpi-grid reportes-kpis mb-24" aria-label="Resumen del alumno en el período">
             <?php foreach ([
                 ['Días con clase', (string) $r['dias']],
+                ['Presentes', (string) $r['presentes']],
                 ['Faltas', $n($r['faltas'])],
                 ['Asistencia', $r['porcentaje'] !== null ? $n($r['porcentaje']) . '%' : '-'],
                 ['Faltas justificadas', $n($r['justificadas'])],

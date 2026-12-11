@@ -187,6 +187,9 @@ class PadreTutorController {
             'faltasTotales' => $faltasTotales,
             'porcentajeAsistencia' => $porcentajeAsistencia,
             'diasConClase' => $asistencia['dias_con_clase'],
+            // Días que asistió (presente, tarde o retiro), ver Reporte::presentesPorCursoYAlumno.
+            'presentes' => $asistencia['presentes'],
+            'retiros' => $asistencia['retiros'],
             'advertenciaFaltas' => NotificacionFaltas::advertencia($faltasTotales),
             'inasistencias' => $inasistencias,
             'retirosDetalle' => RetiroAnticipado::porAlumno($alumnoId, 20),
