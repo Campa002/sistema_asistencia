@@ -74,22 +74,15 @@ class PreceptorController {
         $historial = [];
         $totalFinalizadas = 0;
         $totalModificadas = 0;
+        $historialTotal = 0;
+        $historialHorarios = [];
         if (!empty($cursoIds)) {
             ['finalizadas' => $totalFinalizadas, 'modificadas' => $totalModificadas] = self::totalesHistorial($preceptorId, $cicloActual);
 
-            $resAsist = Asistencia::getAll(['preceptor_id' => $preceptorId], 1, 30);
-            $ids = array_map('intval', array_column($resAsist['registros'], 'id'));
-            $conteos = Asistencia::conteoEstadosPorRegistro($ids);
-            $conCambios = [];
-            if ($ids) {
-                $inIds = implode(',', array_fill(0, count($ids), '?'));
-                $stmtMod = $db->prepare("SELECT DISTINCT registro_id FROM detalles_asistencia WHERE modificado = 1 AND registro_id IN ($inIds)");
-                $stmtMod->execute($ids);
-                $conCambios = array_flip(array_map('intval', $stmtMod->fetchAll(PDO::FETCH_COLUMN)));
-            }
-            foreach ($resAsist['registros'] as $reg) {
-                $historial[] = self::itemHistorial($reg, $conteos[(int) $reg['id']] ?? [], isset($conCambios[(int) $reg['id']]));
-            }
+            $paginaHistorial = self::paginaHistorial($preceptorId, $cicloActual, [], 1);
+            $historial = $paginaHistorial['items'];
+            $historialTotal = $paginaHistorial['total'];
+            $historialHorarios = self::horariosHistorial($preceptorId, $cicloActual);
         }
 
         // Materias/horario reales por curso a cargo (asignaciones_materias)
@@ -199,6 +192,9 @@ class PreceptorController {
             'alumnos' => $alumnosData,
             'horariosPorCurso' => $horariosPorCurso,
             'historial' => $historial,
+            'historialTotal' => $historialTotal,
+            'historialHorarios' => $historialHorarios,
+            'historialPorPagina' => self::HISTORIAL_POR_PAGINA,
             'totalFinalizadas' => $totalFinalizadas,
             'totalModificadas' => $totalModificadas,
             'asistenciaHoyPct' => $asistenciaHoyPct,
@@ -328,6 +324,87 @@ class PreceptorController {
         return ['finalizadas' => (int) ($tot['total'] ?? 0), 'modificadas' => (int) ($tot['modificadas'] ?? 0)];
     }
 
+    /** Registros del Historial que se traen por página (filtros y "Ver más"). */
+    private const HISTORIAL_POR_PAGINA = 30;
+
+    /**
+     * Una página del Historial del preceptor con los filtros de la pantalla
+     * (curso/división, horario, turno, fecha y materia). Se filtra en SQL
+     * sobre todo el ciclo lectivo, no sobre los registros ya cargados.
+     */
+    private static function paginaHistorial(int $preceptorId, int $cicloActual, array $filtros, int $pagina): array {
+        $filtros = array_merge($filtros, ['preceptor_id' => $preceptorId, 'ciclo_lectivo' => $cicloActual]);
+        $res = Asistencia::getAll($filtros, $pagina, self::HISTORIAL_POR_PAGINA);
+        $ids = array_map('intval', array_column($res['registros'], 'id'));
+        $conteos = Asistencia::conteoEstadosPorRegistro($ids);
+        $conCambios = [];
+        if ($ids) {
+            $inIds = implode(',', array_fill(0, count($ids), '?'));
+            $stmtMod = Database::getConnection()->prepare("SELECT DISTINCT registro_id FROM detalles_asistencia WHERE modificado = 1 AND registro_id IN ($inIds)");
+            $stmtMod->execute($ids);
+            $conCambios = array_flip(array_map('intval', $stmtMod->fetchAll(PDO::FETCH_COLUMN)));
+        }
+        $items = [];
+        foreach ($res['registros'] as $reg) {
+            $items[] = self::itemHistorial($reg, $conteos[(int) $reg['id']] ?? [], isset($conCambios[(int) $reg['id']]));
+        }
+        return ['items' => $items, 'total' => (int) $res['total'], 'pagina' => (int) $res['page_num'], 'paginas' => (int) $res['total_pages']];
+    }
+
+    /** Horarios (bloques) en que el preceptor tomó asistencia en el ciclo, para el filtro. */
+    private static function horariosHistorial(int $preceptorId, int $cicloActual): array {
+        $stmt = Database::getConnection()->prepare("SELECT DISTINCT TIME_FORMAT(hora_inicio, '%H:%i') AS inicio, TIME_FORMAT(hora_fin, '%H:%i') AS fin
+                                                    FROM registros_asistencia
+                                                    WHERE preceptor_id = ? AND ciclo_lectivo = ? AND hora_inicio IS NOT NULL AND hora_fin IS NOT NULL
+                                                    ORDER BY inicio, fin");
+        $stmt->execute([$preceptorId, $cicloActual]);
+        return array_map(fn($h) => ['valor' => $h['inicio'] . '-' . $h['fin'], 'texto' => $h['inicio'] . ' a ' . $h['fin']], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /**
+     * GET preceptor/historial_ajax: página filtrada del Historial. Solo se
+     * aceptan cursos a cargo; un filtro con formato inválido se ignora.
+     */
+    public static function historialAjax(): void {
+        require_role('preceptor');
+        header('Content-Type: application/json');
+        $preceptorId = (int) $_SESSION['usuario_id'];
+        $cicloActual = Matricula::cicloLectivoActual();
+
+        $filtros = [];
+        $cursoId = (int) input('curso_id', 0);
+        if ($cursoId > 0) {
+            if (!self::cursosACargo($preceptorId, $cicloActual, $cursoId)) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'No tenés ese curso asignado.']);
+                return;
+            }
+            $filtros['curso_id'] = $cursoId;
+        }
+        $turno = trim((string) input('turno', ''));
+        if (in_array($turno, ['mañana', 'tarde', 'vespertino'], true)) {
+            $filtros['turno'] = $turno;
+        }
+        $horario = trim((string) input('horario', ''));
+        if (preg_match('/^(\d{2}:\d{2})-(\d{2}:\d{2})$/', $horario, $m)) {
+            $filtros['hora_inicio'] = $m[1];
+            $filtros['hora_fin'] = $m[2];
+        }
+        $fecha = trim((string) input('fecha', ''));
+        $fechaObj = DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
+        if ($fechaObj && $fechaObj->format('Y-m-d') === $fecha) {
+            $filtros['fecha_desde'] = $fecha;
+            $filtros['fecha_hasta'] = $fecha;
+        }
+        $materia = mb_substr(trim((string) input('materia', '')), 0, 60);
+        if ($materia !== '') {
+            $filtros['materia'] = $materia;
+        }
+        $pagina = max(1, (int) input('pagina', 1));
+
+        echo json_encode(['ok' => true] + self::paginaHistorial($preceptorId, $cicloActual, $filtros, $pagina));
+    }
+
     /** Un registro como lo muestra el Historial del Preceptor. */
     private static function itemHistorial(array $reg, array $conteo, bool $conCambios): array {
         // Presentes = asistieron (presente, tarde o retiro); ausentes =
@@ -339,7 +416,8 @@ class PreceptorController {
             'cursoId' => (int) $reg['curso_id'],
             'course' => $reg['anio'] . '° ' . $reg['division'] . '° – ' . $reg['materia_nombre'],
             'date' => self::fechaCorta($reg['fecha']),
-            'turno' => ucfirst($reg['curso_turno']) . ' (' . $horario . ')',
+            // Turno de la clase (el contraturno muestra el suyo, no el del curso).
+            'turno' => mb_convert_case($reg['turno'] ?: $reg['curso_turno'], MB_CASE_TITLE, 'UTF-8') . ' (' . $horario . ')',
             'presentes' => $presentes,
             'ausentes' => ($conteo['ausente'] ?? 0) + ($conteo['justificado'] ?? 0),
             'status' => $reg['estado'] !== 'anulada' ? 'completa' : 'anulada',
@@ -1098,7 +1176,7 @@ class PreceptorController {
             'curso' => $registro['anio'] . '° ' . $registro['division'] . '°',
             'materia' => $registro['materia_nombre'],
             'fecha' => self::fechaCorta($registro['fecha']),
-            'turno' => ucfirst($registro['curso_turno']) . ' (' . $horario . ')',
+            'turno' => ucfirst($registro['turno'] ?: $registro['curso_turno']) . ' (' . $horario . ')',
             // editable_normal = el mes del registro sigue abierto para el
             // preceptor (ver Asistencia::editablePorPreceptor).
             // Fuera de ese plazo, el modal se muestra en modo solo lectura.

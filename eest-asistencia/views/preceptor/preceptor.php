@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=11">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=12">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -232,19 +232,55 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         </div>
       </div>
 
-      <div style="display:flex;gap:10px;margin-bottom:16px">
-        <input class="filter-input" type="text" placeholder="Buscar curso ..." id="hist-search" oninput="filterHistorial(this.value)">
-      </div>
-
-      <div class="filter-bar pestanas">
-        <button class="filter-chip pestana active" onclick="filterChip(this)">Curso/División</button>
-        <button class="filter-chip pestana" onclick="filterChip(this)">Horario</button>
-        <button class="filter-chip pestana" onclick="filterChip(this)">Turno</button>
-        <button class="filter-chip pestana" onclick="filterChip(this)">Fecha</button>
+      <div class="tarjeta-comun hist-filtros" role="search" aria-label="Filtros del historial">
+        <div class="hist-filtros-campos">
+          <label class="hist-filtro">
+            <span>Curso/División</span>
+            <select class="filter-input" id="hist-f-curso" onchange="aplicarFiltrosHistorial()">
+              <option value="">Todos</option>
+              <?php foreach ($portal['cursos'] as $c): ?>
+                <option value="<?= e($c['id']) ?>"><?= e($c['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+          <label class="hist-filtro">
+            <span>Horario</span>
+            <select class="filter-input" id="hist-f-horario" onchange="aplicarFiltrosHistorial()">
+              <option value="">Todos</option>
+              <?php foreach ($portal['historialHorarios'] as $h): ?>
+                <option value="<?= e($h['valor']) ?>"><?= e($h['texto']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+          <label class="hist-filtro">
+            <span>Turno</span>
+            <select class="filter-input" id="hist-f-turno" onchange="aplicarFiltrosHistorial()">
+              <option value="">Todos</option>
+              <option value="mañana">Mañana</option>
+              <option value="tarde">Tarde</option>
+              <option value="vespertino">Vespertino</option>
+            </select>
+          </label>
+          <label class="hist-filtro">
+            <span>Fecha</span>
+            <input class="filter-input" type="date" id="hist-f-fecha" max="<?= e($portal['hoy']) ?>" onchange="aplicarFiltrosHistorial()">
+          </label>
+          <label class="hist-filtro">
+            <span>Materia</span>
+            <input class="filter-input" type="text" id="hist-search" placeholder="Buscar materia..." oninput="filterHistorial(this.value)">
+          </label>
+        </div>
+        <div class="hist-filtros-pie">
+          <span class="page-info" id="hist-count" aria-live="polite">Mostrando <?= e(count($portal['historial'])) ?> de <?= e($portal['historialTotal']) ?> registros</span>
+          <button type="button" class="btn-outline" id="hist-limpiar" onclick="limpiarFiltrosHistorial()">Limpiar filtros</button>
+        </div>
       </div>
 
       <div id="hist-list">
         <!-- JS generado -->
+      </div>
+      <div class="hist-mas">
+        <button type="button" class="btn-outline" id="hist-ver-mas" onclick="verMasHistorial()" hidden>Ver más registros</button>
       </div>
     </section>
 
@@ -645,6 +681,8 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'cursos' => $portal['cursos'],
       'alumnos' => $portal['alumnos'],
       'historial' => $portal['historial'],
+      'historialTotal' => (int) $portal['historialTotal'],
+      'historialPorPagina' => (int) $portal['historialPorPagina'],
       'msgs' => $portal['msgs'],
       'bloques' => $bloques,
       'horariosPorCurso' => $horariosPorCurso,
@@ -662,6 +700,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/preceptor.js?v=24"></script>
+<script src="../public/assets/js/preceptor.js?v=25"></script>
 
 </div>

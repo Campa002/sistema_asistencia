@@ -401,10 +401,8 @@ function filterCourses(value) {
   renderCourses(value);
 }
 
-// Navega a Historial y lo filtra por el nombre del curso (usado por los
-// enlaces "Ver / Editar Asistencia" del dashboard). Antes uno de esos
-// enlaces no tenía ni siquiera un onclick (Bug "Ver Detalles no funciona"),
-// y el otro llevaba a un Historial sin filtrar.
+// Navega a Historial filtrado por el curso (enlaces "Ver / Editar" del
+// panel): selecciona ese curso en el filtro y limpia los demás.
 function irAHistorialDeCurso(nombreCurso) {
   showView('historial');
 
@@ -414,23 +412,88 @@ function irAHistorialDeCurso(nombreCurso) {
   const nav = document.getElementById('nav-historial');
   if (nav) nav.classList.add('active');
 
-  const search = document.getElementById('hist-search');
-  if (search) {
-    search.value = nombreCurso;
-  }
-  filterHistorial(nombreCurso);
+  const curso = coursesData.find(function (c) { return c.name === nombreCurso; });
+  limpiarCamposHistorial();
+  const select = document.getElementById('hist-f-curso');
+  if (select && curso) select.value = String(curso.id);
+  aplicarFiltrosHistorial();
 }
 
-function filterHistorial(query) {
-  const normalized = (query || '').trim().toLowerCase();
+// ─── HISTORIAL: filtros ───
+// Los filtros (curso/división, horario, turno, fecha y materia) se aplican
+// en el servidor sobre todo el ciclo lectivo, de a HISTORIAL_POR_PAGINA
+// registros con "Ver más registros".
+let histPagina = 1;
+let histTotal = typeof SD.historialTotal === 'number' ? SD.historialTotal : histData.length;
+let histTimer = null;
+let histPeticion = 0;
 
-  filteredHistorial = histData.filter(function (h) {
-    return (h.course + ' ' + h.turno + ' ' + h.date)
-      .toLowerCase()
-      .includes(normalized);
+function valorCampo(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : '';
+}
+
+function filtrosHistorial() {
+  return {
+    curso_id: valorCampo('hist-f-curso'),
+    horario: valorCampo('hist-f-horario'),
+    turno: valorCampo('hist-f-turno'),
+    fecha: valorCampo('hist-f-fecha'),
+    materia: valorCampo('hist-search'),
+  };
+}
+
+function aplicarFiltrosHistorial(pagina) {
+  pagina = pagina || 1;
+  const params = new URLSearchParams({ page: 'preceptor/historial_ajax', pagina: String(pagina) });
+  const filtros = filtrosHistorial();
+  Object.keys(filtros).forEach(function (k) { if (filtros[k]) params.set(k, filtros[k]); });
+
+  const peticion = ++histPeticion;
+  const list = document.getElementById('hist-list');
+  if (list && pagina === 1) list.setAttribute('aria-busy', 'true');
+
+  fetch('index.php?' + params.toString())
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (peticion !== histPeticion) return; // llegó una respuesta más nueva
+      if (!data.ok) throw new Error(data.error || 'No se pudo cargar el historial.');
+      if (pagina === 1) histData.length = 0;
+      data.items.forEach(function (it) { histData.push(it); });
+      histPagina = data.pagina;
+      histTotal = data.total;
+      filteredHistorial = histData.slice();
+      renderHistorial();
+    })
+    .catch(function (err) {
+      if (peticion !== histPeticion) return;
+      if (typeof showToast === 'function') showToast(err.message || 'No se pudo cargar el historial.', 'error');
+    })
+    .finally(function () {
+      if (list && peticion === histPeticion) list.removeAttribute('aria-busy');
+    });
+}
+
+// Búsqueda por materia: espera a que se termine de escribir.
+function filterHistorial() {
+  clearTimeout(histTimer);
+  histTimer = setTimeout(function () { aplicarFiltrosHistorial(); }, 300);
+}
+
+function verMasHistorial() {
+  aplicarFiltrosHistorial(histPagina + 1);
+}
+
+function limpiarCamposHistorial() {
+  ['hist-f-curso', 'hist-f-horario', 'hist-f-turno', 'hist-f-fecha', 'hist-search'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
   });
+}
 
-  renderHistorial();
+function limpiarFiltrosHistorial() {
+  limpiarCamposHistorial();
+  aplicarFiltrosHistorial();
 }
 
 // ─── TOMAR ASISTENCIA ───
@@ -843,10 +906,9 @@ function aplicarGuardado(data) {
     renderCourses();
   }
   if (data.historial) {
-    const j = histData.findIndex(function (h) { return h.registroId === data.historial.registroId; });
-    if (j !== -1) histData[j] = data.historial; else histData.unshift(data.historial);
-    const busqueda = document.getElementById('hist-search');
-    filterHistorial(busqueda ? busqueda.value : '');
+    // Se vuelve a pedir la primera página con los filtros actuales para
+    // que el registro nuevo o editado aparezca solo si los cumple.
+    aplicarFiltrosHistorial();
   }
   if (data.totales) {
     const fin = document.getElementById('hist-total-finalizadas');
@@ -960,17 +1022,14 @@ function renderHistorial() {
         </div>
       `;
     })
-    .join('');
-}
+    .join('') || '<div class="tarjeta-comun hist-vacio">No hay registros con esos filtros.</div>';
 
-function filterChip(element) {
-  document
-    .querySelectorAll('.filter-chip pestana')
-    .forEach(function (chip) {
-      chip.classList.remove('active');
-    });
-
-  element.classList.add('active');
+  const contador = document.getElementById('hist-count');
+  if (contador) {
+    contador.textContent = 'Mostrando ' + filteredHistorial.length + ' de ' + histTotal + (histTotal === 1 ? ' registro' : ' registros');
+  }
+  const verMas = document.getElementById('hist-ver-mas');
+  if (verMas) verMas.hidden = filteredHistorial.length >= histTotal;
 }
 
 // ─── MODAL: VER DETALLE / EDITAR ASISTENCIA (Historial) ───

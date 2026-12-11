@@ -109,6 +109,17 @@ hr.div { border: none; border-top: 1px solid #E9ECEF; margin: 16px 0; }
 .hist-stat-light { display: flex; justify-content: space-between; align-items: flex-start; }
 .filter-bar { margin-bottom: 20px; }
 .alumnos-filters { margin-bottom: 20px; }
+/* Filtros del Historial (se aplican en el servidor). */
+.hist-filtros { padding: 18px 20px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 14px; }
+.hist-filtros-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.hist-filtro { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.hist-filtro > span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--support-gray); }
+.hist-filtro .filter-input { width: 100%; min-width: 0; height: 40px; padding: 0 10px; }
+.hist-filtros-pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hist-list[aria-busy="true"], #hist-list[aria-busy="true"] { opacity: .55; transition: opacity .15s; }
+.hist-vacio { padding: 28px; text-align: center; color: var(--support-gray); }
+.hist-mas { display: flex; justify-content: center; margin-top: 8px; }
+.hist-mas .btn-outline[hidden] { display: none; }
 .hist-card {
   background: #FFFFFF; border: 2px solid #DEE2E6; border-radius: var(--border-radius); box-shadow: var(--box-shadow);
   padding: 20px 24px; margin-bottom: 16px;

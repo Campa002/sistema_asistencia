@@ -175,6 +175,27 @@ class Asistencia {
             $params[] = $filters['fecha_hasta'];
         }
 
+        if (!empty($filters['ciclo_lectivo'])) {
+            $sql .= " AND ra.ciclo_lectivo = ?";
+            $params[] = (int) $filters['ciclo_lectivo'];
+        }
+
+        // Horario de la clase (bloque "HH:MM" de inicio y fin).
+        if (!empty($filters['hora_inicio'])) {
+            $sql .= " AND TIME_FORMAT(ra.hora_inicio, '%H:%i') = ?";
+            $params[] = $filters['hora_inicio'];
+        }
+
+        if (!empty($filters['hora_fin'])) {
+            $sql .= " AND TIME_FORMAT(ra.hora_fin, '%H:%i') = ?";
+            $params[] = $filters['hora_fin'];
+        }
+
+        if (!empty($filters['materia'])) {
+            $sql .= " AND m.nombre LIKE ?";
+            $params[] = '%' . $filters['materia'] . '%';
+        }
+
         $sql .= " ORDER BY ra.fecha DESC, ra.created_at DESC";
         $today = self::getArgentinaToday();
 

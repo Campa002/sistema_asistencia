@@ -132,6 +132,12 @@ if ($page === 'preceptor/toma_guardada_ajax') {
     exit;
 }
 
+if ($page === 'preceptor/historial_ajax') {
+    require_once __DIR__ . '/../controllers/PreceptorController.php';
+    PreceptorController::historialAjax();
+    exit;
+}
+
 if ($page === 'preceptor/detalle_asistencia_ajax') {
     require_once __DIR__ . '/../controllers/PreceptorController.php';
     PreceptorController::detalleAsistenciaAjax();

@@ -116,6 +116,15 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] El Admin ya no tiene el menú Asistencia: `index.php?page=admin/asistencias`
   lleva a su panel y las acciones viejas de corrección le responden 403.
 
+- [ ] Preceptor → Historial: los filtros Curso/División, Horario, Turno,
+  Fecha y Materia se combinan y buscan en todo el ciclo lectivo (no solo
+  en los registros cargados). "Mostrando N de M registros" se actualiza,
+  "Ver más registros" trae los siguientes 30 y "Limpiar filtros" vuelve al
+  total. El turno de cada tarjeta es el de la clase (un contraturno a la
+  tarde dice "Tarde"). "Ver / Editar" del Panel abre el Historial con ese
+  curso elegido. Pedir `preceptor/historial_ajax` con un curso ajeno
+  responde 403.
+
 ## 6. Justificaciones
 - [ ] Tutor justifica una ausencia → preceptor la aprueba → el registro
   queda "justificado" y la falta sigue sumando.
