@@ -13,7 +13,7 @@
   // Escala secuencial de un solo tono (de claro a oscuro) para los tramos.
   const SECUENCIA = ['#AED6F1', '#5DADE2', '#2E86C1', '#1B4F72'];
 
-  const numero = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+  const numero = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2, useGrouping: false });
   const fmt = function (v) { return v === null || v === undefined ? '-' : numero.format(v); };
 
   function byId(id) { return document.getElementById(id); }
@@ -156,7 +156,11 @@
     ['fecha_desde', 'fecha_hasta'].forEach(function (id) {
       const campo = byId(id);
       if (campo && periodo) {
-        campo.addEventListener('change', function () { periodo.value = 'personalizado'; });
+        campo.addEventListener('change', function () {
+          // No se puede elegir una fecha que todavía no llegó: se corrige a hoy.
+          if (campo.max && campo.value && campo.value > campo.max) campo.value = campo.max;
+          periodo.value = 'personalizado';
+        });
       }
     });
   }

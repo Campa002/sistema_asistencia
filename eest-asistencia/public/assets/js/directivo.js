@@ -622,7 +622,8 @@ var pedidoAsistenciaInstitucional = 0;
 function cargarAsistenciaInstitucional() {
   var curso = document.getElementById('filtro-asistencia-curso').value;
   var inputFecha = document.getElementById('filtro-asistencia-fecha');
-  if (!inputFecha.value) inputFecha.value = fechaDeHoyDirectivo();
+  // Sin fecha o con una que todavía no llegó: hoy.
+  if (!inputFecha.value || inputFecha.value > fechaDeHoyDirectivo()) inputFecha.value = fechaDeHoyDirectivo();
   var cont = document.getElementById('asistencia-institucional-contenido');
   var numero = ++pedidoAsistenciaInstitucional;
   cont.classList.add('asistencia-curso--cargando');

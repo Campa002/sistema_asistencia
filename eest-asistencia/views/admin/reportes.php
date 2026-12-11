@@ -88,9 +88,9 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     </nav>
                     <div class="reportes-rango">
                         <label for="fecha_desde">Desde</label>
-                        <input type="date" class="filter-input" id="fecha_desde" name="fecha_desde" value="<?= e($filtros['fecha_desde']) ?>">
+                        <input type="date" class="filter-input" id="fecha_desde" name="fecha_desde" value="<?= e($filtros['fecha_desde']) ?>" max="<?= e(date('Y-m-d')) ?>">
                         <label for="fecha_hasta">Hasta</label>
-                        <input type="date" class="filter-input" id="fecha_hasta" name="fecha_hasta" value="<?= e($filtros['fecha_hasta']) ?>">
+                        <input type="date" class="filter-input" id="fecha_hasta" name="fecha_hasta" value="<?= e($filtros['fecha_hasta']) ?>" max="<?= e(date('Y-m-d')) ?>">
                     </div>
                 </div>
 
@@ -375,5 +375,5 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
 </div>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<script src="<?= url('assets/js/detalle-dia.js?v=3') ?>"></script>
-<script src="<?= url('assets/js/reportes.js?v=2') ?>"></script>
+<script src="<?= url('assets/js/detalle-dia.js?v=4') ?>"></script>
+<script src="<?= url('assets/js/reportes.js?v=3') ?>"></script>

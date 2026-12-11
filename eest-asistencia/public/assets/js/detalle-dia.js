@@ -91,6 +91,12 @@ window.CalendarioMes = function (opciones) {
     return base ? new Date(base[0], base[1] - 1, 1) : new Date(hoy.getFullYear(), hoy.getMonth(), 1);
   })();
 
+  // Fecha de hoy (AAAA-MM-DD, hora local): los días posteriores no existen todavía.
+  const hoyClave = (function () {
+    const h = new Date();
+    return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0');
+  })();
+
   function clave(anio, mes, dia) {
     return anio + '-' + String(mes + 1).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
   }
@@ -125,6 +131,10 @@ window.CalendarioMes = function (opciones) {
         const pos = fila * 7 + col;
         if (pos < desplazamiento) {
           html += '<td><div class="dia-celda vacio">' + (diasMesAnterior - desplazamiento + pos + 1) + '</div></td>';
+        } else if (dia <= diasMes && clave(anio, mes, dia) > hoyClave) {
+          // Día que todavía no llegó: se ve, pero no se puede elegir.
+          html += '<td><div class="dia-celda vacio futuro" aria-disabled="true">' + dia + '</div></td>';
+          dia += 1;
         } else if (dia <= diasMes) {
           const fecha = clave(anio, mes, dia);
           html += '<td><button type="button" class="dia-celda dia-boton ' + estado(anio, mes, dia) +
@@ -143,7 +153,10 @@ window.CalendarioMes = function (opciones) {
   }
 
   function mover(delta) {
-    mesActual = new Date(mesActual.getFullYear(), mesActual.getMonth() + delta, 1);
+    const nuevo = new Date(mesActual.getFullYear(), mesActual.getMonth() + delta, 1);
+    // No se avanza a un mes que todavía no empezó.
+    if (clave(nuevo.getFullYear(), nuevo.getMonth(), 1) > hoyClave) return;
+    mesActual = nuevo;
     render();
   }
 

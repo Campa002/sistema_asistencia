@@ -174,11 +174,11 @@ function campoAjuste(array $conf): void {
                         </div>
                         <div class="fila-flex">
                             <label style="color: #6C757D; font-weight: 700; font-size: 13px; text-transform: uppercase;">Desde</label>
-                            <input type="date" name="log_fecha_desde" class="filter-input" value="<?= e($log_filters['fecha_desde']) ?>">
+                            <input type="date" name="log_fecha_desde" class="filter-input" value="<?= e($log_filters['fecha_desde']) ?>" max="<?= e(date('Y-m-d')) ?>">
                         </div>
                         <div class="fila-flex">
                             <label style="color: #6C757D; font-weight: 700; font-size: 13px; text-transform: uppercase;">Hasta</label>
-                            <input type="date" name="log_fecha_hasta" class="filter-input" value="<?= e($log_filters['fecha_hasta']) ?>">
+                            <input type="date" name="log_fecha_hasta" class="filter-input" value="<?= e($log_filters['fecha_hasta']) ?>" max="<?= e(date('Y-m-d')) ?>">
                         </div>
                         <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px;">
                             <label style="color: #6C757D; font-weight: 700; font-size: 13px; text-transform: uppercase;">Buscar</label>

@@ -117,7 +117,7 @@ class Estadisticas {
         // tramo del anterior: del 1 al 4 de diciembre contra del 1 al 4 de
         // noviembre, no contra noviembre completo.
         $hoy = new DateTimeImmutable(date('Y-m-d'));
-        $enCurso = $h > $hoy && $d <= $hoy;
+        $enCurso = $h >= $hoy && $d <= $hoy;
         switch ($periodo) {
             case 'mes':
             case 'mes_anterior':
@@ -525,8 +525,8 @@ class Estadisticas {
         return $filas;
     }
 
-    /** 10 → "10", 2.5 → "2,5". */
+    /** 10 → "10", 2.5 → "2,5", 47292 → "47292" (sin punto de miles, como en los paneles). */
     public static function num(float $n): string {
-        return rtrim(rtrim(number_format($n, 2, ',', '.'), '0'), ',');
+        return rtrim(rtrim(number_format($n, 2, ',', ''), '0'), ',');
     }
 }

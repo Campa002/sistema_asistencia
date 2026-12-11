@@ -399,6 +399,9 @@ $finAnt = $antMes->setDate((int) $antMes->format('Y'), (int) $antMes->format('n'
 check('mes en curso: el mismo tramo del mes previo',
     ['desde' => $antMes->format('Y-m-d'), 'hasta' => $finAnt->format('Y-m-d')],
     Estadisticas::periodoAnterior('mes', $iniMes->format('Y-m-d'), $iniMes->modify('last day of this month')->format('Y-m-d')));
+check('mes en curso que termina hoy: el mismo tramo del mes previo',
+    ['desde' => $antMes->format('Y-m-d'), 'hasta' => $finAnt->format('Y-m-d')],
+    Estadisticas::periodoAnterior('mes', $iniMes->format('Y-m-d'), $hoyT->format('Y-m-d')));
 $ind = fn($dias, $pct, $faltas, $u) => ['dias_con_clase' => $dias, 'porcentaje' => $pct, 'faltas' => $faltas, 'tardes' => 0, 'retiros' => 0,
     'porcentaje_justificadas' => null, 'umbrales' => ['aviso' => ['umbral' => 10.0, 'alumnos' => $u]]];
 $var = Estadisticas::variaciones($ind(20, 95.5, 10.5, 3), $ind(18, 96.0, 8.0, 1));
@@ -409,11 +412,24 @@ check('sin valor (null) no hay variación', false, isset($var['porcentaje_justif
 check('sin período anterior no hay variaciones', [], Estadisticas::variaciones($ind(20, 95.5, 10.5, 3), null));
 check('número con coma decimal', '2,5', Estadisticas::num(2.5));
 check('número entero sin decimales', '28', Estadisticas::num(28.0));
+check('número grande sin punto de miles', '47292', Estadisticas::num(47292.0));
 
 echo "\nNotificaciones: comunicados, subtipos y vigencia\n";
 $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $_SERVER['SCRIPT_NAME'] = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
 require_once __DIR__ . '/../includes/helpers.php';
+
+// ── Reportes: ninguna fecha del período pasa de hoy ──
+require_once __DIR__ . '/../controllers/AdminReportesController.php';
+$hoyR = (new DateTimeImmutable('today', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('Y-m-d');
+foreach (['hoy', 'semana', 'mes', 'mes_anterior', 'ciclo'] as $per) {
+    [$dR, $hR] = AdminReportesController::fechasDelPeriodo($per, '', '');
+    check("período $per: termina hoy o antes", true, $hR <= $hoyR && $dR <= $hR);
+}
+check('esta semana, este mes y el ciclo terminan hoy', [$hoyR, $hoyR, $hoyR],
+    [AdminReportesController::fechasDelPeriodo('semana', '', '')[1], AdminReportesController::fechasDelPeriodo('mes', '', '')[1], AdminReportesController::fechasDelPeriodo('ciclo', '', '')[1]]);
+check('rango con un hasta futuro se corta en hoy', ['2026-01-10', $hoyR], AdminReportesController::fechasDelPeriodo('personalizado', '2026-01-10', '2099-03-01'));
+check('rango todo en el futuro queda en hoy', [$hoyR, $hoyR], AdminReportesController::fechasDelPeriodo('personalizado', '2099-01-01', '2099-02-01'));
 require_once __DIR__ . '/../models/Notificacion.php';
 $hoyN = date('Y-m-d');
 $manana = date('Y-m-d', strtotime('+1 day'));

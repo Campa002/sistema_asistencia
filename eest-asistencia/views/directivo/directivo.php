@@ -698,7 +698,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
               <option value="<?= (int) $c['id'] ?>"><?= e($c['etiqueta']) ?></option>
             <?php endforeach; ?>
           </select>
-          <input type="date" class="filter-input" id="filtro-asistencia-fecha" aria-label="Fecha" value="<?= e($fechaAsistencia) ?>" style="padding-right: 12px; appearance: auto;" onchange="cargarAsistenciaInstitucional()">
+          <input type="date" class="filter-input" id="filtro-asistencia-fecha" aria-label="Fecha" value="<?= e($fechaAsistencia) ?>" max="<?= e(date('Y-m-d')) ?>" style="padding-right: 12px; appearance: auto;" onchange="cargarAsistenciaInstitucional()">
         </div>
 
         <div id="asistencia-institucional-contenido" class="asistencia-curso">
@@ -1003,4 +1003,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=28"></script>
+<script src="../public/assets/js/directivo.js?v=29"></script>

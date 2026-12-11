@@ -468,8 +468,8 @@ class AdminReportesController {
         $html = '<table>';
         foreach ($filas as [$etiqueta, $valor, $texto]) {
             $ancho = $max > 0 ? max(0, min(100, (float) $valor / $max * 100)) : 0;
-            $html .= '<tr><td style="width: 34%;">' . e((string) $etiqueta) . '</td><td style="width: 44%;"><div class="barra' . ($roja ? ' roja' : '') . '">'
-                . '<span style="width: ' . round($ancho, 1) . '%;"></span></div></td><td class="num" style="width: 22%;">' . e((string) $texto) . '</td></tr>';
+            $html .= '<tr><td style="width: 30%;">' . e((string) $etiqueta) . '</td><td style="width: 38%;"><div class="barra' . ($roja ? ' roja' : '') . '">'
+                . '<span style="width: ' . round($ancho, 1) . '%;"></span></div></td><td class="num" style="width: 32%; white-space: nowrap;">' . e((string) $texto) . '</td></tr>';
         }
         return $html . '</table>';
     }
@@ -518,16 +518,22 @@ class AdminReportesController {
         return $filtros;
     }
 
-    /** Fechas de cada período rápido; "personalizado" usa las fechas cargadas (válidas y en orden). */
+    /**
+     * Fechas de cada período rápido; "personalizado" usa las fechas cargadas
+     * (válidas y en orden). Ninguna fecha pasa de hoy: esta semana, este mes
+     * y el ciclo lectivo van hasta hoy, y un rango con días futuros se corta
+     * en hoy.
+     */
     public static function fechasDelPeriodo(string $periodo, string $desde, string $hasta): array {
         $hoy = new DateTimeImmutable('today', new DateTimeZone('America/Argentina/Buenos_Aires'));
+        $h = $hoy->format('Y-m-d');
         switch ($periodo) {
             case 'hoy':
-                return [$hoy->format('Y-m-d'), $hoy->format('Y-m-d')];
+                return [$h, $h];
             case 'semana':
-                return [$hoy->modify('monday this week')->format('Y-m-d'), $hoy->modify('sunday this week')->format('Y-m-d')];
+                return [$hoy->modify('monday this week')->format('Y-m-d'), $h];
             case 'mes':
-                return [$hoy->modify('first day of this month')->format('Y-m-d'), $hoy->modify('last day of this month')->format('Y-m-d')];
+                return [$hoy->modify('first day of this month')->format('Y-m-d'), $h];
             case 'mes_anterior':
                 $ini = $hoy->modify('first day of previous month');
                 return [$ini->format('Y-m-d'), $ini->modify('last day of this month')->format('Y-m-d')];
@@ -535,11 +541,13 @@ class AdminReportesController {
                 $valida = fn($f) => DetalleDia::fechaValida($f) ? $f : '';
                 $desde = $valida($desde);
                 $hasta = $valida($hasta);
+                if ($desde !== '' && $desde > $h) $desde = $h;
+                if ($hasta !== '' && $hasta > $h) $hasta = $h;
                 if ($desde !== '' && $hasta !== '' && $desde > $hasta) [$desde, $hasta] = [$hasta, $desde];
                 return [$desde, $hasta];
             default:
                 $ciclo = Matricula::cicloLectivoActual();
-                return ["$ciclo-01-01", "$ciclo-12-31"];
+                return ["$ciclo-01-01", min("$ciclo-12-31", $h)];
         }
     }
 

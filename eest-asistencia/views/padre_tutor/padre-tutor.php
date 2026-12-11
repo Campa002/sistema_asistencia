@@ -518,7 +518,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/toast.js?v=3"></script>
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
-<script src="../public/assets/js/detalle-dia.js?v=3"></script>
+<script src="../public/assets/js/detalle-dia.js?v=4"></script>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
 <script src="../public/assets/js/padretutor.js?v=17"></script>
 
