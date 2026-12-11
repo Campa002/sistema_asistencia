@@ -361,12 +361,14 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
           <div class="table-header tarjeta-encabezado">
             <div class="tarjeta-comun-titulo">Asistencia por Curso</div>
             <div class="pestanas">
-              <button class="pestana active" onclick="cambiarTurnoGrafico('manana', this)">Mañana</button>
+              <button class="pestana active" onclick="cambiarTurnoGrafico('mañana', this)">Mañana</button>
               <button class="pestana" onclick="cambiarTurnoGrafico('tarde', this)">Tarde</button>
+              <button class="pestana" onclick="cambiarTurnoGrafico('vespertino', this)">Vespertino</button>
             </div>
           </div>
           <div class="tarjeta-cuerpo">
             <canvas id="grafico-asistencia" height="200"></canvas>
+            <p class="asistencia-hoy__nota">Ciclo lectivo <?= e((string) date('Y')) ?>. Cada alumno suma un presente o un ausente por día con clase, no por materia.</p>
           </div>
         </div>
 
@@ -975,22 +977,11 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
 </div>
 
 <script>
-  // Datos reales del gráfico de presentismo (Reporte::getPresentismoPorDivision),
-  // reemplazan los arrays hardcodeados que tenía directivo.js.
+  // Gráfico "Asistencia por Curso": presentes y ausentes del ciclo por
+  // curso, contados por día (DirectivoController::presentesAusentesPorCurso).
   window.SERVER_DATA = <?php
-    $etiquetas = array_map(fn($d) => $d['division'], $portal['graficoManana']);
-    $presentesManana = array_map(fn($d) => (int) $d['presentes'], $portal['graficoManana']);
-    $ausentesManana = array_map(fn($d) => (int) $d['ausentes'], $portal['graficoManana']);
-    $porTarde = [];
-    foreach ($portal['graficoTarde'] as $d) $porTarde[$d['division']] = $d;
-    $presentesTarde = array_map(fn($div) => (int) ($porTarde[$div]['presentes'] ?? 0), $etiquetas);
-    $ausentesTarde = array_map(fn($div) => (int) ($porTarde[$div]['ausentes'] ?? 0), $etiquetas);
     echo json_encode([
-      'etiquetas' => $etiquetas,
-      'presentesManana' => $presentesManana,
-      'ausentesManana' => $ausentesManana,
-      'presentesTarde' => $presentesTarde,
-      'ausentesTarde' => $ausentesTarde,
+      'graficoTurnos' => $portal['graficoTurnos'],
       'csrfToken' => csrf_token(),
       'conversaciones' => $portal['conversaciones'],
       'comunicados' => $portal['comunicados'],
@@ -1006,4 +997,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=24"></script>
+<script src="../public/assets/js/directivo.js?v=25"></script>

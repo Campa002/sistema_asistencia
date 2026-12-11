@@ -148,6 +148,11 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   asignar. Presentes + Ausentes = días con toma de todos los alumnos (cada
   alumno suma un presente por día en que asistió). Ya no está la tarjeta
   "Estado del Sistema".
+- [ ] Gráfico "Asistencia por Curso" del Panel del Directivo: pestañas
+  Mañana, Tarde y Vespertino (cada curso en la de su turno principal).
+  Las barras son días, no materias: un alumno presente en las cuatro
+  materias del día suma 1. La suma de todos los cursos de las tres
+  pestañas es igual a las tarjetas PRESENTES y AUSENTES.
 - [ ] Accesos rápidos del Panel del Directivo (los cuatro con manito):
   "Asistencia de hoy" abre Asistencia Institucional con la fecha de hoy;
   "Buscar Alumno" abre un buscador (nombre, apellido o DNI, desde 2 letras)

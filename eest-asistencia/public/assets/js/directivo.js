@@ -77,14 +77,20 @@ var ctxGrafico = document
   .getElementById('grafico-asistencia')
   .getContext('2d');
 
-// Presentes/ausentes reales por curso, inyectados por directivo.php en
-// window.SERVER_DATA (antes eran arrays de ejemplo hardcodeados).
-var SD = window.SERVER_DATA || { etiquetas: [], presentesManana: [], ausentesManana: [], presentesTarde: [], ausentesTarde: [] };
-var etiquetas = SD.etiquetas;
-var datosManana = SD.presentesManana;
-var datosTarde = SD.presentesTarde;
-var ausentesManana = SD.ausentesManana;
-var ausentesTarde = SD.ausentesTarde;
+// Presentes y ausentes del ciclo por curso (contados por día), por turno
+// principal del curso: { 'mañana': [{division, curso, presentes, ausentes}], ... }.
+var SD = window.SERVER_DATA || { graficoTurnos: {} };
+var graficoTurnos = SD.graficoTurnos || {};
+function datosGrafico(turno) {
+  var filas = graficoTurnos[turno] || [];
+  return {
+    etiquetas: filas.map(function (f) { return f.division; }),
+    cursos: filas.map(function (f) { return f.curso; }),
+    presentes: filas.map(function (f) { return f.presentes; }),
+    ausentes: filas.map(function (f) { return f.ausentes; })
+  };
+}
+var datosInicio = datosGrafico('mañana');
 
 // Si Chart.js (copia local en assets/vendor/chart) no cargó, el panel sigue
 // funcionando sin el gráfico: antes el error cortaba todo este archivo.
@@ -92,18 +98,18 @@ var grafico = typeof Chart === 'undefined' ? null : new Chart(ctxGrafico, {
   type: 'bar',
 
   data: {
-    labels: etiquetas,
+    labels: datosInicio.etiquetas,
 
     datasets: [
       {
         label: 'Presentes',
-        data: datosManana,
+        data: datosInicio.presentes,
         backgroundColor: '#006397',
         borderRadius: 4
       },
       {
         label: 'Ausentes',
-        data: ausentesManana,
+        data: datosInicio.ausentes,
         backgroundColor: '#c5dce8',
         borderRadius: 4
       }
@@ -115,7 +121,20 @@ var grafico = typeof Chart === 'undefined' ? null : new Chart(ctxGrafico, {
 
     plugins: {
       legend: {
-        display: false
+        display: true,
+        position: 'bottom',
+        labels: { boxWidth: 12, font: { size: 12 } }
+      },
+      tooltip: {
+        callbacks: {
+          // El título muestra el curso completo (año, división, especialidad y turno).
+          title: function (items) {
+            var turno = document.querySelector('.pestana.active[onclick^="cambiarTurnoGrafico"]');
+            var clave = turno ? turno.getAttribute('onclick').match(/'([^']+)'/)[1] : 'mañana';
+            return datosGrafico(clave).cursos[items[0].dataIndex] || items[0].label;
+          },
+          label: function (ctx) { return ctx.dataset.label + ': ' + ctx.raw.toLocaleString('es-AR') + ' días'; }
+        }
       }
     },
 
@@ -165,13 +184,10 @@ function cambiarTurnoGrafico(turno, boton) {
     'active'
   );
 
-  var esManana = turno === 'manana';
-
-  grafico.data.datasets[0].data =
-    esManana ? datosManana : datosTarde;
-  grafico.data.datasets[1].data =
-    esManana ? ausentesManana : ausentesTarde;
-
+  var d = datosGrafico(turno);
+  grafico.data.labels = d.etiquetas;
+  grafico.data.datasets[0].data = d.presentes;
+  grafico.data.datasets[1].data = d.ausentes;
   grafico.update();
 }
 

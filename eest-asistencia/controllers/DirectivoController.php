@@ -49,10 +49,8 @@ class DirectivoController {
         $preceptoresActivos = count(Usuario::getAll(['rol' => 'preceptor', 'estado' => 'activo']));
         $preceptoresDisponibles = max(0, $preceptoresActivos - self::preceptoresConReemplazoHoy($db));
 
-        // Gráfico: presentes/ausentes reales por curso, mañana vs. tarde
-        $porTurno = self::presentesAusentesPorCurso($db, ['mañana', 'tarde']);
-        $graficoManana = $porTurno['mañana'];
-        $graficoTarde = $porTurno['tarde'];
+        // Gráfico: presentes y ausentes del ciclo por curso (por día), por turno.
+        $graficoTurnos = self::presentesAusentesPorCurso(['mañana', 'tarde', 'vespertino']);
 
         // Avisos recientes (los más nuevos, dirigidos a directivo o a todos)
         $avisos = self::notificacionesPara($db, $directivoId, ['aviso', 'alerta', 'recordatorio'], 2);
@@ -151,8 +149,7 @@ class DirectivoController {
             'reemplazosTotal' => $reemplazosTotal,
             'efectividadCobertura' => $efectividadCobertura,
             'preceptoresDisponibles' => $preceptoresDisponibles,
-            'graficoManana' => $graficoManana,
-            'graficoTarde' => $graficoTarde,
+            'graficoTurnos' => $graficoTurnos,
             'avisos' => $avisos,
             'reemplazos' => $reemplazos,
             'notificaciones' => $notificaciones,
@@ -162,27 +159,25 @@ class DirectivoController {
     }
 
     /**
-     * Presentes/ausentes reales por curso para un turno, usados en el
-     * gráfico de barras apiladas del dashboard (antes con datos inventados).
+     * Presentes y ausentes del ciclo lectivo por curso, para el gráfico
+     * "Asistencia por Curso" del Panel. Se cuentan por día, igual que las
+     * tarjetas de arriba (Reporte::presentesPorCursoYAlumno): un alumno que
+     * estuvo en las cuatro materias del día suma un presente, no cuatro.
+     * Cada curso va en la pestaña de su turno principal; la suma de todos
+     * los cursos es igual a las tarjetas Presentes y Ausentes.
      */
-    private static function presentesAusentesPorCurso(PDO $db, array $turnos): array {
-        // Una sola pasada para todos los turnos, en el ciclo lectivo vigente.
-        $filtros = Reporte::filtrosCiclo(Matricula::cicloLectivoActual());
-        $in = implode(',', array_fill(0, count($turnos), '?'));
-        $stmt = $db->prepare("SELECT t.turno, CONCAT(cur.anio, '° ', cur.division) AS division, t.presentes, t.ausentes
-                FROM (SELECT reg.turno, reg.curso_id,
-                             SUM(det.estado != 'ausente') AS presentes,
-                             SUM(det.estado = 'ausente') AS ausentes
-                      FROM detalles_asistencia det
-                      JOIN registros_asistencia reg ON det.registro_id = reg.id
-                      WHERE reg.turno IN ($in) AND reg.estado != 'anulada' AND reg.fecha BETWEEN ? AND ?
-                      GROUP BY reg.turno, reg.curso_id) t
-                JOIN cursos cur ON cur.id = t.curso_id
-                ORDER BY cur.anio, cur.division");
-        $stmt->execute([...$turnos, $filtros['fecha_desde'], $filtros['fecha_hasta']]);
+    private static function presentesAusentesPorCurso(array $turnos): array {
+        $mapa = Reporte::presentesPorCursoYAlumno(Reporte::filtrosCiclo(Matricula::cicloLectivoActual()));
         $resultado = array_fill_keys($turnos, []);
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
-            $resultado[$r['turno']][] = ['division' => $r['division'], 'presentes' => $r['presentes'], 'ausentes' => $r['ausentes']];
+        foreach (Matricula::cursosActivos() as $curso) {
+            if (!isset($resultado[$curso['turno']])) continue;
+            $alumnos = $mapa[(int) $curso['id']] ?? [];
+            $resultado[$curso['turno']][] = [
+                'division' => $curso['anio'] . '° ' . $curso['division'] . 'ª',
+                'curso' => $curso['etiqueta'],
+                'presentes' => array_sum(array_column($alumnos, 'presentes')),
+                'ausentes' => array_sum(array_column($alumnos, 'ausentes')),
+            ];
         }
         return $resultado;
     }
