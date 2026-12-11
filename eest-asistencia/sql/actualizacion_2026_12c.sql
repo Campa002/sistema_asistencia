@@ -131,3 +131,18 @@ UPDATE notificaciones
 
 -- 1.e Ya no existe la regla de los 15 minutos en Configuración.
 DELETE FROM configuracion_sistema WHERE clave = 'regla_15_minutos';
+
+-- ---------------------------------------------------------------------
+-- 2. Avisos de faltas sin leer para alumnos y padres/tutores
+-- ---------------------------------------------------------------------
+-- Los avisos de 10, 20 y 28 faltas (clave_dedup "faltas:...") de los
+-- alumnos y de sus padres/tutores quedan sin leer: vuelven a aparecer en
+-- la campana y en la pestaña "No leídas" de Notificaciones. Los avisos
+-- de los demás roles no cambian. Correrlo de nuevo vuelve a dejarlos sin
+-- leer.
+DELETE nl
+  FROM notificaciones_leidas nl
+  JOIN notificaciones n ON n.id = nl.notificacion_id
+  JOIN usuarios u ON u.id = nl.usuario_id
+ WHERE n.clave_dedup LIKE 'faltas:%'
+   AND u.rol IN ('alumno', 'padre_tutor');

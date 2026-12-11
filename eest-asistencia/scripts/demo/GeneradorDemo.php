@@ -1141,9 +1141,12 @@ class GeneradorDemo {
         }
 
         // Alertas y avisos (los de mensajes se leen al abrir el chat): algunos no se leen nunca.
+        // Los avisos de faltas (10, 20 y 28) de alumnos y padres/tutores quedan sin leer,
+        // para que se vean en la campana y en la lista de Notificaciones.
         $stmt = $this->db->prepare("SELECT n.id, n.usuario_destino_id, n.rol_destino, n.created_at FROM notificaciones n
                                     WHERE n.tipo IN ('alerta', 'aviso') AND n.usuario_destino_id IS NOT NULL AND n.created_at >= ?
                                       AND n.clave_dedup NOT LIKE 'msg:%'
+                                      AND NOT (n.clave_dedup LIKE 'faltas:%' AND n.rol_destino IN ('alumno', 'padre_tutor'))
                                       AND NOT EXISTS (SELECT 1 FROM notificaciones_leidas nl WHERE nl.notificacion_id = n.id AND nl.usuario_id = n.usuario_destino_id)
                                     ORDER BY n.id");
         $stmt->execute([(new DateTimeImmutable($fecha))->modify('-12 days')->format('Y-m-d')]);

@@ -190,6 +190,12 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   "No leídas"; cada una tiene "Marcar como leída". Al tocarlo desaparece de
   la lista y bajan los contadores de la campana y del menú; en "Todas"
   sigue apareciendo como leída.
+- [ ] Datos demo: `tomas.ferreyra@alumnos.eest1.edu.ar` y su tutora
+  `ines.nunez@familias.eest1.edu.ar` (clave 1234) tienen sin leer las
+  alertas de 10, 20 y 28 faltas: suman al contador de la campana y
+  aparecen en "No leídas" con el punto azul. "Todas" muestra también las
+  notificaciones ya leídas. Lo mismo vale para cualquier alumno o tutor
+  demo con avisos de faltas.
 - [ ] "Marcar todas como leídas" → la lista queda vacía ("no tenés
   notificaciones sin leer") y el contador desaparece.
 - [ ] Alumno: el resumen de Notificaciones del inicio muestra solo las no

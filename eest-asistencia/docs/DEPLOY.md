@@ -111,8 +111,9 @@ reemplaza todas las tablas.
    en `resumen_asistencia_diaria`), lo saca de las columnas `estado` de
    `detalles_asistencia` y `estado_anterior`/`estado_nuevo` de
    `historial_cambios_asistencia`, corrige el texto de los avisos de
-   llegada tarde ya enviados y borra la clave `regla_15_minutos`. Por
-   consola: `mysql -u root eest_asistencia < sql/actualizacion_2026_12c.sql`.
+   llegada tarde ya enviados, borra la clave `regla_15_minutos` y deja sin
+   leer los avisos de faltas (10, 20 y 28) de alumnos y padres/tutores
+   (borra esas lecturas de `notificaciones_leidas`). Por consola: `mysql -u root eest_asistencia < sql/actualizacion_2026_12c.sql`.
 3. Revisar las consultas de diagnóstico que muestra al final (no modifican
    nada): alumnos activos sin curso en el ciclo actual (asignarlos en
    Admin → Usuarios → Editar), registros "modificada" sin auditoría de un
