@@ -761,7 +761,7 @@ class Reporte {
 
     public static function getCursos() {
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT c.id, c.anio, c.division, c.turno, e.nombre as especialidad_nombre 
+        $stmt = $db->prepare("SELECT c.id, c.anio, c.division, c.turno, c.especialidad_id, e.nombre as especialidad_nombre
                              FROM cursos c 
                              LEFT JOIN especialidades e ON c.especialidad_id = e.id 
                              ORDER BY c.anio, c.division");
@@ -778,7 +778,9 @@ class Reporte {
 
     public static function getMaterias() {
         $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT id, nombre FROM materias ORDER BY nombre");
+        $stmt = $db->prepare("SELECT m.id, m.nombre, m.anio_correspondiente, m.especialidad_id, e.nombre AS especialidad_nombre
+                              FROM materias m LEFT JOIN especialidades e ON e.id = m.especialidad_id
+                              ORDER BY m.nombre, m.anio_correspondiente");
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }

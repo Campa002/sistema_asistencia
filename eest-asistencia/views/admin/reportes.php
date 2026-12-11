@@ -14,7 +14,7 @@ $op = $data['opciones'];
 $R = 'AdminReportesController';
 $n = fn($v) => AdminReportesController::num($v);
 $urlCon = fn(array $cambios = []) => AdminReportesController::urlConFiltros($filtros, $cambios);
-$sinFiltro = fn(string $clave) => $urlCon([$clave => null, 'pag' => null]);
+$sinFiltro = fn(string $clave) => $urlCon([$clave => null]);
 
 // Nombre del alumno elegido (para el campo de búsqueda).
 $alumnoTexto = '';
@@ -26,21 +26,12 @@ if ($filtros['alumno_id'] !== '' && !empty($data['detalle'])) {
 $camposFiltros = function () use ($filtros) {
     $html = '';
     foreach ($filtros as $k => $v) {
-        if ($v === '' || $k === 'pag') continue;
+        if ($v === '') continue;
         $html .= '<input type="hidden" name="' . e($k) . '" value="' . e((string) $v) . '">';
     }
     return $html;
 };
 
-// Encabezado de columna ordenable del ranking de alumnos.
-$thOrden = function (string $clave, string $texto, string $clase = '') use ($filtros, $urlCon) {
-    $activa = $filtros['orden'] === $clave;
-    $dir = $activa ? ($filtros['dir'] === 'asc' ? 'desc' : 'asc') : (in_array($clave, ['alumno', 'curso'], true) ? 'asc' : 'desc');
-    $aria = $activa ? ($filtros['dir'] === 'asc' ? 'ascending' : 'descending') : 'none';
-    $flecha = $activa ? ($filtros['dir'] === 'asc' ? ' ▲' : ' ▼') : '';
-    return '<th class="th-tabla ' . $clase . '" aria-sort="' . $aria . '"><a class="th-orden" href="' . e($urlCon(['orden' => $clave, 'dir' => $dir, 'pag' => null])) . '">'
-        . e($texto) . $flecha . '</a></th>';
-};
 ?>
 
 <div class="dashboard-wrapper">
@@ -82,7 +73,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     <span class="filtro-etiqueta">Período</span>
                     <nav class="pestanas" aria-label="Período">
                         <?php foreach ($R::PERIODOS as $clave => $texto): if ($clave === 'personalizado') continue; ?>
-                            <a class="pestana<?= $filtros['periodo'] === $clave ? ' active' : '' ?>" href="<?= e($urlCon(['periodo' => $clave, 'fecha_desde' => null, 'fecha_hasta' => null, 'pag' => null])) ?>"
+                            <a class="pestana<?= $filtros['periodo'] === $clave ? ' active' : '' ?>" href="<?= e($urlCon(['periodo' => $clave, 'fecha_desde' => null, 'fecha_hasta' => null])) ?>"
                                <?= $filtros['periodo'] === $clave ? 'aria-current="true"' : '' ?>><?= e($texto) ?></a>
                         <?php endforeach; ?>
                     </nav>
@@ -97,7 +88,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                 <div class="reportes-campos">
                     <label class="reportes-campo">
                         <span>Año</span>
-                        <select name="anio" class="filter-input">
+                        <select name="anio" class="filter-input" id="filtro-anio">
                             <option value="">Todos</option>
                             <?php foreach ($op['anios'] as $a): ?>
                                 <option value="<?= e((string) $a) ?>" <?= $filtros['anio'] === (string) $a ? 'selected' : '' ?>><?= e($a . '° año') ?></option>
@@ -106,10 +97,10 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     </label>
                     <label class="reportes-campo">
                         <span>Especialidad</span>
-                        <select name="especialidad_id" class="filter-input">
+                        <select name="especialidad_id" class="filter-input" id="filtro-especialidad">
                             <option value="">Todas</option>
                             <?php foreach ($op['especialidades'] as $esp): ?>
-                                <option value="<?= e((string) $esp['id']) ?>" <?= $filtros['especialidad_id'] === (string) $esp['id'] ? 'selected' : '' ?>><?= e($esp['nombre']) ?></option>
+                                <option value="<?= e((string) $esp['id']) ?>" data-basico="<?= Curso::esCicloBasico($esp) ? '1' : '0' ?>" <?= $filtros['especialidad_id'] === (string) $esp['id'] ? 'selected' : '' ?>><?= e($esp['nombre']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>
@@ -118,7 +109,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                         <select name="curso_id" class="filter-input" id="filtro-curso">
                             <option value="">Todos</option>
                             <?php foreach ($op['cursos'] as $c): ?>
-                                <option value="<?= e((string) $c['id']) ?>" <?= $filtros['curso_id'] === (string) $c['id'] ? 'selected' : '' ?>>
+                                <option value="<?= e((string) $c['id']) ?>" data-anio="<?= (int) $c['anio'] ?>" data-especialidad="<?= e((string) $c['especialidad_id']) ?>" <?= $filtros['curso_id'] === (string) $c['id'] ? 'selected' : '' ?>>
                                     <?= e($c['anio'] . '° ' . $c['division'] . '° · ' . ($c['especialidad_nombre'] ?? '') . ' · ' . $c['turno']) ?>
                                 </option>
                             <?php endforeach; ?>
@@ -126,19 +117,15 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     </label>
                     <label class="reportes-campo">
                         <span>Materia</span>
-                        <select name="materia_id" class="filter-input">
+                        <select name="materia_id" class="filter-input" id="filtro-materia">
                             <option value="">Todas</option>
-                            <?php foreach ($op['materias'] as $m): ?>
-                                <option value="<?= e((string) $m['id']) ?>" <?= $filtros['materia_id'] === (string) $m['id'] ? 'selected' : '' ?>><?= e($m['nombre']) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </label>
-                    <label class="reportes-campo">
-                        <span>Preceptor</span>
-                        <select name="preceptor_id" class="filter-input">
-                            <option value="">Todos</option>
-                            <?php foreach ($op['preceptores'] as $p): ?>
-                                <option value="<?= e((string) $p['id']) ?>" <?= $filtros['preceptor_id'] === (string) $p['id'] ? 'selected' : '' ?>><?= e($p['apellido'] . ', ' . $p['nombre']) ?></option>
+                            <?php foreach ($op['materias'] as $m):
+                                // Año y especialidad de la materia (de 4° en adelante, sin especialidad = ambas).
+                                $anioM = (int) ($m['anio_correspondiente'] ?? 0);
+                                $espM = $m['especialidad_nombre'] ?? ($anioM >= 4 ? 'Ambas especialidades' : null);
+                                $extra = trim(($anioM ? $anioM . '°' : '') . ($espM ? ($anioM ? ' · ' : '') . $espM : ''));
+                            ?>
+                                <option value="<?= e((string) $m['id']) ?>" data-anio="<?= $anioM ?: '' ?>" data-especialidad="<?= e((string) ($m['especialidad_id'] ?? '')) ?>" <?= $filtros['materia_id'] === (string) $m['id'] ? 'selected' : '' ?>><?= e($m['nombre'] . ($extra !== '' ? ' — ' . $extra : '')) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </label>
@@ -155,7 +142,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     <?php if ($data['filtros_legibles']): ?>
                         <div class="reportes-chips" aria-label="Filtros aplicados">
                             <?php
-                            $claves = array_values(array_filter(['anio', 'especialidad_id', 'curso_id', 'materia_id', 'preceptor_id', 'alumno_id'], fn($k) => $filtros[$k] !== ''));
+                            $claves = array_values(array_filter(['anio', 'especialidad_id', 'curso_id', 'materia_id', 'alumno_id'], fn($k) => $filtros[$k] !== ''));
                             foreach ($data['filtros_legibles'] as $i => $texto): ?>
                                 <a class="reportes-chip" href="<?= e($sinFiltro($claves[$i])) ?>" title="Quitar este filtro"><?= e($texto) ?> <span aria-hidden="true">×</span></a>
                             <?php endforeach; ?>
@@ -178,7 +165,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     <strong>No hay tomas de asistencia en este período con estos filtros.</strong>
                     <?php if ($data['ultima_fecha']): ?>
                         <p>El último día con tomas es el <?= e($R::fecha($data['ultima_fecha'])) ?>.
-                            <a href="<?= e($urlCon(['periodo' => 'personalizado', 'fecha_desde' => $data['ultima_fecha'], 'fecha_hasta' => $data['ultima_fecha'], 'pag' => null])) ?>">Ver ese día</a></p>
+                            <a href="<?= e($urlCon(['periodo' => 'personalizado', 'fecha_desde' => $data['ultima_fecha'], 'fecha_hasta' => $data['ultima_fecha']])) ?>">Ver ese día</a></p>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -204,8 +191,8 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     El ciclo lectivo completo no tiene un período anterior para comparar.
                 <?php endif; ?>
                 Las faltas y los alumnos por umbral cuentan solo las faltas dentro del período.
-                <?php if ($filtros['materia_id'] !== '' || $filtros['preceptor_id'] !== ''): ?>
-                    Con materia o preceptor, se cuentan las faltas de los días en que el alumno tuvo esa clase.
+                <?php if ($filtros['materia_id'] !== ''): ?>
+                    Con una materia, se cuentan las faltas de los días en que el alumno tuvo esa clase.
                 <?php endif; ?>
             </p>
 
@@ -213,23 +200,19 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
             <!-- Gráficos (Chart.js local); cada uno tiene su tabla de datos -->
             <div class="reportes-graficos mb-24">
                 <?php
-                usort($g['cursos'], fn($a, $b) => $b['porcentaje_ausentismo'] <=> $a['porcentaje_ausentismo'] ?: strcmp($a['division'], $b['division']));
                 $graficos = [
                     ['id' => 'evolucion', 'titulo' => 'Evolución del % de asistencia', 'ancho' => true,
                      'filas' => array_map(fn($e) => [$e['etiqueta'], $n($e['porcentaje']) . '%', $n($e['faltas'])], $g['evolucion']),
                      'columnas' => ['Período', 'Asistencia', 'Faltas']],
+                    ['id' => 'dias', 'titulo' => 'Faltas por día de la semana', 'ancho' => true,
+                     'filas' => array_map(fn($d) => [$d['dia'], $n($d['promedio']), $n($d['faltas']), (string) $d['dias']], $g['dias_semana']),
+                     'columnas' => ['Día', 'Promedio por día', 'Faltas', 'Días con clase']],
                     ['id' => 'cursos', 'titulo' => 'Ausentismo por curso',
                      'filas' => array_map(fn($c) => [$c['division'] . '° ' . ($c['especialidad'] ?? ''), $n($c['porcentaje_ausentismo']) . '%', $n($c['porcentaje']) . '%', $n($c['faltas'])], $g['cursos']),
                      'columnas' => ['Curso', 'Ausentismo', 'Asistencia', 'Faltas']],
                     ['id' => 'materias', 'titulo' => 'Faltas por materia',
                      'filas' => array_map(fn($m) => [$m['materia'], $n($m['faltas']), (string) $m['clases']], $g['materias']),
                      'columnas' => ['Materia', 'Faltas', 'Clases']],
-                    ['id' => 'dias', 'titulo' => 'Faltas por día de la semana',
-                     'filas' => array_map(fn($d) => [$d['dia'], $n($d['promedio']), $n($d['faltas']), (string) $d['dias']], $g['dias_semana']),
-                     'columnas' => ['Día', 'Promedio por día', 'Faltas', 'Días con clase']],
-                    ['id' => 'tramos', 'titulo' => 'Alumnos por tramo de faltas',
-                     'filas' => array_map(fn($t) => [$t['tramo'] . ' faltas', (string) $t['alumnos']], $g['tramos']),
-                     'columnas' => ['Tramo', 'Alumnos']],
                 ];
                 foreach ($graficos as $gr): ?>
                     <figure class="dashboard-card reportes-grafico<?= !empty($gr['ancho']) ? ' reportes-grafico--ancho' : '' ?>" id="grafico-<?= e($gr['id']) ?>">
@@ -254,110 +237,6 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                 <?php endforeach; ?>
             </div>
 
-            <!-- Ranking de alumnos -->
-            <section class="data-table-container mb-24" id="ranking-alumnos" aria-labelledby="titulo-ranking-alumnos">
-                <div class="table-header fila-entre">
-                    <h3 class="titulo-oscuro" id="titulo-ranking-alumnos">Ranking de alumnos</h3>
-                    <span class="pagination-summary"><?= e($data['paginacion']['desde'] . '–' . $data['paginacion']['hasta'] . ' de ' . $data['paginacion']['total']) ?> alumnos</span>
-                </div>
-                <div class="data-table-scroll">
-                    <table class="data-table tabla-compacta">
-                        <thead>
-                            <tr>
-                                <th class="th-tabla num">#</th>
-                                <?= $thOrden('alumno', 'Alumno') ?>
-                                <?= $thOrden('curso', 'Curso') ?>
-                                <?= $thOrden('dias', 'Días', 'num') ?>
-                                <?= $thOrden('presentes', 'Presentes', 'num') ?>
-                                <?= $thOrden('faltas', 'Faltas', 'num') ?>
-                                <?= $thOrden('porcentaje', 'Asistencia', 'num') ?>
-                                <?= $thOrden('justificadas', 'Justificadas', 'num') ?>
-                                <?= $thOrden('tardes', 'Tardes', 'num') ?>
-                                <?= $thOrden('retiros', 'Retiros', 'num') ?>
-                                <th class="th-tabla"><span class="sr-only">Detalle</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($data['ranking_alumnos'] as $i => $a): ?>
-                                <tr>
-                                    <td class="num texto-gris"><?= $data['paginacion']['desde'] + $i ?></td>
-                                    <td><a class="reportes-link" href="<?= e($urlCon(['alumno_id' => $a['alumno_id'], 'pag' => null])) ?>"><?= e($a['alumno']) ?></a></td>
-                                    <td><span class="badge-curso"><?= e($a['curso']) ?></span> <span class="texto-gris"><?= e($a['especialidad'] ?? '') ?></span></td>
-                                    <td class="num"><?= e((string) $a['dias']) ?></td>
-                                    <td class="num"><?= e($n($a['presentes'])) ?></td>
-                                    <td class="num"><strong class="<?= $a['faltas'] >= ($ind['umbrales']['maximo']['umbral'] ?? 28) ? 'texto-rojo' : '' ?>"><?= e($n($a['faltas'])) ?></strong></td>
-                                    <td class="num"><?= e($n($a['porcentaje'])) ?>%</td>
-                                    <td class="num"><?= e($n($a['justificadas'])) ?></td>
-                                    <td class="num"><?= e((string) $a['tardes']) ?></td>
-                                    <td class="num"><?= e((string) $a['retiros']) ?></td>
-                                    <td><a class="card-action-btn" href="<?= e($urlCon(['alumno_id' => $a['alumno_id'], 'pag' => null])) ?>" aria-label="Ver el detalle de <?= e($a['alumno']) ?>">Ver detalle</a></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-                <?php $pg = $data['paginacion']; if ($pg['paginas'] > 1): ?>
-                    <nav class="pagination-bar" aria-label="Páginas del ranking">
-                        <span class="pagination-summary">Página <?= $pg['pagina'] ?> de <?= $pg['paginas'] ?></span>
-                        <div class="pagination">
-                            <?php if ($pg['pagina'] > 1): ?><a class="pagination-btn pagination-link" href="<?= e($urlCon(['pag' => $pg['pagina'] - 1])) ?>" aria-label="Página anterior">‹</a><?php endif; ?>
-                            <?php
-                            $ult = 0;
-                            for ($p = 1; $p <= $pg['paginas']; $p++):
-                                if ($p !== 1 && $p !== $pg['paginas'] && abs($p - $pg['pagina']) > 2) continue;
-                                if ($ult && $p - $ult > 1): ?><span class="pagination-ellipsis">…</span><?php endif;
-                                $ult = $p; ?>
-                                <a class="pagination-btn pagination-link<?= $p === $pg['pagina'] ? ' active' : '' ?>" href="<?= e($urlCon(['pag' => $p])) ?>" <?= $p === $pg['pagina'] ? 'aria-current="page"' : '' ?>><?= $p ?></a>
-                            <?php endfor; ?>
-                            <?php if ($pg['pagina'] < $pg['paginas']): ?><a class="pagination-btn pagination-link" href="<?= e($urlCon(['pag' => $pg['pagina'] + 1])) ?>" aria-label="Página siguiente">›</a><?php endif; ?>
-                        </div>
-                    </nav>
-                <?php endif; ?>
-            </section>
-
-            <!-- Ranking de cursos (se ordena en el navegador) -->
-            <section class="data-table-container mb-24" id="ranking-cursos" aria-labelledby="titulo-ranking-cursos">
-                <div class="table-header fila-entre">
-                    <h3 class="titulo-oscuro" id="titulo-ranking-cursos">Ranking de cursos</h3>
-                    <span class="pagination-summary">De mayor a menor ausentismo · tocá un encabezado para ordenar</span>
-                </div>
-                <div class="data-table-scroll">
-                    <table class="data-table tabla-compacta tabla-ordenable">
-                        <thead>
-                            <tr>
-                                <th class="th-tabla" data-tipo="texto"><button type="button">Curso</button></th>
-                                <th class="th-tabla" data-tipo="texto"><button type="button">Turno</button></th>
-                                <th class="th-tabla num" data-tipo="numero"><button type="button">Días</button></th>
-                                <th class="th-tabla num" data-tipo="numero"><button type="button">Alumnos</button></th>
-                                <th class="th-tabla num" data-tipo="numero"><button type="button">Presentes</button></th>
-                                <th class="th-tabla num" data-tipo="numero"><button type="button">Faltas</button></th>
-                                <th class="th-tabla num" data-tipo="numero"><button type="button">Asistencia</button></th>
-                                <th class="th-tabla num" data-tipo="numero" aria-sort="descending"><button type="button">Ausentismo ▼</button></th>
-                                <th class="th-tabla num" data-tipo="numero"><button type="button">Tardes</button></th>
-                                <th class="th-tabla num" data-tipo="numero"><button type="button">Retiros</button></th>
-                                <th class="th-tabla num" data-tipo="numero"><button type="button">Con <?= e($n($ind['umbrales']['segundo_aviso']['umbral'] ?? 20)) ?>+</button></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($data['ranking_cursos'] as $c): ?>
-                                <tr>
-                                    <td data-valor="<?= e($c['division']) ?>"><a class="reportes-link" href="<?= e($urlCon(['curso_id' => $c['curso_id'], 'pag' => null])) ?>"><span class="badge-curso"><?= e($c['division'] . '°') ?></span></a> <span class="texto-gris"><?= e($c['especialidad'] ?? '') ?></span></td>
-                                    <td><?= e(ucfirst((string) $c['turno'])) ?></td>
-                                    <td class="num" data-valor="<?= $c['dias_con_clase'] ?>"><?= $c['dias_con_clase'] ?></td>
-                                    <td class="num" data-valor="<?= $c['alumnos'] ?>"><?= $c['alumnos'] ?></td>
-                                    <td class="num" data-valor="<?= $c['presentes'] ?>"><?= e($n($c['presentes'])) ?></td>
-                                    <td class="num" data-valor="<?= $c['faltas'] ?>"><?= e($n($c['faltas'])) ?></td>
-                                    <td class="num" data-valor="<?= $c['porcentaje'] ?>"><?= e($n($c['porcentaje'])) ?>%</td>
-                                    <td class="num" data-valor="<?= $c['porcentaje_ausentismo'] ?>"><strong><?= e($n($c['porcentaje_ausentismo'])) ?>%</strong></td>
-                                    <td class="num" data-valor="<?= $c['tardes'] ?>"><?= $c['tardes'] ?></td>
-                                    <td class="num" data-valor="<?= $c['retiros'] ?>"><?= $c['retiros'] ?></td>
-                                    <td class="num" data-valor="<?= $c['alumnos_segundo_aviso'] ?>"><?= $c['alumnos_segundo_aviso'] ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
             <?php endif; ?>
 
             <script>
@@ -366,7 +245,6 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     'cursos' => array_map(fn($c) => ['etiqueta' => $c['division'] . '°', 'especialidad' => $c['especialidad'], 'ausentismo' => $c['porcentaje_ausentismo']], $g['cursos']),
                     'materias' => $g['materias'],
                     'dias' => $g['dias_semana'],
-                    'tramos' => $g['tramos'],
                 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
             </script>
 <?php endif; ?>
@@ -376,4 +254,4 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
 <script src="<?= url('assets/js/detalle-dia.js?v=4') ?>"></script>
-<script src="<?= url('assets/js/reportes.js?v=3') ?>"></script>
+<script src="<?= url('assets/js/reportes.js?v=4') ?>"></script>

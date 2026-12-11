@@ -227,7 +227,7 @@ class Estadisticas {
      * "Mis faltas por materia" del alumno, CalculadoraFaltas::PESOS).
      * @return list<array{materia: string, clases: int, faltas: float, porcentaje: ?float}>
      */
-    public static function faltasPorMateria(array $f, int $limite = 12): array {
+    public static function faltasPorMateria(array $f): array {
         $params = [];
         $sql = "SELECT m.nombre AS materia, det.estado, COUNT(*) AS n
                 FROM detalles_asistencia det
@@ -249,46 +249,21 @@ class Estadisticas {
         $filas = array_map(fn($m) => $m + ['porcentaje' => CalculadoraFaltas::porcentajeAsistencia($m['clases'], $m['faltas'])], array_values($porMateria));
         foreach ($filas as &$m) $m['faltas'] = round($m['faltas'], 2);
         unset($m);
-        usort($filas, fn($a, $b) => [$b['faltas'], $a['materia']] <=> [$a['faltas'], $b['materia']]);
-        return array_slice($filas, 0, $limite);
-    }
-
-    /**
-     * Alumnos por tramo de faltas en el período (0–9, 10–19, 20–27, 28 o
-     * más, según los umbrales configurados).
-     * @return list<array{tramo: string, desde: float, alumnos: int}>
-     */
-    public static function tramos(array $f): array {
-        $u = array_values(array_map('floatval', NotificacionFaltas::umbrales()));
-        sort($u);
-        $limites = array_merge([0.0], $u);
-        $tramos = [];
-        foreach ($limites as $i => $desde) {
-            $hasta = $limites[$i + 1] ?? null;
-            $etiqueta = $hasta === null ? self::num($desde) . ' o más' : self::num($desde) . '–' . self::num($hasta - 1);
-            $tramos[] = ['tramo' => $etiqueta, 'desde' => $desde, 'hasta' => $hasta, 'alumnos' => 0];
-        }
-        foreach (self::faltasPorAlumno($f) as $a) {
-            foreach (array_reverse(array_keys($tramos)) as $i) {
-                if ($a['faltas'] >= $tramos[$i]['desde']) { $tramos[$i]['alumnos']++; break; }
-            }
-        }
-        return array_map(fn($t) => ['tramo' => $t['tramo'], 'desde' => $t['desde'], 'alumnos' => $t['alumnos']], $tramos);
+        // En orden alfabético (no es un ranking): todas las materias con clases en el período.
+        usort($filas, fn($a, $b) => strcoll($a['materia'], $b['materia']));
+        return $filas;
     }
 
     // ------------------------------------------------------------------
-    // Rankings
+    // Alumnos del período (para el detalle de un alumno)
     // ------------------------------------------------------------------
 
-    public const ORDENES_ALUMNOS = ['faltas', 'porcentaje', 'alumno', 'curso', 'tardes', 'retiros', 'justificadas', 'dias', 'presentes'];
-
     /**
-     * Todos los alumnos con tomas en el período, con días con clase de su
-     * curso, presentes (días que asistió), faltas, % de asistencia, faltas
-     * justificadas, llegadas tarde y retiros, ordenados por $orden ($dir:
-     * asc | desc).
+     * Resumen de cada alumno con tomas en el período: días con clase de su
+     * curso, presentes, faltas, % de asistencia, faltas justificadas,
+     * llegadas tarde y retiros. Lo usa el detalle de un alumno.
      */
-    public static function rankingAlumnos(array $f, string $orden = 'faltas', string $dir = 'desc'): array {
+    public static function resumenAlumnos(array $f): array {
         $porCurso = Reporte::faltasPorCursoYAlumno($f);
         if (!$porCurso) return [];
         $diasCurso = Reporte::diasConClasePorCurso(array_keys($porCurso), $f);
@@ -329,7 +304,6 @@ class Estadisticas {
                 'dni' => $p['dni'],
                 'curso_id' => $a['curso_id'],
                 'curso' => $c['etiqueta'],
-                'curso_orden' => sprintf('%02d-%02d', $c['anio'], $c['division']),
                 'especialidad' => $c['especialidad'],
                 'dias' => $a['dias_curso'],
                 'presentes' => $presentes[$id]['presentes'] ?? 0,
@@ -340,27 +314,6 @@ class Estadisticas {
                 'retiros' => $conteos[$id]['retiros'] ?? 0,
             ];
         }
-        return self::ordenar($filas, $orden, $dir);
-    }
-
-    /** Cursos con tomas en el período: asistencia, presentes, faltas, tardes, retiros y alumnos en cada umbral. */
-    public static function rankingCursos(array $f): array {
-        $conteos = self::conteosAgrupados($f, 'reg.curso_id');
-        $porCurso = Reporte::faltasPorCursoYAlumno($f);
-        $presentes = Reporte::presentesPorCursoYAlumno($f);
-        $umbrales = NotificacionFaltas::umbrales();
-        $segundoAviso = (float) ($umbrales['segundo_aviso'] ?? 20);
-        $filas = [];
-        foreach (Reporte::asistenciaPorCurso($f) as $c) {
-            $id = $c['curso_id'];
-            $filas[] = $c + [
-                'presentes' => array_sum(array_column($presentes[$id] ?? [], 'presentes')),
-                'tardes' => $conteos[$id]['tardes'] ?? 0,
-                'retiros' => $conteos[$id]['retiros'] ?? 0,
-                'alumnos_segundo_aviso' => count(array_filter($porCurso[$id] ?? [], fn($a) => $a['faltas'] >= $segundoAviso)),
-            ];
-        }
-        usort($filas, fn($a, $b) => [$b['porcentaje_ausentismo'], $a['division']] <=> [$a['porcentaje_ausentismo'], $b['division']]);
         return $filas;
     }
 
@@ -391,7 +344,7 @@ class Estadisticas {
         $desde = $f['fecha_desde'] ?: "$ciclo-01-01";
         $hasta = $f['fecha_hasta'] ?: "$ciclo-12-31";
 
-        $fila = self::rankingAlumnos($f)[0] ?? null;
+        $fila = self::resumenAlumnos($f)[0] ?? null;
         $resumen = [
             'dias' => $fila['dias'] ?? 0,
             'presentes' => $fila['presentes'] ?? 0,
@@ -509,20 +462,6 @@ class Estadisticas {
                                      'division' => (int) $c['division'], 'turno' => $c['turno'], 'especialidad' => $c['especialidad']];
         }
         return $cache;
-    }
-
-    /** Ordena filas por una clave; a igual valor, por alumno o curso. */
-    public static function ordenar(array $filas, string $orden, string $dir): array {
-        $orden = in_array($orden, self::ORDENES_ALUMNOS, true) ? $orden : 'faltas';
-        $campo = $orden === 'curso' ? 'curso_orden' : $orden;
-        $signo = $dir === 'asc' ? 1 : -1;
-        usort($filas, function ($a, $b) use ($campo, $signo) {
-            $va = $a[$campo] ?? null;
-            $vb = $b[$campo] ?? null;
-            $cmp = is_string($va) ? strcoll((string) $va, (string) $vb) : ($va <=> $vb);
-            return $cmp !== 0 ? $cmp * $signo : strcoll($a['alumno'] ?? '', $b['alumno'] ?? '');
-        });
-        return $filas;
     }
 
     /** 10 → "10", 2.5 → "2,5", 47292 → "47292" (sin punto de miles, como en los paneles). */

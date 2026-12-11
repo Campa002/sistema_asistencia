@@ -58,15 +58,14 @@ foreach ($fechasConDatos as $fecha) {
 }
 
 // Ausentismo por curso en el mismo período de la tendencia: todos los
-// cursos con tomas (de mayor a menor ausentismo) y, al final, cuántos no
-// tuvieron tomas. Mismo cálculo que Reportes.
+// cursos con tomas, en orden de curso (1° 1ª, 1° 2ª...), y al final cuántos
+// no tuvieron tomas. Mismo cálculo que Reportes.
 $ausentismoPorCurso = [];
 $cursosSinTomas = 0;
 $periodoDesde = $fechasConDatos[0] ?? null;
 $periodoHasta = $fechasConDatos ? end($fechasConDatos) : null;
 if ($periodoDesde) {
     $ausentismoPorCurso = Reporte::asistenciaPorCurso(['fecha_desde' => $periodoDesde, 'fecha_hasta' => $periodoHasta]);
-    usort($ausentismoPorCurso, fn($a, $b) => $b['porcentaje_ausentismo'] <=> $a['porcentaje_ausentismo'] ?: strcmp($a['division'], $b['division']));
     $cursosSinTomas = max(0, (int) $cursos_activos - count($ausentismoPorCurso));
 }
 $linkReportes = $periodoDesde
@@ -183,7 +182,7 @@ $linkReportes = $periodoDesde
                                 <a href="<?= e($linkReportes) ?>" class="card-action-btn" style="text-decoration: none;" id="link-ausentismo-reportes">Ver en Reportes</a>
                             </div>
                             <?php if ($periodoDesde): ?>
-                                <p style="color: #6C757D; font-size: 13px; margin: 0 0 12px;">Del <?= e(date('d/m/Y', strtotime($periodoDesde))) ?> al <?= e(date('d/m/Y', strtotime($periodoHasta))) ?> (últimos días con tomas), de mayor a menor ausentismo.</p>
+                                <p style="color: #6C757D; font-size: 13px; margin: 0 0 12px;">Del <?= e(date('d/m/Y', strtotime($periodoDesde))) ?> al <?= e(date('d/m/Y', strtotime($periodoHasta))) ?> (últimos días con tomas), en orden de curso.</p>
                             <?php endif; ?>
                             <?php if (empty($ausentismoPorCurso)): ?>
                                 <p style="color: #6C757D;">Sin datos suficientes todavía.</p>

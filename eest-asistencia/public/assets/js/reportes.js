@@ -1,5 +1,5 @@
-// Admin → Reportes: gráficos (Chart.js local), búsqueda de alumno con
-// autocompletado, rango de fechas libre, orden del ranking de cursos y
+// Admin → Reportes: gráficos (Chart.js local), filtros que dependen entre
+// sí, búsqueda de alumno con autocompletado, rango de fechas libre y
 // calendario con detalle del día en el detalle del alumno.
 // Requiere esc() de app.js; el calendario y el detalle del día, detalle-dia.js.
 (function () {
@@ -10,8 +10,6 @@
   const TINTA = '#071D3A';
   const GRIS = '#6C757D';
   const GRILLA = '#EEF1F4';
-  // Escala secuencial de un solo tono (de claro a oscuro) para los tramos.
-  const SECUENCIA = ['#AED6F1', '#5DADE2', '#2E86C1', '#1B4F72'];
 
   const numero = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2, useGrouping: false });
   const fmt = function (v) { return v === null || v === undefined ? '-' : numero.format(v); };
@@ -52,6 +50,10 @@
     config.plugins.tooltip.callbacks = {
       label: o.tooltip || function (ctx) { return fmt(ctx.raw) + (o.sufijo || ''); }
     };
+    // Barras horizontales: el alto alcanza para todas las filas (cursos, materias).
+    if (horizontal && lienzo.parentElement) {
+      lienzo.parentElement.style.height = Math.max(220, etiquetas.length * 22 + 40) + 'px';
+    }
     new Chart(lienzo, {
       type: 'bar',
       data: {
@@ -141,13 +143,6 @@
         }
       });
 
-    barras('chart-tramos',
-      d.tramos.map(function (t) { return t.tramo + ' faltas'; }),
-      d.tramos.map(function (t) { return t.alumnos; }),
-      {
-        colores: d.tramos.map(function (_, i) { return SECUENCIA[Math.min(i, SECUENCIA.length - 1)]; }),
-        tooltip: function (ctx) { return fmt(ctx.raw) + (ctx.raw === 1 ? ' alumno' : ' alumnos'); }
-      });
   }
 
   // ── Rango de fechas libre: al cambiar una fecha, el período pasa a "Rango" ──
@@ -267,39 +262,102 @@
     campo.addEventListener('blur', function () { setTimeout(cerrar, 150); });
   }
 
-  // ── Tablas que se ordenan en el navegador (ranking de cursos) ──
-  function iniciarOrden() {
-    document.querySelectorAll('.tabla-ordenable').forEach(function (tabla) {
-      const cuerpo = tabla.tBodies[0];
-      tabla.querySelectorAll('thead th').forEach(function (th, col) {
-        const boton = th.querySelector('button');
-        if (!boton) return;
-        boton.addEventListener('click', function () {
-          const actual = th.getAttribute('aria-sort');
-          const dir = actual === 'descending' ? 'ascending' : (actual === 'ascending' ? 'descending' : (th.dataset.tipo === 'numero' ? 'descending' : 'ascending'));
-          tabla.querySelectorAll('thead th').forEach(function (otro) {
-            otro.removeAttribute('aria-sort');
-            const b = otro.querySelector('button');
-            if (b) b.textContent = b.textContent.replace(/ [▲▼]$/, '');
-          });
-          th.setAttribute('aria-sort', dir);
-          boton.textContent += dir === 'ascending' ? ' ▲' : ' ▼';
-          const valor = function (fila) {
-            const celda = fila.cells[col];
-            const v = celda.dataset.valor !== undefined ? celda.dataset.valor : celda.textContent.trim();
-            return th.dataset.tipo === 'numero' ? parseFloat(v) || 0 : v;
-          };
-          const filas = Array.prototype.slice.call(cuerpo.rows);
-          filas.sort(function (a, b) {
-            const va = valor(a);
-            const vb = valor(b);
-            const cmp = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'es', { numeric: true });
-            return dir === 'ascending' ? cmp : -cmp;
-          });
-          filas.forEach(function (f) { cuerpo.appendChild(f); });
-        });
+  // ── Filtros que dependen entre sí ──
+  // - Año y curso no van juntos: el curso ya dice el año.
+  // - El año limita la especialidad (1° a 3° Ciclo Básico; 4° a 7° las demás)
+  //   y la especialidad limita los años y los cursos.
+  // - Con una materia solo quedan año y especialidad (los de la materia).
+  function iniciarReglasFiltros() {
+    const anio = byId('filtro-anio');
+    const esp = byId('filtro-especialidad');
+    const curso = byId('filtro-curso');
+    const materia = byId('filtro-materia');
+    const alumnoTexto = byId('buscar-alumno');
+    const alumnoId = byId('alumno_id');
+    if (!anio || !esp || !curso || !materia) return;
+
+    const opcion = function (select) { return select.options[select.selectedIndex] || null; };
+    const esBasico = function (id) {
+      const op = Array.prototype.find.call(esp.options, function (o) { return o.value === String(id); });
+      return op ? op.dataset.basico === '1' : null;
+    };
+    function mostrar(op, visible) { op.hidden = !visible; op.disabled = !visible; }
+    function limpiarSiOculta(select) {
+      const op = opcion(select);
+      if (op && op.value && op.disabled) select.value = '';
+    }
+
+    function aplicar(origen) {
+      // Lo que se eligió completa a los demás.
+      if (origen === 'materia' && materia.value) {
+        const m = opcion(materia);
+        if (m.dataset.anio) anio.value = m.dataset.anio;
+        if (m.dataset.especialidad) esp.value = m.dataset.especialidad;
+        else if (esp.value && esBasico(esp.value) === (Number(m.dataset.anio) >= 4)) esp.value = '';
+      }
+      if (origen === 'curso' && curso.value) esp.value = opcion(curso).dataset.especialidad || esp.value;
+
+      const conMateria = Boolean(materia.value);
+      // El año elegido o, con un curso, el año de ese curso.
+      const a = Number(anio.value) || (curso.value ? Number(opcion(curso).dataset.anio) || 0 : 0);
+
+      // Especialidad según el año.
+      Array.prototype.forEach.call(esp.options, function (op) {
+        if (!op.value) return;
+        const basico = op.dataset.basico === '1';
+        mostrar(op, !a || (a <= 3 ? basico : !basico));
       });
+      limpiarSiOculta(esp);
+      const e = esp.value;
+      const eBasico = e ? esBasico(e) : null;
+
+      // Años según la especialidad.
+      Array.prototype.forEach.call(anio.options, function (op) {
+        if (!op.value) return;
+        const n = Number(op.value);
+        mostrar(op, eBasico === null || (eBasico ? n <= 3 : n >= 4));
+      });
+      limpiarSiOculta(anio);
+
+      // Cursos según la especialidad.
+      Array.prototype.forEach.call(curso.options, function (op) {
+        if (!op.value) return;
+        mostrar(op, !e || op.dataset.especialidad === e);
+      });
+      limpiarSiOculta(curso);
+
+      // Materias según el año y la especialidad.
+      Array.prototype.forEach.call(materia.options, function (op) {
+        if (!op.value) return;
+        const mAnio = Number(op.dataset.anio) || 0;
+        const mEsp = op.dataset.especialidad;
+        const anioOk = !a || !mAnio || mAnio === a;
+        let espOk = true;
+        if (e) espOk = mEsp ? mEsp === e : (!mAnio || (mAnio >= 4) === !eBasico);
+        mostrar(op, anioOk && espOk);
+      });
+      limpiarSiOculta(materia);
+
+      // Año y curso no van juntos; con una materia, ni curso ni alumno.
+      if (materia.value) { curso.value = ''; if (alumnoId) alumnoId.value = ''; if (alumnoTexto) alumnoTexto.value = ''; }
+      if (anio.value) curso.value = '';
+      if (curso.value) anio.value = '';
+      curso.disabled = Boolean(anio.value) || Boolean(materia.value);
+      anio.disabled = Boolean(curso.value);
+      if (alumnoTexto) {
+        alumnoTexto.disabled = Boolean(materia.value);
+        alumnoTexto.placeholder = materia.value ? 'No se usa con una materia' : 'Apellido, nombre o DNI';
+      }
+      curso.title = curso.disabled ? (materia.value ? 'Con una materia no se elige curso' : 'Con un año elegido no se elige curso') : '';
+      anio.title = anio.disabled ? 'Con un curso elegido no se elige año' : '';
+      if (conMateria && !materia.value) aplicar('');
+    }
+
+    [['anio', anio], ['especialidad', esp], ['curso', curso], ['materia', materia]].forEach(function (par) {
+      par[1].addEventListener('change', function () { aplicar(par[0]); });
     });
+    window.addEventListener('pageshow', function () { aplicar(''); });
+    aplicar('');
   }
 
   // ── Detalle del alumno: calendario y detalle del día ──
@@ -332,7 +390,7 @@
     iniciarRango();
     iniciarEnvio();
     iniciarBuscador();
-    iniciarOrden();
+    iniciarReglasFiltros();
     if (window.REPORTES_DATOS) iniciarGraficos(window.REPORTES_DATOS);
     if (window.REPORTES_ALUMNO) iniciarAlumno(window.REPORTES_ALUMNO);
   });

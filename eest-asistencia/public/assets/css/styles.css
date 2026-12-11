@@ -2282,7 +2282,8 @@ textarea.form-control { resize: vertical; }
 .reportes-graficos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
 .reportes-grafico { margin: 0; padding: 22px; min-width: 0; grid-column: span 2; }
 .reportes-grafico--ancho { grid-column: 1 / -1; }
-#grafico-cursos, #grafico-materias, #grafico-dias, #grafico-tramos { grid-column: span 3; }
+/* Reportes: cada gráfico a lo ancho (las barras de cursos y materias toman el alto que necesitan). */
+#grafico-cursos, #grafico-materias, #grafico-dias { grid-column: 1 / -1; }
 .reportes-grafico figcaption { margin-bottom: 12px; }
 .reportes-lienzo { position: relative; height: 260px; }
 .reportes-lienzo--cursos { height: 520px; }

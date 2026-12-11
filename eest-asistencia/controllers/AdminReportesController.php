@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../models/Curso.php';
 require_once __DIR__ . '/../models/Reporte.php';
 require_once __DIR__ . '/../models/Estadisticas.php';
 require_once __DIR__ . '/../models/DetalleDia.php';
@@ -23,10 +24,9 @@ class AdminReportesController {
         'ciclo' => 'Ciclo lectivo',
         'personalizado' => 'Rango',
     ];
-    public const POR_PAGINA = 25;
 
     /** Parámetros de la URL que forman los filtros (además de periodo y fechas). */
-    private const CLAVES_FILTRO = ['anio', 'especialidad_id', 'curso_id', 'materia_id', 'preceptor_id', 'alumno_id'];
+    private const CLAVES_FILTRO = ['anio', 'especialidad_id', 'curso_id', 'materia_id', 'alumno_id'];
 
     // ------------------------------------------------------------------
     // Página
@@ -53,20 +53,10 @@ class AdminReportesController {
 
         $datos['vista'] = 'general';
         $datos += self::tablero($filtros, $f);
-
-        $orden = in_array($filtros['orden'], Estadisticas::ORDENES_ALUMNOS, true) ? $filtros['orden'] : 'faltas';
-        $ranking = Estadisticas::rankingAlumnos($f, $orden, $filtros['dir']);
-        $total = count($ranking);
-        $paginas = max(1, (int) ceil($total / self::POR_PAGINA));
-        $pagina = min(max(1, $filtros['pag']), $paginas);
-        $datos['ranking_alumnos'] = array_slice($ranking, ($pagina - 1) * self::POR_PAGINA, self::POR_PAGINA);
-        $datos['paginacion'] = ['pagina' => $pagina, 'paginas' => $paginas, 'total' => $total,
-                                'desde' => $total ? ($pagina - 1) * self::POR_PAGINA + 1 : 0,
-                                'hasta' => min($total, $pagina * self::POR_PAGINA)];
         return $datos;
     }
 
-    /** Indicadores, variaciones, gráficos y ranking de cursos (página y exportaciones). */
+    /** Indicadores, variaciones y gráficos (página y exportaciones). */
     private static function tablero(array $filtros, array $f): array {
         $indicadores = Estadisticas::indicadores($f);
         $anterior = Estadisticas::periodoAnterior($filtros['periodo'], $filtros['fecha_desde'], $filtros['fecha_hasta']);
@@ -80,9 +70,7 @@ class AdminReportesController {
                 'cursos' => Reporte::asistenciaPorCurso($f),
                 'dias_semana' => Estadisticas::faltasPorDiaSemana($f),
                 'materias' => Estadisticas::faltasPorMateria($f),
-                'tramos' => Estadisticas::tramos($f),
             ],
-            'ranking_cursos' => Estadisticas::rankingCursos($f),
         ];
     }
 
@@ -171,22 +159,6 @@ class AdminReportesController {
             $fila(['Período anterior', self::fecha($t['periodo_anterior']['desde']) . ' al ' . self::fecha($t['periodo_anterior']['hasta'])]);
         }
 
-        $fila([]);
-        $fila(['Ranking de alumnos']);
-        $fila(['Alumno', 'Curso', 'Especialidad', 'Días con clase', 'Presentes', 'Faltas', 'Asistencia %', 'Faltas justificadas', 'Llegadas tarde', 'Retiros']);
-        foreach (Estadisticas::rankingAlumnos($f, $filtros['orden'], $filtros['dir']) as $a) {
-            $fila([$a['alumno'], $a['curso'], $a['especialidad'] ?? '-', $a['dias'], $n($a['presentes']), $n($a['faltas']), $n($a['porcentaje']),
-                   $n($a['justificadas']), $a['tardes'], $a['retiros']]);
-        }
-
-        $fila([]);
-        $fila(['Ranking de cursos']);
-        $fila(['Curso', 'Especialidad', 'Turno', 'Días con clase', 'Alumnos', 'Presentes', 'Faltas', 'Asistencia %', 'Ausentismo %', 'Llegadas tarde', 'Retiros', 'Alumnos con ' . self::num(NotificacionFaltas::umbrales()['segundo_aviso'] ?? 20) . '+ faltas']);
-        foreach ($t['ranking_cursos'] as $c) {
-            $fila([$c['division'] . '°', $c['especialidad'] ?? '-', ucfirst((string) $c['turno']), $c['dias_con_clase'], $c['alumnos'], $n($c['presentes']),
-                   $n($c['faltas']), $n($c['porcentaje']), $n($c['porcentaje_ausentismo']), $c['tardes'], $c['retiros'], $c['alumnos_segundo_aviso']]);
-        }
-
         $g = $t['graficos'];
         $fila([]);
         $fila(['Evolución de la asistencia']);
@@ -197,13 +169,13 @@ class AdminReportesController {
         $fila(['Día', 'Faltas', 'Días con clase', 'Promedio por día']);
         foreach ($g['dias_semana'] as $d) $fila([$d['dia'], $n($d['faltas']), $d['dias'], $n($d['promedio'])]);
         $fila([]);
+        $fila(['Ausentismo por curso']);
+        $fila(['Curso', 'Especialidad', 'Ausentismo %', 'Asistencia %', 'Faltas']);
+        foreach ($g['cursos'] as $c) $fila([$c['division'] . '°', $c['especialidad'] ?? '-', $n($c['porcentaje_ausentismo']), $n($c['porcentaje']), $n($c['faltas'])]);
+        $fila([]);
         $fila(['Faltas por materia']);
         $fila(['Materia', 'Clases', 'Faltas', 'Asistencia %']);
         foreach ($g['materias'] as $m) $fila([$m['materia'], $m['clases'], $n($m['faltas']), $n($m['porcentaje'])]);
-        $fila([]);
-        $fila(['Alumnos por tramo de faltas']);
-        $fila(['Tramo', 'Alumnos']);
-        foreach ($g['tramos'] as $tr) $fila([$tr['tramo'] . ' faltas', $tr['alumnos']]);
         fclose($out);
     }
 
@@ -267,9 +239,9 @@ class AdminReportesController {
         $f = self::filtrosDeCalculo($filtros);
         if ($filtros['alumno_id'] !== '') {
             $detalle = Estadisticas::detalleAlumno((int) $filtros['alumno_id'], $f);
-            $html = self::pdfHtml($filtros, null, [], $detalle);
+            $html = self::pdfHtml($filtros, null, $detalle);
         } else {
-            $html = self::pdfHtml($filtros, self::tablero($filtros, $f), Estadisticas::rankingAlumnos($f, $filtros['orden'], $filtros['dir']), null);
+            $html = self::pdfHtml($filtros, self::tablero($filtros, $f), null);
         }
 
         $options = new \Dompdf\Options();
@@ -287,7 +259,7 @@ class AdminReportesController {
     }
 
     /** HTML del PDF: encabezado institucional, período, filtros, fecha, tablas y gráficos (barras en HTML). */
-    private static function pdfHtml(array $filtros, ?array $t, array $ranking, ?array $detalle): string {
+    private static function pdfHtml(array $filtros, ?array $t, ?array $detalle): string {
         $h = fn($v) => e((string) $v);
         $html = '<html><head><meta charset="UTF-8"><style>
             @page { margin: 32px 36px 44px; }
@@ -346,45 +318,21 @@ class AdminReportesController {
         }
 
         $g = $t['graficos'];
-        // Evolución y tramos
+        // Evolución y días de la semana
         $html .= '<table class="dos-col"><tr><td class="col"><h2>Evolución de la asistencia</h2>' . self::pdfBarras(
             array_map(fn($e) => [$e['etiqueta'], $e['faltas'], self::num($e['porcentaje'] ?? 0) . '% · ' . self::num($e['faltas']) . ' f.'], $g['evolucion']), null, true)
             . '<div class="nota">La barra muestra las faltas de cada período; el texto, el % de asistencia y las faltas.</div></td>'
-            . '<td class="col"><h2>Alumnos por tramo de faltas</h2>' . self::pdfBarras(
-            array_map(fn($tr) => [$tr['tramo'] . ' faltas', $tr['alumnos'], (string) $tr['alumnos']], $g['tramos']), null, true)
-            . '<h2>Faltas por día de la semana</h2>' . self::pdfBarras(
+            . '<td class="col"><h2>Faltas por día de la semana</h2>' . self::pdfBarras(
             array_map(fn($d) => [$d['dia'], $d['promedio'], self::num($d['promedio']) . ' por día'], $g['dias_semana']), null, true)
             . '</td></tr></table>';
 
+        // Ausentismo por curso (en orden de curso) y faltas por materia (en orden alfabético)
         $html .= '<table class="dos-col"><tr><td class="col"><h2>Ausentismo por curso</h2>' . self::pdfBarras(
-            array_map(fn($c) => [$c['division'] . '° ' . ($c['especialidad'] ?? ''), $c['porcentaje_ausentismo'], self::num($c['porcentaje_ausentismo']) . '%'], $t['ranking_cursos']), null, true)
+            array_map(fn($c) => [$c['division'] . '° ' . ($c['especialidad'] ?? ''), $c['porcentaje_ausentismo'], self::num($c['porcentaje_ausentismo']) . '%'], $g['cursos']), null, true)
             . '</td><td class="col"><h2>Faltas por materia</h2>' . self::pdfBarras(
             array_map(fn($m) => [$m['materia'], $m['faltas'], self::num($m['faltas'])], $g['materias']), null, true)
             . '</td></tr></table>';
-
-        // Ranking de cursos
-        $html .= '<h2>Ranking de cursos (de mayor a menor ausentismo)</h2><table><thead><tr><th>Curso</th><th>Especialidad</th><th>Turno</th>'
-            . '<th class="num">Días</th><th class="num">Alumnos</th><th class="num">Presentes</th><th class="num">Faltas</th><th class="num">Asist. %</th><th class="num">Ausent. %</th>'
-            . '<th class="num">Tardes</th><th class="num">Retiros</th><th class="num">Con ' . $h(self::num(NotificacionFaltas::umbrales()['segundo_aviso'] ?? 20)) . '+</th></tr></thead><tbody>';
-        foreach ($t['ranking_cursos'] as $c) {
-            $html .= '<tr><td>' . $h($c['division'] . '°') . '</td><td>' . $h($c['especialidad'] ?? '-') . '</td><td>' . $h(ucfirst((string) $c['turno'])) . '</td>'
-                . '<td class="num">' . $c['dias_con_clase'] . '</td><td class="num">' . $c['alumnos'] . '</td><td class="num">' . $h(self::num($c['presentes'])) . '</td><td class="num">' . $h(self::num($c['faltas'])) . '</td>'
-                . '<td class="num">' . $h(self::num($c['porcentaje'])) . '</td><td class="num">' . $h(self::num($c['porcentaje_ausentismo'])) . '</td>'
-                . '<td class="num">' . $c['tardes'] . '</td><td class="num">' . $c['retiros'] . '</td><td class="num">' . $c['alumnos_segundo_aviso'] . '</td></tr>';
-        }
-        if (!$t['ranking_cursos']) $html .= '<tr><td colspan="12" class="vacio">Sin tomas en el período.</td></tr>';
-        $html .= '</tbody></table>';
-
-        // Ranking de alumnos
-        $html .= '<h2>Ranking de alumnos</h2><table><thead><tr><th>#</th><th>Alumno</th><th>Curso</th><th class="num">Días</th><th class="num">Pres.</th>'
-            . '<th class="num">Faltas</th><th class="num">Asist. %</th><th class="num">Justif.</th><th class="num">Tardes</th><th class="num">Retiros</th></tr></thead><tbody>';
-        foreach ($ranking as $pos => $a) {
-            $html .= '<tr><td>' . ($pos + 1) . '</td><td>' . $h($a['alumno']) . '</td><td>' . $h($a['curso'] . ' ' . ($a['especialidad'] ?? '')) . '</td>'
-                . '<td class="num">' . $a['dias'] . '</td><td class="num">' . $h(self::num($a['presentes'])) . '</td><td class="num">' . $h(self::num($a['faltas'])) . '</td><td class="num">' . $h(self::num($a['porcentaje'] ?? 0)) . '</td>'
-                . '<td class="num">' . $h(self::num($a['justificadas'])) . '</td><td class="num">' . $a['tardes'] . '</td><td class="num">' . $a['retiros'] . '</td></tr>';
-        }
-        if (!$ranking) $html .= '<tr><td colspan="10" class="vacio">Sin tomas en el período.</td></tr>';
-        return $html . '</tbody></table></body></html>';
+        return $html . '</body></html>';
     }
 
     private static function pdfAlumno(array $d): string {
@@ -496,7 +444,11 @@ class AdminReportesController {
 
     /**
      * Filtros de la URL (GET) o del formulario de exportación (POST),
-     * validados: período, fechas resueltas, filtros y orden del ranking.
+     * validados: período, fechas resueltas y filtros, con las mismas reglas
+     * que el formulario: año y curso no van juntos (el curso ya dice el
+     * año); con una materia solo valen año y especialidad; y la
+     * especialidad tiene que corresponder al año (1° a 3° Ciclo Básico,
+     * 4° a 7° las demás).
      */
     public static function filtrosDesdeRequest(): array {
         $periodo = (string) input('periodo', 'ciclo');
@@ -512,9 +464,18 @@ class AdminReportesController {
             $v = trim((string) input($k, ''));
             $filtros[$k] = ctype_digit($v) ? $v : '';
         }
-        $filtros['orden'] = in_array(input('orden', ''), Estadisticas::ORDENES_ALUMNOS, true) ? (string) input('orden') : 'faltas';
-        $filtros['dir'] = input('dir', '') === 'asc' ? 'asc' : (input('dir', '') === 'desc' ? 'desc' : ($filtros['orden'] === 'alumno' || $filtros['orden'] === 'curso' ? 'asc' : 'desc'));
-        $filtros['pag'] = max(1, (int) input('pag', 1));
+        if ($filtros['materia_id'] !== '') {
+            $filtros['curso_id'] = '';
+            $filtros['alumno_id'] = '';
+        }
+        if ($filtros['curso_id'] !== '') $filtros['anio'] = '';
+        if ($filtros['anio'] !== '' && $filtros['especialidad_id'] !== '') {
+            $basico = null;
+            foreach (Reporte::getEspecialidades() as $esp) {
+                if ((string) $esp['id'] === $filtros['especialidad_id']) $basico = Curso::esCicloBasico($esp);
+            }
+            if ($basico === null || $basico !== ((int) $filtros['anio'] <= 3)) $filtros['especialidad_id'] = '';
+        }
         return $filtros;
     }
 
@@ -551,7 +512,7 @@ class AdminReportesController {
         }
     }
 
-    /** Filtros en el formato de Reporte/Estadisticas (sin período, orden ni página). */
+    /** Filtros en el formato de Reporte/Estadisticas (sin el período). */
     public static function filtrosDeCalculo(array $filtros): array {
         $f = ['fecha_desde' => $filtros['fecha_desde'], 'fecha_hasta' => $filtros['fecha_hasta']];
         foreach (self::CLAVES_FILTRO as $k) {
@@ -570,9 +531,6 @@ class AdminReportesController {
         foreach (self::CLAVES_FILTRO as $k) {
             if ($filtros[$k] !== '') $params[$k] = $filtros[$k];
         }
-        if ($filtros['orden'] !== 'faltas') $params['orden'] = $filtros['orden'];
-        if (isset($cambios['orden']) || $filtros['orden'] !== 'faltas') $params['dir'] = $filtros['dir'];
-        if ($filtros['pag'] > 1) $params['pag'] = $filtros['pag'];
         foreach ($cambios as $k => $v) {
             if ($v === null) unset($params[$k]); else $params[$k] = $v;
         }
@@ -585,7 +543,6 @@ class AdminReportesController {
             'especialidades' => Reporte::getEspecialidades(),
             'cursos' => Reporte::getCursos(),
             'materias' => Reporte::getMaterias(),
-            'preceptores' => Reporte::getPreceptores(),
         ];
     }
 
@@ -608,7 +565,6 @@ class AdminReportesController {
         if ($filtros['especialidad_id'] !== '') $l[] = 'Especialidad: ' . ($buscar(Reporte::getEspecialidades(), $filtros['especialidad_id'], fn($x) => $x['nombre']) ?? '-');
         if ($filtros['curso_id'] !== '') $l[] = 'Curso: ' . ($buscar(Reporte::getCursos(), $filtros['curso_id'], fn($x) => $x['anio'] . '° ' . $x['division'] . '° ' . ($x['especialidad_nombre'] ?? '')) ?? '-');
         if ($filtros['materia_id'] !== '') $l[] = 'Materia: ' . ($buscar(Reporte::getMaterias(), $filtros['materia_id'], fn($x) => $x['nombre']) ?? '-');
-        if ($filtros['preceptor_id'] !== '') $l[] = 'Preceptor: ' . ($buscar(Reporte::getPreceptores(), $filtros['preceptor_id'], fn($x) => $x['apellido'] . ', ' . $x['nombre']) ?? '-');
         if ($filtros['alumno_id'] !== '') {
             $stmt = Database::getConnection()->prepare("SELECT nombre, apellido FROM usuarios WHERE id = ? AND rol = 'alumno'");
             $stmt->execute([(int) $filtros['alumno_id']]);
