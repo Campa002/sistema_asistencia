@@ -183,19 +183,37 @@ server {
     }
 
     # Nunca servir carpetas internas aunque se apunte mal el root.
-    location ~ ^/(config|controllers|models|views|includes|sql|backups|vendor|tests|docs)/ { deny all; }
+    location ~ ^/(config|controllers|models|views|includes|sql|backups|uploads|vendor|tests|docs)/ { deny all; }
 }
 ```
 
 Importante: si el `root` apunta a la carpeta del proyecto y no a
-`public/`, las carpetas `config/`, `sql/`, `backups/`, etc. quedan
-expuestas por URL. Con Apache pasa lo mismo: apuntar siempre a `public/`
+`public/`, las carpetas `config/`, `sql/`, `backups/`, `uploads/`, etc.
+quedan expuestas por URL (`uploads/.htaccess` igual bloquea esa carpeta en
+Apache). Con Apache pasa lo mismo: apuntar siempre a `public/`
 o bloquear esas carpetas.
 
 ### HTTPS
 
 La PWA (instalación y service worker) necesita HTTPS en el servidor real
 (en `localhost` funciona sin HTTPS).
+
+### Archivos de justificaciones (`uploads/`)
+
+El Padre/Tutor adjunta a cada justificación un PDF, JPG o PNG. Se guardan
+en `uploads/justificaciones/` (fuera de `public/`, con nombre aleatorio) y
+solo se descargan desde la aplicación, por
+`index.php?page=justificacion_archivo&id=N`, que controla quién puede verlos
+(Admin, Directivo, el Preceptor del curso, los tutores vinculados del alumno
+y el alumno). En el servidor:
+
+- La carpeta `uploads/` tiene que poder escribirla el usuario de PHP
+  (`uploads/justificaciones/` se crea sola la primera vez).
+- El tamaño máximo es 5 MB, o menos si `upload_max_filesize` o
+  `post_max_size` de PHP son menores (en XAMPP vienen en 2M y 8M: el
+  formulario muestra el máximo real). Para permitir 5 MB, subir
+  `upload_max_filesize` a 5M en `php.ini`.
+- Incluir `uploads/` en las copias de seguridad, junto con la base.
 
 ## 6. Backups
 
@@ -216,7 +234,7 @@ restaura un backup de MariaDB en MySQL, borrar esa línea antes.
 ## 7. Qué no subir nunca
 
 - `config/*.local.php`, `.env` (credenciales).
-- Contenido de `backups/` (datos reales de alumnos).
+- Contenido de `backups/` y de `uploads/` (datos reales de alumnos).
 - Dumps con datos reales: el repositorio solo tiene `eest_asistencia.sql`,
   que tiene los datos de la escuela (cursos, horario, preceptores) y datos
   demo ficticios. Si se regenera, usar `scripts/generar_sql_completo.php`

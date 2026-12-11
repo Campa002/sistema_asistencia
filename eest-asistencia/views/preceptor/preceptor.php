@@ -1,6 +1,7 @@
 <?php
 require_role('preceptor');
 require_once __DIR__ . '/../../controllers/PreceptorController.php';
+require_once __DIR__ . '/../../models/ArchivoJustificacion.php';
 
 $nombre = $_SESSION['nombre'] ?? 'Usuario';
 $apellido = $_SESSION['apellido'] ?? '';
@@ -11,7 +12,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=12">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=13">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -663,6 +664,8 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'fecha' => $j['fecha'],
       'tipo' => $j['tipo'],
       'motivo' => $j['motivo'],
+      'archivoUrl' => ArchivoJustificacion::url($j),
+      'archivoNombre' => $j['archivo_nombre'],
       'estado' => $j['estado'],
       'enviadoPor' => $j['enviado_por_nombre'] . ' ' . $j['enviado_por_apellido'] . ' (' . ucfirst(str_replace('_', ' ', $j['enviado_por_rol'])) . ')',
       'creado' => $j['created_at'],
@@ -695,6 +698,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/preceptor.js?v=25"></script>
+<script src="../public/assets/js/preceptor.js?v=26"></script>
 
 </div>

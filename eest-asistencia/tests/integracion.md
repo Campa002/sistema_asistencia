@@ -135,6 +135,18 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   Justificaciones la muestra con "Fuera de término"; al aprobarla, la
   ausencia queda "justificado".
 
+- [ ] Tutor → Justificar: el campo dice "Adjuntar archivo" (no hay
+  motivo escrito) y muestra el tamaño máximo. Sin archivo avisa; un archivo
+  que no es PDF/JPG/PNG por contenido (aunque se llame `.pdf`) o más grande
+  que el máximo se rechaza. Con un PDF se envía y aparece en
+  "Justificaciones enviadas" con el nombre del archivo como enlace.
+- [ ] El Preceptor del curso ve el enlace del archivo en Justificaciones y
+  lo abre. Otro tutor u otro preceptor que pidan
+  `index.php?page=justificacion_archivo&id=N` reciben "Archivo no
+  encontrado"; sin sesión, va al inicio de sesión.
+- [ ] `uploads/` no se sirve por URL (Apache con `uploads/.htaccess` o
+  Nginx con `root` en `public/`).
+
 ## 7. Alertas 10 / 20 / 28
 - [ ] Cargar ausencias hasta superar 10, 20 y 28 faltas (o bajar los
   umbrales en Configuración para probar rápido).

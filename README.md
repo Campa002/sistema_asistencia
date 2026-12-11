@@ -24,7 +24,7 @@ reportes.
 | **Directivo** | Aprueba vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional (por curso y fecha, alumno por alumno), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
 | **Preceptor** | Toma asistencia por materia (llegadas tarde con su hora), edita registros de cualquier mes (no hay cierre mensual), registra retiros anticipados (botón RA de la toma, con su modal), aprueba/rechaza justificaciones (también las fuera de término), mensajes con tutores y Administración. |
 | **Alumno** | Consulta su asistencia (días con clase, presentes, faltas, porcentaje y faltas por materia), el detalle de cada día con clase, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |
-| **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados (los mismos números y el mismo detalle por día que ve el alumno), envía justificaciones y conversa con el preceptor. Crea su contraseña la primera vez que pone su email en el inicio de sesión. |
+| **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados (los mismos números y el mismo detalle por día que ve el alumno), envía justificaciones (adjuntando el certificado en PDF, JPG o PNG) y conversa con el preceptor. Crea su contraseña la primera vez que pone su email en el inicio de sesión. |
 
 ## Menú de cada rol
 

@@ -168,3 +168,7 @@ hr.div { border: none; border-top: 1px solid #E9ECEF; margin: 16px 0; }
   .attend-btns { flex-wrap: wrap; }
   .retiro-fila { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Archivo adjunto de una justificación. */
+.just-archivo { color: var(--blue-accent, #0077B6); font-weight: 600; word-break: break-all; text-decoration: none; }
+.just-archivo:hover { text-decoration: underline; }

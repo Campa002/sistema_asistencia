@@ -1786,7 +1786,13 @@ function renderJustificaciones() {
       + '<span class="status-badge ' + estadoInfo[1] + '" id="just-badge-' + j.id + '">' + estadoInfo[0] + '</span>'
       + '</div>'
       + '</div>'
-      + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + esc(etiquetasTipo[j.tipo] || j.tipo) + ':</b> ' + esc(j.motivo) + '</div>'
+      + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + esc(etiquetasTipo[j.tipo] || j.tipo) + ':</b> '
+      + (j.archivoUrl
+          ? '<a class="just-archivo" href="' + esc(j.archivoUrl) + '" target="_blank" rel="noopener">'
+            + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>'
+            + esc(j.archivoNombre || 'Ver archivo') + '</a>'
+          : esc(j.motivo))
+      + '</div>'
       + '<div style="font-size:11px;color:var(--gray-400);margin-bottom:10px">Enviado por ' + esc(j.enviadoPor) + '</div>'
       + '<div id="just-acciones-' + j.id + '">' + acciones + '</div>'
       + '</div>';

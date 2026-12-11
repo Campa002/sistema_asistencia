@@ -1,6 +1,7 @@
 <?php
 require_role('padre_tutor');
 require_once __DIR__ . '/../../controllers/PadreTutorController.php';
+require_once __DIR__ . '/../../models/ArchivoJustificacion.php';
 
 $nombre = $_SESSION['nombre'] ?? 'Usuario';
 $apellido = $_SESSION['apellido'] ?? '';
@@ -45,7 +46,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn" onclick="s
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=11">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=12">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -472,8 +473,9 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       </select>
     </div>
     <div class="form-group">
-      <label for="just-motivo">Motivo</label>
-      <textarea id="just-motivo" rows="3" placeholder="Ej: certificado médico adjunto..."></textarea>
+      <label for="just-archivo">Adjuntar archivo</label>
+      <input type="file" id="just-archivo" class="input-archivo" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="just-archivo-ayuda">
+      <small class="nota-gris" id="just-archivo-ayuda">Certificado o constancia en PDF, JPG o PNG (hasta <?= e(ArchivoJustificacion::tamanioLegible(ArchivoJustificacion::maxBytes())) ?>).</small>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-outline" onclick="cerrarModalJustificar()">Cancelar</button>
@@ -503,10 +505,13 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         'materia' => $j['materia_nombre'],
         'tipo' => $j['tipo'],
         'motivo' => $j['motivo'],
+        'archivoUrl' => ArchivoJustificacion::url($j),
+        'archivoNombre' => $j['archivo_nombre'],
         'estado' => $j['estado'],
         'comentarioRevisor' => $j['comentario_revisor'],
       ], $portal['justificacionesEnviadas']),
       'csrfToken' => csrf_token(),
+      'archivoMaxBytes' => ArchivoJustificacion::maxBytes(),
       'contactosPreceptores' => $portal['contactosPreceptores'] ?? [],
       'ultimaNotifId' => !empty($portal['notificaciones']) ? max(array_map(fn($n) => (int) $n['id'], $portal['notificaciones'])) : 0,
       'notificaciones' => array_map([Notificacion::class, 'paraPanel'], $portal['notificaciones']),
@@ -520,6 +525,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/detalle-dia.js?v=3"></script>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/padretutor.js?v=16"></script>
+<script src="../public/assets/js/padretutor.js?v=17"></script>
 
 </div>

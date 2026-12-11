@@ -91,7 +91,11 @@ function renderJustificaciones(){
           + '<div class="just-fecha">' + esc(j.fecha + ' — ' + j.materia) + '</div>'
           + '<span class="status-badge ' + insignia + '">' + esc(ETIQUETAS_ESTADO_JUST[j.estado] || j.estado) + '</span>'
           + '</div>'
-          + '<div class="just-detalle">' + esc(ETIQUETAS_TIPO_JUST[j.tipo] || j.tipo) + ': ' + esc(j.motivo) + '</div>'
+          + '<div class="just-detalle">' + esc(ETIQUETAS_TIPO_JUST[j.tipo] || j.tipo) + ': '
+          + (j.archivoUrl
+              ? '<a class="just-archivo" href="' + esc(j.archivoUrl) + '" target="_blank" rel="noopener">' + esc(j.archivoNombre || 'Ver archivo') + '</a>'
+              : esc(j.motivo))
+          + '</div>'
           + (j.comentarioRevisor ? '<div class="just-detalle"><i>' + esc(j.comentarioRevisor) + '</i></div>' : '')
           + '</div>';
       }).join('')
@@ -104,7 +108,7 @@ function abrirModalJustificar(detalleId, fecha, materia){
   justificarDetalleActual = detalleId;
   document.getElementById('just-detalle-info').textContent = fecha + ' — ' + materia;
   document.getElementById('just-tipo').value = 'personal';
-  document.getElementById('just-motivo').value = '';
+  document.getElementById('just-archivo').value = '';
   document.getElementById('modal-justificar-overlay').style.display = 'flex';
 }
 
@@ -113,25 +117,43 @@ function cerrarModalJustificar(){
   document.getElementById('modal-justificar-overlay').style.display = 'none';
 }
 
+// Tipos y tamaño que acepta el servidor (ver ArchivoJustificacion).
+var TIPOS_ARCHIVO_JUST = ['application/pdf', 'image/jpeg', 'image/png'];
+var EXTENSIONES_ARCHIVO_JUST = /\.(pdf|jpe?g|png)$/i;
+
+function tamanioLegible(bytes){
+  if (bytes >= 1024 * 1024) return String(Math.round(bytes / 1024 / 1024 * 10) / 10).replace('.', ',') + ' MB';
+  return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+
 function enviarJustificacion(){
   if (!justificarDetalleActual) return;
   var tipo = document.getElementById('just-tipo').value;
-  var motivo = document.getElementById('just-motivo').value.trim();
-  if (!motivo) { showToast('Ingresá el motivo de la justificación.', 'warning'); return; }
+  var input = document.getElementById('just-archivo');
+  var archivo = input && input.files ? input.files[0] : null;
+  if (!archivo) { showToast('Adjuntá el archivo de la justificación (PDF, JPG o PNG).', 'warning'); return; }
+  if (TIPOS_ARCHIVO_JUST.indexOf(archivo.type) === -1 && !EXTENSIONES_ARCHIVO_JUST.test(archivo.name)) {
+    showToast('Solo se aceptan archivos PDF, JPG o PNG.', 'warning'); return;
+  }
+  var maximo = SD.archivoMaxBytes || 0;
+  if (maximo && archivo.size > maximo) {
+    showToast('El archivo supera el tamaño máximo de ' + tamanioLegible(maximo) + '.', 'warning'); return;
+  }
 
   var detalleId = justificarDetalleActual;
   var btn = document.getElementById('btn-enviar-justificacion');
-  if (btn) btn.disabled = true;
+  if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+  var restaurarBoton = function () { if (btn) { btn.disabled = false; btn.textContent = 'Enviar'; } };
 
-  var body = new URLSearchParams({ detalle_id: detalleId, tipo: tipo, motivo: motivo, csrf_token: SD.csrfToken });
-  fetch('index.php?page=padre_tutor/enviar_justificacion_ajax', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body
-  })
+  var body = new FormData();
+  body.append('detalle_id', detalleId);
+  body.append('tipo', tipo);
+  body.append('csrf_token', SD.csrfToken);
+  body.append('archivo', archivo);
+  fetch('index.php?page=padre_tutor/enviar_justificacion_ajax', { method: 'POST', body: body })
     .then(function (r) { return r.json(); })
     .then(function (data) {
-      if (btn) btn.disabled = false;
+      restaurarBoton();
       if (!data.ok) { showToast(data.error || 'No se pudo enviar la justificación.', 'error'); return; }
       cerrarModalJustificar();
 
@@ -141,14 +163,15 @@ function enviarJustificacion(){
       if (ausencia) {
         justificacionesEnviadasData.unshift({
           id: data.justificacionId, fecha: ausencia.fecha, materia: ausencia.materia,
-          tipo: tipo, motivo: motivo, estado: 'pendiente', comentarioRevisor: null
+          tipo: tipo, motivo: data.motivo, archivoUrl: data.archivoUrl, archivoNombre: data.archivoNombre,
+          estado: 'pendiente', comentarioRevisor: null
         });
       }
       renderJustificaciones();
       showToast('Justificación enviada correctamente.', 'success');
     })
     .catch(function () {
-      if (btn) btn.disabled = false;
+      restaurarBoton();
       showToast('No se pudo enviar la justificación. Verificá tu conexión.', 'error');
     });
 }

@@ -497,6 +497,32 @@ check('otro motivo → cambió', true, RetiroAnticipado::cambio($dRet, ['motivo'
 check('datos para el modal', ['11:20', '0', '30111222', '11:20 — Turno médico (retiró: Ana Pérez, DNI 30111222)'],
     array_values(array_intersect_key(RetiroAnticipado::paraModal($dRet), array_flip(['hora', 'mayor', 'dni', 'resumen']))));
 
+echo "\nArchivo adjunto de una justificación (ArchivoJustificacion)\n";
+require_once __DIR__ . '/../models/ArchivoJustificacion.php';
+$tmpDir = sys_get_temp_dir() . '/eest_tests_' . bin2hex(random_bytes(4));
+mkdir($tmpDir);
+$tmpPdf = $tmpDir . '/a.pdf';
+file_put_contents($tmpPdf, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+$tmpPng = $tmpDir . '/a.png';
+file_put_contents($tmpPng, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+$tmpJpg = $tmpDir . '/a.jpg';
+file_put_contents($tmpJpg, "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xFF\xD9");
+$tmpTxt = $tmpDir . '/falso.pdf';
+file_put_contents($tmpTxt, "<?php echo 'hola';");
+$max = ArchivoJustificacion::MAX_BYTES;
+check('PDF válido', ['application/pdf', null], ArchivoJustificacion::validar($tmpPdf, filesize($tmpPdf), UPLOAD_ERR_OK, $max));
+check('PNG válido', ['image/png', null], ArchivoJustificacion::validar($tmpPng, filesize($tmpPng), UPLOAD_ERR_OK, $max));
+check('JPG válido', ['image/jpeg', null], ArchivoJustificacion::validar($tmpJpg, filesize($tmpJpg), UPLOAD_ERR_OK, $max));
+check('texto con extensión .pdf → rechazado por contenido', 'Solo se aceptan archivos PDF, JPG o PNG.', ArchivoJustificacion::validar($tmpTxt, filesize($tmpTxt), UPLOAD_ERR_OK, $max)[1]);
+check('sin archivo → error', true, ArchivoJustificacion::validar('', 0, UPLOAD_ERR_NO_FILE, $max)[1] !== null);
+check('más grande que el máximo → error con el tamaño', 'El archivo supera el tamaño máximo de 5 MB.', ArchivoJustificacion::validar($tmpPdf, $max + 1, UPLOAD_ERR_OK, $max)[1]);
+check('límite de PHP superado → mismo error', 'El archivo supera el tamaño máximo de 2 MB.', ArchivoJustificacion::validar('', 0, UPLOAD_ERR_INI_SIZE, 2 * 1024 * 1024)[1]);
+check('bytes de php.ini', [2097152, 524288, PHP_INT_MAX], [ArchivoJustificacion::bytesIni('2M'), ArchivoJustificacion::bytesIni('512K'), ArchivoJustificacion::bytesIni('-1')]);
+check('nombre visible sin rutas y con la extensión real', 'certificado medico.pdf', ArchivoJustificacion::nombreVisible('C:\\fotos\\certificado medico.exe', 'pdf'));
+check('ruta guardada inválida → null', [null, null], [ArchivoJustificacion::rutaAbsoluta('../config/database.local.php'), ArchivoJustificacion::rutaAbsoluta('justificaciones/../../x.pdf')]);
+array_map('unlink', glob($tmpDir . '/*'));
+rmdir($tmpDir);
+
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";
 echo "Resultado: $pasados/$total tests pasados";

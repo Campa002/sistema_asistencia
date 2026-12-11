@@ -377,6 +377,15 @@ class PadreTutorController {
         require_role('padre_tutor');
         header('Content-Type: application/json');
         $padreTutorId = (int) $_SESSION['usuario_id'];
+        require_once __DIR__ . '/../models/ArchivoJustificacion.php';
+
+        // Un envío más grande que post_max_size llega sin datos: se avisa
+        // el tamaño en vez de "token inválido".
+        if (empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'El archivo supera el tamaño máximo de ' . ArchivoJustificacion::tamanioLegible(ArchivoJustificacion::maxBytes()) . '.']);
+            return;
+        }
 
         if (!verify_csrf_token(input('csrf_token', ''))) {
             http_response_code(403);
@@ -386,11 +395,21 @@ class PadreTutorController {
 
         $detalleId = (int) input('detalle_id', 0);
         $tipo = input('tipo', 'personal');
-        $motivo = trim((string) input('motivo', ''));
         if (!in_array($tipo, ['medica', 'personal', 'academica', 'otro'], true)) $tipo = 'otro';
-        if ($motivo === '') {
+
+        // El archivo (PDF, JPG o PNG) es obligatorio y reemplaza al motivo
+        // escrito. Se valida antes de tocar la base; se guarda recién cuando
+        // la ausencia pasó todos los controles.
+        $archivoSubido = $_FILES['archivo'] ?? null;
+        [, $errorArchivo] = ArchivoJustificacion::validar(
+            (string) ($archivoSubido['tmp_name'] ?? ''),
+            (int) ($archivoSubido['size'] ?? 0),
+            is_array($archivoSubido) ? (int) $archivoSubido['error'] : UPLOAD_ERR_NO_FILE,
+            ArchivoJustificacion::maxBytes()
+        );
+        if ($errorArchivo !== null) {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Ingresá el motivo de la justificación.']);
+            echo json_encode(['ok' => false, 'error' => $errorArchivo]);
             return;
         }
 
@@ -437,8 +456,23 @@ class PadreTutorController {
             return;
         }
 
-        $db->prepare("INSERT INTO justificaciones (alumno_id, detalle_id, enviado_por, tipo, motivo, estado) VALUES (?, ?, ?, ?, ?, 'pendiente')")
-           ->execute([(int) $detalle['alumno_id'], $detalleId, $padreTutorId, $tipo, $motivo]);
+        $archivo = ArchivoJustificacion::guardarSubido('archivo');
+        if (!$archivo['ok']) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $archivo['error']]);
+            return;
+        }
+        // "motivo" queda con el nombre del archivo para los listados y las
+        // exportaciones (CSV/PDF) que ya lo muestran.
+        $motivo = 'Archivo adjunto: ' . $archivo['nombre'];
+        try {
+            $db->prepare("INSERT INTO justificaciones (alumno_id, detalle_id, enviado_por, tipo, motivo, archivo_path, archivo_nombre, archivo_tipo, estado)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendiente')")
+               ->execute([(int) $detalle['alumno_id'], $detalleId, $padreTutorId, $tipo, $motivo, $archivo['path'], $archivo['nombre'], $archivo['tipo']]);
+        } catch (Throwable $e) {
+            ArchivoJustificacion::borrar($archivo['path']);
+            throw $e;
+        }
         $nuevoId = (int) $db->lastInsertId();
 
         require_once __DIR__ . '/../models/LogActividad.php';
@@ -450,6 +484,12 @@ class PadreTutorController {
         require_once __DIR__ . '/../models/AvisoAutomatico.php';
         AvisoAutomatico::justificacionPendiente($nuevoId, $padreTutorId);
 
-        echo json_encode(['ok' => true, 'justificacionId' => $nuevoId]);
+        echo json_encode([
+            'ok' => true,
+            'justificacionId' => $nuevoId,
+            'motivo' => $motivo,
+            'archivoUrl' => ArchivoJustificacion::url(['id' => $nuevoId, 'archivo_path' => $archivo['path']]),
+            'archivoNombre' => $archivo['nombre'],
+        ]);
     }
 }

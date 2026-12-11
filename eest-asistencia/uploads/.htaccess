@@ -1,0 +1,9 @@
+# Archivos subidos (justificaciones): nunca se sirven directo por URL.
+# Se descargan solo por index.php?page=justificacion_archivo, que controla
+# quién puede verlos.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Deny from all
+</IfModule>

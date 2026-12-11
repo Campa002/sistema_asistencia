@@ -15,6 +15,11 @@ eest-asistencia/config/*.local.php
 eest-asistencia/backups/*
 !eest-asistencia/backups/.gitkeep
 
+# Archivos subidos por los usuarios (justificaciones): datos reales
+eest-asistencia/uploads/*
+!eest-asistencia/uploads/.gitkeep
+!eest-asistencia/uploads/.htaccess
+
 # Logs y temporales
 *.log
 *.tmp

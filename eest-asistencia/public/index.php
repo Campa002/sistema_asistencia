@@ -276,6 +276,14 @@ if ($page === 'padre_tutor/detalle_dia_ajax') {
     exit;
 }
 
+// Archivo adjunto de una justificación (PDF/JPG/PNG): solo para quien
+// puede verlo (ver ArchivoJustificacion::puedeVer).
+if ($page === 'justificacion_archivo') {
+    require_once __DIR__ . '/../models/ArchivoJustificacion.php';
+    ArchivoJustificacion::descargar();
+    exit;
+}
+
 if ($page === 'padre_tutor/enviar_justificacion_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/PadreTutorController.php';
     PadreTutorController::enviarJustificacionAjax();

@@ -136,3 +136,10 @@
   .day-content { flex-wrap: wrap; }
   .day-detalle { padding: 12px 10px; }
 }
+
+/* Justificaciones: archivo adjunto (PDF, JPG o PNG). */
+.input-archivo { padding: 10px; border: 2px dashed #CED4DA; border-radius: 8px; background: #F8F9FA; font-size: 14px; cursor: pointer; }
+.input-archivo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.input-archivo::file-selector-button { margin-right: 12px; padding: 7px 14px; border: none; border-radius: 6px; background: var(--primary-dark, #071D3A); color: #FFFFFF; font-weight: 600; font-family: inherit; cursor: pointer; }
+#just-archivo-ayuda { display: block; margin-top: 6px; font-size: 12px; }
+.just-archivo { color: var(--accent); font-weight: 600; word-break: break-all; }

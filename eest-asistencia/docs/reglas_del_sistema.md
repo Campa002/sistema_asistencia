@@ -349,6 +349,8 @@ Cómo se carga: en la toma (o en Editar del Historial) el Preceptor toca **RA** 
 ## 14. Justificaciones
 El Padre/Tutor puede enviar justificaciones. El Preceptor aprueba/rechaza. El justificado suma falta pero queda marcado.
 
+Para justificar, el Padre/Tutor elige el tipo (médica, personal, académica u otro) y **adjunta un archivo** (certificado o constancia en PDF, JPG o PNG, hasta 5 MB o el máximo que permita PHP); el archivo reemplaza al motivo escrito y es obligatorio. Se valida por su contenido, no por la extensión. El Preceptor lo abre desde la tarjeta de la justificación, y el tutor desde "Justificaciones enviadas". Solo pueden abrirlo el Admin, el Directivo, el Preceptor del curso, los tutores vinculados del alumno y el alumno; para cualquier otro usuario responde "Archivo no encontrado". En los reportes del Admin el motivo figura como "Archivo adjunto: <nombre>". Las justificaciones anteriores, sin archivo, siguen mostrando su motivo escrito.
+
 El Padre/Tutor justifica desde el sistema las ausencias del mes actual y del anterior (plazo para justificar). Las más viejas no se le ofrecen y, si se fuerza el envío, el sistema responde que el plazo ya venció. Todas las justificaciones las resuelve el Preceptor en Justificaciones: las pendientes de una ausencia de antes del mes pasado se marcan **"Fuera de término"** y se aprueban o rechazan igual (no hay meses cerrados).
 
 ## 15. Reemplazos de preceptores
