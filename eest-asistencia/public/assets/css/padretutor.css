@@ -10,8 +10,8 @@
 #pt-portal-root .view.active { display: block; }
 #pt-portal-root .view .tarjeta-comun + .tarjeta-comun { margin-top: 24px; }
 #pt-portal-root .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* Seis tarjetas (Registro de Asistencia): dos filas de tres. */
-#pt-portal-root .stats-grid--seis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Ocho tarjetas (días arriba, detalle abajo): dos filas de cuatro. */
+#pt-portal-root .stats-grid--ocho { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .nota-gris { margin-top: 12px; font-size: 13px; color: var(--support-gray); }
 
 /* ── Resumen: alumno vinculado ── */

@@ -237,9 +237,10 @@ class Reporte {
         $presentes = $alumnos ? self::presentesPorCursoYAlumno($filters) : [];
 
         foreach ($alumnos as &$alumno) {
-            $p = $presentes[(int) $alumno['curso_id']][(int) $alumno['alumno_id']] ?? ['presentes' => 0, 'ausentes' => 0];
+            $p = $presentes[(int) $alumno['curso_id']][(int) $alumno['alumno_id']] ?? ['presentes' => 0, 'ausentes' => 0, 'justificados' => 0];
             $alumno['presentes'] = $p['presentes'];
             $alumno['dias_ausente'] = $p['ausentes'];
+            $alumno['dias_justificado'] = $p['justificados'];
             $faltas_total = $faltasPorAlumno[$alumno['alumno_id']] ?? 0.0;
             $dias = $diasPorCurso[(int) $alumno['curso_id']] ?? 0;
             $alumno['faltas_total'] = $faltas_total;
@@ -322,7 +323,7 @@ class Reporte {
 
     private static function asistenciaDeFila(?array $fila): array {
         if (!$fila) {
-            return ['dias_con_clase' => 0, 'faltas' => 0.0, 'porcentaje' => null, 'presentes' => 0, 'dias_ausente' => 0, 'ausentes' => 0,
+            return ['dias_con_clase' => 0, 'faltas' => 0.0, 'porcentaje' => null, 'presentes' => 0, 'dias_ausente' => 0, 'dias_justificado' => 0, 'ausentes' => 0,
                     'llegadas_tarde' => 0, 'justificados' => 0, 'retiros' => 0];
         }
         return [
@@ -332,6 +333,8 @@ class Reporte {
             // Días que asistió (presente, tarde o retiro) y días ausente.
             'presentes' => (int) $fila['presentes'],
             'dias_ausente' => (int) $fila['dias_ausente'],
+            // De esos días ausente, los que tienen todas sus clases justificadas.
+            'dias_justificado' => (int) ($fila['dias_justificado'] ?? 0),
             // Clases (tomas) ausente.
             'ausentes' => (int) $fila['ausentes'],
             'llegadas_tarde' => (int) $fila['llegadas_tarde'],
@@ -472,7 +475,8 @@ class Reporte {
         return self::memo('presentes', $filters, function () use ($filters) {
             $params = [];
             $asistio = implode(',', array_map(fn($e) => "'$e'", CalculadoraFaltas::ESTADOS_ASISTIO));
-            $dias = "SELECT reg.curso_id, det.alumno_id, reg.fecha, MAX(det.estado IN ($asistio)) AS asistio
+            $dias = "SELECT reg.curso_id, det.alumno_id, reg.fecha, MAX(det.estado IN ($asistio)) AS asistio,
+                            MIN(det.estado = 'justificado') AS justificado
                      FROM detalles_asistencia det
                      JOIN registros_asistencia reg ON det.registro_id = reg.id"
                      . self::joinsDeFiltros($filters) . "
@@ -480,13 +484,15 @@ class Reporte {
             $dias = self::aplicarFiltrosComunes($dias, $filters, $params, false);
             $dias .= " GROUP BY reg.curso_id, det.alumno_id, reg.fecha";
             $stmt = Database::getConnection()->prepare(
-                "SELECT d.curso_id, d.alumno_id, SUM(d.asistio) AS presentes, SUM(1 - d.asistio) AS ausentes
+                "SELECT d.curso_id, d.alumno_id, SUM(d.asistio) AS presentes, SUM(1 - d.asistio) AS ausentes,
+                        SUM(d.justificado) AS justificados
                  FROM ($dias) d GROUP BY d.curso_id, d.alumno_id");
             $stmt->execute($params);
             $mapa = [];
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
                 $mapa[(int) $r['curso_id']][(int) $r['alumno_id']] = [
                     'presentes' => (int) $r['presentes'], 'ausentes' => (int) $r['ausentes'],
+                    'justificados' => (int) $r['justificados'],
                 ];
             }
             return $mapa;
@@ -500,6 +506,7 @@ class Reporte {
             foreach ($alumnos as $alumnoId => $d) {
                 $mapa[$alumnoId]['presentes'] = ($mapa[$alumnoId]['presentes'] ?? 0) + $d['presentes'];
                 $mapa[$alumnoId]['ausentes'] = ($mapa[$alumnoId]['ausentes'] ?? 0) + $d['ausentes'];
+                $mapa[$alumnoId]['justificados'] = ($mapa[$alumnoId]['justificados'] ?? 0) + $d['justificados'];
             }
         }
         return $mapa;

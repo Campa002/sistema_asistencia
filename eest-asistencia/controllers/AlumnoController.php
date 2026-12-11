@@ -87,6 +87,9 @@ class AlumnoController {
             'faltasTotales' => $faltasTotales,
             'porcentajeAsistencia' => $asistencia['porcentaje'],
             'presentes' => $asistencia['presentes'],
+            // Días ausente (todo el día) y, de esos, los justificados.
+            'diasAusente' => $asistencia['dias_ausente'],
+            'diasJustificado' => $asistencia['dias_justificado'],
             'ausentes' => $asistencia['ausentes'],
             'retirosDetalle' => RetiroAnticipado::porAlumno($alumnoId, 20),
             'llegadasTarde' => $asistencia['llegadas_tarde'],

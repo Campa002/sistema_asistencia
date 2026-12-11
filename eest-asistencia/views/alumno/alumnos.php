@@ -48,7 +48,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 // Insignias del estado de las solicitudes de Padre/Tutor.
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=18">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=19">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -118,8 +118,8 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
                 <span class="resumen-valor texto-naranja"><?= e($portal['llegadasTarde']) ?></span>
               </div>
               <div class="resumen-item">
-                <span class="resumen-etiqueta">Justificadas</span>
-                <span class="resumen-valor texto-azul"><?= e($portal['justificados']) ?></span>
+                <span class="resumen-etiqueta">Presentes</span>
+                <span class="resumen-valor texto-verde"><?= e((string) $portal['presentes']) ?></span>
               </div>
             </div>
             <?php if ($advertencia && $advertencia['nivel'] === 'normal') require __DIR__ . '/../layouts/advertencia_faltas.php'; ?>
@@ -213,36 +213,46 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
           </div>
         </div>
 
-        <div class="stats-grid stats-grid--seis">
-          <div class="stat-card">
-            <div class="stat-label">Asistencia Total</div>
-            <div class="stat-value texto-verde" id="historial-porcentaje"><?= $portal['porcentajeAsistencia'] !== null ? e(formato_numero($portal['porcentajeAsistencia'], 1)) . '%' : '—' ?></div>
-            <div class="stat-desc">Sobre <?= e((string) $portal['diasConClase']) ?> días con clase</div>
-          </div>
+        <div class="stats-grid stats-grid--ocho">
           <div class="stat-card">
             <div class="stat-label">Días con clase</div>
-            <div class="stat-value texto-oscuro" id="historial-dias-con-clase"><?= e((string) $portal['diasConClase']) ?></div>
+            <div class="stat-value texto-oscuro"><?= e((string) $portal['diasConClase']) ?></div>
             <div class="stat-desc">Ciclo lectivo, hasta hoy</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Presentes</div>
             <div class="stat-value texto-verde" id="historial-presentes"><?= e((string) $portal['presentes']) ?></div>
-            <div class="stat-desc">Días que asististe (con tarde o retiro)</div>
+            <div class="stat-desc">Días que viniste (con tarde o retiro)</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Inasistencias</div>
+            <div class="stat-label">Ausentes</div>
+            <div class="stat-value texto-rojo"><?= e((string) $portal['diasAusente']) ?></div>
+            <div class="stat-desc">Días que faltaste todo el día</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Asistencia total</div>
+            <div class="stat-value texto-verde" id="historial-porcentaje"><?= $portal['porcentajeAsistencia'] !== null ? e(formato_numero($portal['porcentajeAsistencia'], 1)) . '%' : '—' ?></div>
+            <div class="stat-desc">Según las faltas del ciclo</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Faltas</div>
             <div class="stat-value texto-rojo"><?= e(formato_numero($portal['faltasTotales'])) ?></div>
-            <?php if ($portal['bloquesSinToma'] > 0): ?>
-              <div class="stat-desc"><?= e((string) $portal['bloquesSinToma']) ?> bloque(s) sin toma</div>
-            <?php endif; ?>
+            <div class="stat-desc">Ausente 1 · retiro ½ · tarde ¼<?= $portal['bloquesSinToma'] > 0 ? ' · ' . e((string) $portal['bloquesSinToma']) . ' bloque(s) sin toma' : '' ?></div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">Retiro anticipado</div>
-            <div class="stat-value texto-oscuro"><?= e($portal['retiros']) ?></div>
+            <div class="stat-label">Justificados</div>
+            <div class="stat-value texto-azul"><?= e((string) $portal['diasJustificado']) ?></div>
+            <div class="stat-desc">Días ausente con justificación</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Llegadas tarde</div>
-            <div class="stat-value texto-naranja"><?= e($portal['llegadasTarde']) ?></div>
+            <div class="stat-value texto-naranja"><?= e((string) $portal['llegadasTarde']) ?></div>
+            <div class="stat-desc">Clases con llegada tarde</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Retiro anticipado</div>
+            <div class="stat-value texto-oscuro"><?= e((string) $portal['retiros']) ?></div>
+            <div class="stat-desc">Clases con retiro</div>
           </div>
         </div>
 
@@ -335,16 +345,16 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
                 <strong class="texto-verde"><?= e((int) $portal['presentes']) ?></strong>
               </div>
               <div class="dato-fila">
-                <span>Clases ausente</span>
-                <strong class="texto-rojo"><?= e((int) $portal['ausentes']) ?></strong>
+                <span>Ausentes (días)</span>
+                <strong class="texto-rojo"><?= e((int) $portal['diasAusente']) ?></strong>
               </div>
               <div class="dato-fila">
                 <span>Tarde</span>
                 <strong class="texto-naranja"><?= e((int) $portal['llegadasTarde']) ?></strong>
               </div>
               <div class="dato-fila">
-                <span>Justificados</span>
-                <strong class="texto-azul"><?= e((int) $portal['justificados']) ?></strong>
+                <span>Justificados (días)</span>
+                <strong class="texto-azul"><?= e((int) $portal['diasJustificado']) ?></strong>
               </div>
             </div>
             <div class="tarjeta-comun">

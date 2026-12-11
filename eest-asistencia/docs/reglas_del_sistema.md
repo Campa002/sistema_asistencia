@@ -92,7 +92,7 @@ Puede comunicarse por mensaje privado con padres/tutores.
 
 El Alumno solo consulta su información.
 
-Puede ver historial de asistencia, porcentaje de asistencia, llegadas tarde, retiros, avisos y notificaciones. En **Asistencia** (Historial de Asistencia) ve seis tarjetas grandes, en dos filas de tres: Asistencia Total, **Días con clase**, **Presentes** (§12), Inasistencias, Retiro anticipado y Llegadas tarde.
+Puede ver historial de asistencia, porcentaje de asistencia, llegadas tarde, retiros, avisos y notificaciones. En **Asistencia** (Historial de Asistencia) ve ocho tarjetas grandes en dos filas de cuatro. Arriba, en días: **Días con clase**, **Presentes**, **Ausentes** (días que faltó todo el día; Presentes + Ausentes = Días con clase) y Asistencia total. Abajo, el detalle: **Faltas** (la suma fraccionaria: ausente 1, retiro ½, tarde ¼), **Justificados** (días ausente con todas sus clases justificadas), Llegadas tarde y Retiro anticipado (clases).
 
 No puede modificar asistencias.
 
@@ -104,7 +104,7 @@ Puede iniciar la vinculación de un Padre/Tutor desde su perfil.
 
 El Padre/Tutor solo puede ver información del alumno vinculado.
 
-Puede consultar asistencia, faltas, llegadas tarde, retiros anticipados, justificaciones, alertas y notificaciones. En **Registro** de cada hijo ve las mismas seis tarjetas que el Alumno: Asistencia Total, **Días con clase**, **Presentes**, Inasistencias, Retiro anticipado y Llegadas tarde.
+Puede consultar asistencia, faltas, llegadas tarde, retiros anticipados, justificaciones, alertas y notificaciones. En **Registro** de cada hijo ve las mismas ocho tarjetas que el Alumno (Días con clase, Presentes, Ausentes, Asistencia total, Faltas, Justificados, Llegadas tarde y Retiro anticipado).
 
 Puede enviar justificaciones.
 
@@ -328,7 +328,7 @@ Se guarda un resumen diario por alumno, curso y turno con el total de faltas cal
 
 ### Días con clase y porcentaje de asistencia
 - **Días con clase**: días del ciclo lectivo, hasta hoy, en que el curso del alumno tuvo al menos un registro de asistencia no anulado. Un día con tomas en el turno principal y en el contraturno cuenta como un solo día.
-- **Presentes**: se cuentan por día. Para un alumno, los días con clase en los que asistió: estuvo presente, llegó tarde o se retiró antes en al menos una de sus tomas del día. Un día ausente, justificado o no, no cuenta. Ejemplo: 20 días con clase y 5 días ausente = 15 presentes. Es un conteo de días, independiente de las faltas fraccionarias (una llegada tarde suma ¼ de falta y el día igual cuenta como presente). Para un curso o la escuela es la suma de los presentes de sus alumnos, y **Ausentes** es la suma de los días que cada alumno faltó todo el día. Se calcula en un solo lugar (`Reporte::presentesPorCursoYAlumno`, con la regla de `CalculadoraFaltas::asistioElDia`). Se muestra en el panel del Alumno y en el del Padre/Tutor, en el Preceptor (lista de alumnos, con las columnas Presentes y Ausentes en días al lado de Faltas; detalle del alumno e historial de tomas), en el Directivo (tarjetas del ciclo, Asistencia Institucional por alumno, Buscar Alumno y la asistencia de un día, donde Presentes incluye las llegadas tarde y los retiros) y en Reportes del Administrador, incluidas las exportaciones CSV y PDF.
+- **Presentes**: se cuentan por día. Para un alumno, los días con clase en los que asistió: estuvo presente, llegó tarde o se retiró antes en al menos una de sus tomas del día. Un día ausente, justificado o no, no cuenta. Ejemplo: 20 días con clase y 5 días ausente = 15 presentes. Es un conteo de días, independiente de las faltas fraccionarias (una llegada tarde suma ¼ de falta y el día igual cuenta como presente). Para un curso o la escuela es la suma de los presentes de sus alumnos, y **Ausentes** es la suma de los días que cada alumno faltó todo el día (Presentes + Ausentes = días con toma del alumno). **Justificados** (en días) son los días ausente en los que todas sus clases quedaron justificadas. Se calcula en un solo lugar (`Reporte::presentesPorCursoYAlumno`, con la regla de `CalculadoraFaltas::asistioElDia`). Se muestra en el panel del Alumno y en el del Padre/Tutor, en el Preceptor (lista de alumnos, con las columnas Presentes y Ausentes en días al lado de Faltas; detalle del alumno e historial de tomas), en el Directivo (tarjetas del ciclo, Asistencia Institucional por alumno, Buscar Alumno y la asistencia de un día, donde Presentes incluye las llegadas tarde y los retiros) y en Reportes del Administrador, incluidas las exportaciones CSV y PDF.
 - **Porcentaje de asistencia del alumno** = (días con clase − faltas) / días con clase, con un decimal. Las faltas son las del resumen diario (máximo 1 por día).
 - **Porcentaje de un curso o de la escuela**: la suma de los de sus alumnos, (días con clase × alumnos − faltas) / (días con clase × alumnos).
 - Es la misma fórmula en todos los paneles (Alumno, Padre/Tutor, Preceptor, Directivo y Reportes del Administrador, incluidas las exportaciones CSV y PDF).

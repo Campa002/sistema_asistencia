@@ -45,7 +45,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn" onclick="s
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=10">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=11">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -136,7 +136,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         <div class="stat-card">
           <div class="stat-label">Días con clase</div>
           <div class="stat-value texto-oscuro" data-dato="dias-con-clase"><?= e((string) $portal['diasConClase']) ?></div>
-          <div class="stat-desc"><?= e((string) $portal['presentes']) ?> presentes · ciclo lectivo, hasta hoy</div>
+          <div class="stat-desc"><?= e((string) $portal['presentes']) ?> presentes · <?= e((string) $portal['diasAusente']) ?> ausentes</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Faltas</div>
@@ -185,12 +185,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         </div>
       </div>
 
-      <div class="stats-grid stats-grid--seis">
-        <div class="stat-card">
-          <div class="stat-label">Asistencia Total</div>
-          <div class="stat-value texto-verde"><?= $pct !== null ? e(formato_numero($pct, 1)) . '%' : '—' ?></div>
-          <div class="stat-desc">Sobre <?= e((string) $portal['diasConClase']) ?> días con clase</div>
-        </div>
+      <div class="stats-grid stats-grid--ocho">
         <div class="stat-card">
           <div class="stat-label">Días con clase</div>
           <div class="stat-value texto-oscuro"><?= e((string) $portal['diasConClase']) ?></div>
@@ -199,20 +194,37 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         <div class="stat-card">
           <div class="stat-label">Presentes</div>
           <div class="stat-value texto-verde"><?= e((string) $portal['presentes']) ?></div>
-          <div class="stat-desc">Días que asistió (con tarde o retiro)</div>
+          <div class="stat-desc">Días que vino (con tarde o retiro)</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Inasistencias</div>
+          <div class="stat-label">Ausentes</div>
+          <div class="stat-value texto-rojo"><?= e((string) $portal['diasAusente']) ?></div>
+          <div class="stat-desc">Días que faltó todo el día</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Asistencia total</div>
+          <div class="stat-value texto-verde"><?= $pct !== null ? e(formato_numero($pct, 1)) . '%' : '—' ?></div>
+          <div class="stat-desc">Según las faltas del ciclo</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Faltas</div>
           <div class="stat-value texto-rojo"><?= e(formato_numero($portal['faltasTotales'])) ?></div>
-          <div class="stat-desc">Faltas del ciclo lectivo</div>
+          <div class="stat-desc">Ausente 1 · retiro ½ · tarde ¼</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Retiro anticipado</div>
-          <div class="stat-value texto-oscuro"><?= e((string) $portal['retiros']) ?></div>
+          <div class="stat-label">Justificados</div>
+          <div class="stat-value texto-azul"><?= e((string) $portal['diasJustificado']) ?></div>
+          <div class="stat-desc">Días ausente con justificación</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Llegadas tarde</div>
           <div class="stat-value texto-naranja"><?= e((string) $portal['llegadasTarde']) ?></div>
+          <div class="stat-desc">Clases con llegada tarde</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Retiro anticipado</div>
+          <div class="stat-value texto-oscuro"><?= e((string) $portal['retiros']) ?></div>
+          <div class="stat-desc">Clases con retiro</div>
         </div>
       </div>
 

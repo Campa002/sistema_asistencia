@@ -189,6 +189,9 @@ class PadreTutorController {
             'diasConClase' => $asistencia['dias_con_clase'],
             // Días que asistió (presente, tarde o retiro), ver Reporte::presentesPorCursoYAlumno.
             'presentes' => $asistencia['presentes'],
+            // Días ausente (todo el día) y, de esos, los justificados.
+            'diasAusente' => $asistencia['dias_ausente'],
+            'diasJustificado' => $asistencia['dias_justificado'],
             'retiros' => $asistencia['retiros'],
             'advertenciaFaltas' => NotificacionFaltas::advertencia($faltasTotales),
             'inasistencias' => $inasistencias,

@@ -62,8 +62,8 @@
 
 /* ── Historial de asistencia ── */
 #alumno-portal-root .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* Seis tarjetas (Historial de Asistencia): dos filas de tres. */
-#alumno-portal-root .stats-grid--seis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Ocho tarjetas (días arriba, detalle abajo): dos filas de cuatro. */
+#alumno-portal-root .stats-grid--ocho { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .fila-historial { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .columna-historial { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 
