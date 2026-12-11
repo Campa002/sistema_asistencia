@@ -198,7 +198,7 @@
       noLeidas: SD.notifNoLeidas,
       contadores: ['nav-notif-count', 'notif-badge-count'],
       pantalla: 'notificaciones-pantalla',
-      resumen: { contenedor: 'notif-resumen-inicio', cantidad: 4 },
+      resumen: { contenedor: 'notif-resumen-inicio', cantidad: 3 },
       irANotificaciones: function () { window.mostrarPantalla('pantalla-notificaciones'); }
     });
 

@@ -285,6 +285,13 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   repetidas; `updates.sql` las borra).
 
 ## 15. Asistencia del alumno y del tutor (lucas.alumno@ y carlos.padre@)
+- [ ] Panel del alumno: tarjetas parejas en dos columnas (cada fila con
+  la misma altura): Asistencia total (círculo con Días con clase,
+  Presentes, Faltas y Tardes) y Hoy tenés; Avisos recientes y
+  Notificaciones (3 de cada uno); abajo, Mis faltas por materia a todo el
+  ancho. En celular, una columna con Hoy tenés después de la asistencia.
+  La fecha dice "Viernes, 11 de diciembre de 2026" (solo el día con
+  mayúscula).
 - [ ] Panel del alumno: no aparece "calificaciones"; "Mis faltas por
   materia" coincide con la base, ordenada de más a menos faltas y en rojo
   las materias con menos de 75 %.

@@ -11,18 +11,36 @@
 
 .texto-vacio { padding: 14px 0; color: var(--support-gray); font-size: 14px; }
 
-/* ── Panel: grilla de tarjetas ── */
+/* ── Panel: grilla de tarjetas ──
+   Dos columnas parejas: cada fila toma la altura de su tarjeta más alta.
+   Fila 1: Asistencia total y Hoy tenés. Fila 2: Avisos y Notificaciones.
+   Fila 3: Mis faltas por materia a todo el ancho. */
 .cuadricula-dashboard {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
 }
-.tarjeta-asistencia { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; }
-.tarjeta-avisos { grid-column: 2; grid-row: 1; }
-.tarjeta-notificaciones { grid-column: 3; grid-row: 1; }
-.tarjeta-horario { grid-column: 1; grid-row: 2; }
-.tarjeta-faltas-materia { grid-column: 2 / 4; grid-row: 2; }
+.cuadricula-dashboard > .tarjeta-comun { margin: 0; min-width: 0; display: flex; flex-direction: column; }
+.tarjeta-asistencia { grid-column: 1; grid-row: 1; }
+.tarjeta-horario { grid-column: 2; grid-row: 1; }
+.tarjeta-avisos { grid-column: 1; grid-row: 2; }
+.tarjeta-notificaciones { grid-column: 2; grid-row: 2; }
+.tarjeta-faltas-materia { grid-column: 1 / 3; grid-row: 3; }
+.cuadricula-dashboard .tarjeta-comun-header { min-height: 32px; margin-bottom: 16px; gap: 12px; }
+.cuadricula-dashboard .tarjeta-comun-header .tarjeta-comun-titulo,
+.cuadricula-dashboard .tarjeta-comun-header .card-action-btn { white-space: nowrap; }
+
+/* Asistencia total: el círculo a la izquierda y los números a la derecha */
+.asistencia-cuerpo { display: flex; align-items: center; gap: 28px; flex: 1; }
+.asistencia-cuerpo .circulo-contenedor { margin: 0; flex-shrink: 0; }
+.asistencia-cuerpo .resumen-fila { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; border-top: none; padding-top: 0; }
+.asistencia-cuerpo .resumen-item { align-items: flex-start; text-align: left; padding: 10px 14px; border-radius: 10px; background: #F8F9FA; }
+.tarjeta-asistencia .advertencia-faltas { margin-top: 20px; }
+
+/* Hoy tenés: las clases en dos columnas */
+.lista-clases-hoy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+.lista-clases-hoy .notificacion-item:nth-last-child(-n+2) { border-bottom: none; }
 
 /* Círculo de asistencia */
 .circulo-contenedor { display: flex; justify-content: center; margin: 24px 0; }
@@ -110,12 +128,10 @@
 
 /* ── Tablet y celular ── */
 @media (max-width: 1200px) {
-  .cuadricula-dashboard { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .tarjeta-asistencia { grid-column: 1; grid-row: auto; }
-  .tarjeta-avisos { grid-column: 2; grid-row: auto; }
-  .tarjeta-notificaciones { grid-column: 1; grid-row: auto; }
-  .tarjeta-horario { grid-column: 2; grid-row: auto; }
-  .tarjeta-faltas-materia { grid-column: 1 / 3; grid-row: auto; }
+  .asistencia-cuerpo { flex-direction: column; gap: 20px; }
+  .asistencia-cuerpo .resumen-fila { width: 100%; }
+  .lista-clases-hoy { grid-template-columns: minmax(0, 1fr); }
+  .lista-clases-hoy .notificacion-item:nth-last-child(2) { border-bottom: 1px solid #F1F3F5; }
   #alumno-portal-root .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fila-historial { grid-template-columns: minmax(0, 1fr); }
 }
@@ -124,7 +140,13 @@
   .tutor-cuadricula,
   .perfil-cuadricula { grid-template-columns: minmax(0, 1fr); }
   .tarjeta-asistencia, .tarjeta-avisos, .tarjeta-notificaciones,
-  .tarjeta-horario, .tarjeta-faltas-materia { grid-column: 1; }
+  .tarjeta-horario, .tarjeta-faltas-materia { grid-column: 1; grid-row: auto; }
+  /* En el celular, después de la asistencia van las clases de hoy. */
+  .tarjeta-asistencia { order: 1; }
+  .tarjeta-horario { order: 2; }
+  .tarjeta-avisos { order: 3; }
+  .tarjeta-notificaciones { order: 4; }
+  .tarjeta-faltas-materia { order: 5; }
   .tarjeta-faltas-materia .th-tabla,
   .tarjeta-faltas-materia .data-table td.celda { padding: 10px 8px; }
   .tarjeta-faltas-materia .th-tabla { letter-spacing: 0; }

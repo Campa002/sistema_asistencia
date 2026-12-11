@@ -92,7 +92,7 @@ Puede comunicarse por mensaje privado con padres/tutores.
 
 El Alumno solo consulta su información.
 
-Puede ver historial de asistencia, porcentaje de asistencia, llegadas tarde, retiros, avisos y notificaciones. En **Asistencia** (Historial de Asistencia) ve ocho tarjetas grandes en dos filas de cuatro. Arriba, en días: **Días con clase**, **Presentes**, **Ausentes** (días que faltó todo el día; Presentes + Ausentes = Días con clase) y Asistencia total. Abajo, el detalle: **Faltas** (la suma fraccionaria: ausente 1, retiro ½, tarde ¼), **Justificados** (días ausente con todas sus clases justificadas), Llegadas tarde y Retiro anticipado (clases).
+Puede ver historial de asistencia, porcentaje de asistencia, llegadas tarde, retiros, avisos y notificaciones. Su **Panel** muestra, en dos columnas parejas, Asistencia total y Hoy tenés; Avisos recientes y Notificaciones (las tres más nuevas de cada uno); y abajo, a todo el ancho, Mis faltas por materia. En **Asistencia** (Historial de Asistencia) ve ocho tarjetas grandes en dos filas de cuatro. Arriba, en días: **Días con clase**, **Presentes**, **Ausentes** (días que faltó todo el día; Presentes + Ausentes = Días con clase) y Asistencia total. Abajo, el detalle: **Faltas** (la suma fraccionaria: ausente 1, retiro ½, tarde ¼), **Justificados** (días ausente con todas sus clases justificadas), Llegadas tarde y Retiro anticipado (clases).
 
 No puede modificar asistencias.
 

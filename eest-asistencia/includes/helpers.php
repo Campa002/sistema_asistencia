@@ -69,7 +69,8 @@ function format_date_long_argentina(?string $date = 'now'): string {
 
         $formatted = $formatter->format($dateTime);
         if ($formatted !== false) {
-            return mb_convert_case($formatted, MB_CASE_TITLE, 'UTF-8');
+            // Solo el día con mayúscula: "Viernes, 11 de diciembre de 2026".
+            return mb_strtoupper(mb_substr($formatted, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($formatted, 1, null, 'UTF-8');
         }
     }
 

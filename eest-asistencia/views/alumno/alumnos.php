@@ -48,7 +48,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 // Insignias del estado de las solicitudes de Padre/Tutor.
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=19">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=20">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -83,12 +83,16 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 
           <!-- Asistencia total -->
           <div class="tarjeta-comun tarjeta-asistencia">
-            <h3 class="tarjeta-comun-titulo">Asistencia total</h3>
+            <div class="tarjeta-comun-header">
+              <h3 class="tarjeta-comun-titulo">Asistencia total</h3>
+              <button type="button" class="card-action-btn" onclick="mostrarPantalla('pantalla-asistencia')">Ver detalle →</button>
+            </div>
             <?php
               $pctAsist = $portal['porcentajeAsistencia'] ?? 0;
               $circunferencia = 2 * M_PI * 60;
               $dashoffset = round($circunferencia * (1 - min(100, max(0, $pctAsist)) / 100), 1);
             ?>
+            <div class="asistencia-cuerpo">
             <div class="circulo-contenedor">
               <div class="circulo-wrap">
                 <svg class="circulo-svg" width="150" height="150" viewBox="0 0 150 150">
@@ -110,6 +114,10 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
                 <span class="resumen-valor texto-oscuro" data-dato="dias-con-clase"><?= e((string) $portal['diasConClase']) ?></span>
               </div>
               <div class="resumen-item">
+                <span class="resumen-etiqueta">Presentes</span>
+                <span class="resumen-valor texto-verde"><?= e((string) $portal['presentes']) ?></span>
+              </div>
+              <div class="resumen-item">
                 <span class="resumen-etiqueta">Faltas</span>
                 <span class="resumen-valor texto-rojo" data-dato="faltas"><?= e(formato_numero($portal['faltasTotales'])) ?></span>
               </div>
@@ -117,10 +125,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
                 <span class="resumen-etiqueta">Tardes</span>
                 <span class="resumen-valor texto-naranja"><?= e($portal['llegadasTarde']) ?></span>
               </div>
-              <div class="resumen-item">
-                <span class="resumen-etiqueta">Presentes</span>
-                <span class="resumen-valor texto-verde"><?= e((string) $portal['presentes']) ?></span>
-              </div>
+            </div>
             </div>
             <?php if ($advertencia && $advertencia['nivel'] === 'normal') require __DIR__ . '/../layouts/advertencia_faltas.php'; ?>
           </div>
@@ -146,14 +151,14 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
             <div class="tarjeta-comun-header">
               <h3 class="tarjeta-comun-titulo">Hoy tenés</h3>
               <?php if ($portal['horario']): ?>
-                <button type="button" class="card-action-btn" onclick="mostrarPantalla('pantalla-horarios')">Ver horario completo →</button>
+                <button type="button" class="card-action-btn" onclick="mostrarPantalla('pantalla-horarios')">Ver horario →</button>
               <?php endif; ?>
             </div>
             <?php if (!$portal['horario']): ?>
               <div class="texto-vacio">Todavía no tenés un curso asignado.</div>
             <?php elseif (empty($portal['clasesHoy'])): ?>
               <div class="texto-vacio">Hoy no tenés clases.</div>
-            <?php else: foreach ($portal['clasesHoy'] as $clase): ?>
+            <?php else: ?><div class="lista-clases-hoy"><?php foreach ($portal['clasesHoy'] as $clase): ?>
               <div class="notificacion-item">
                 <div class="notificacion-dot verde"></div>
                 <div>
@@ -161,7 +166,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
                   <div class="notificacion-tiempo"><?= e(substr($clase['hora_inicio'], 0, 5)) ?>–<?= e(substr($clase['hora_fin'], 0, 5)) ?></div>
                 </div>
               </div>
-            <?php endforeach; endif; ?>
+            <?php endforeach; ?></div><?php endif; ?>
           </div>
 
           <!-- Mis faltas por materia (ciclo lectivo vigente) -->
@@ -602,4 +607,4 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/detalle-dia.js?v=3"></script>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/alumnos.js?v=19"></script>
+<script src="../public/assets/js/alumnos.js?v=20"></script>
