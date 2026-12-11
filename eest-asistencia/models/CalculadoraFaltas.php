@@ -318,6 +318,38 @@ class CalculadoraFaltas {
     }
 
     /**
+     * Estados de una toma en los que el alumno estuvo en la escuela ese día
+     * (para contar los PRESENTES). Ausente y justificado no cuentan.
+     */
+    public const ESTADOS_ASISTIO = ['presente', 'llegada_tarde', 'retirado_anticipado', 'ausente_con_presente'];
+
+    /**
+     * ¿El alumno asistió ese día? Sí, si al menos una de sus tomas del día
+     * (de cualquier materia o turno) es presente, llegada tarde o retiro
+     * anticipado. Un día ausente, justificado o no, no cuenta.
+     */
+    public static function asistioElDia(array $estados): bool {
+        foreach ($estados as $e) {
+            if (in_array($e, self::ESTADOS_ASISTIO, true)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * PRESENTES de un alumno: días con clase en los que asistió. Se cuentan
+     * por día, no por toma, y no dependen de las faltas fraccionarias: 20
+     * días con clase y 5 días ausente = 15 presentes.
+     * $estadosPorDia: ['2026-03-02' => ['presente', 'ausente'], ...]
+     */
+    public static function contarPresentes(array $estadosPorDia): int {
+        $n = 0;
+        foreach ($estadosPorDia as $estados) {
+            if (self::asistioElDia((array) $estados)) $n++;
+        }
+        return $n;
+    }
+
+    /**
      * Asistencia de un curso: la suma de la de sus alumnos. La base son los
      * días con clase del curso por la cantidad de alumnos con tomas.
      */

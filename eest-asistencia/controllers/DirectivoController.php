@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Usuario.php';
 require_once __DIR__ . '/../models/Reporte.php';
+require_once __DIR__ . '/../models/Estadisticas.php';
 require_once __DIR__ . '/../models/Asistencia.php';
 require_once __DIR__ . '/../models/Matricula.php';
 require_once __DIR__ . '/../models/Notificacion.php';
@@ -25,12 +26,14 @@ class DirectivoController {
         $db = Database::getConnection();
         $usuario = Usuario::getById($directivoId);
 
-        // Tarjetas del ciclo lectivo vigente (no de todo el histórico).
-        $stats = Reporte::getReportStats(Reporte::filtrosCiclo(Matricula::cicloLectivoActual()));
+        // Tarjetas de arriba del Panel: totales del ciclo lectivo vigente
+        // (días con clase, presentes, ausentes y llegadas tarde).
+        $ciclo = Matricula::cicloLectivoActual();
+        $totalesCiclo = Estadisticas::totalesAsistencia(Reporte::filtrosCiclo($ciclo));
 
         // Asistencia de hoy de toda la escuela, por alumno (tarjeta
-        // "Asistencia de hoy", las tarjetas de arriba del Panel y las de
-        // Asistencia Institucional mientras no se elige un curso).
+        // "Asistencia de hoy" y las tarjetas de Asistencia Institucional
+        // mientras no se elige un curso).
         $asistenciaHoy = AsistenciaDelDia::resumen(AsistenciaDelDia::hoy());
 
         // Solo quedan las solicitudes de vinculación de Padre/Tutor: los
@@ -44,10 +47,7 @@ class DirectivoController {
         $efectividadCobertura = $reemplazosTotal > 0 ? round($reemplazosRealizados / $reemplazosTotal * 100, 1) : 0;
 
         $preceptoresActivos = count(Usuario::getAll(['rol' => 'preceptor', 'estado' => 'activo']));
-        $preceptoresTotal = count(Usuario::getAll(['rol' => 'preceptor']));
         $preceptoresDisponibles = max(0, $preceptoresActivos - self::preceptoresConReemplazoHoy($db));
-
-        $ultimaCarga = $db->query("SELECT MAX(created_at) FROM registros_asistencia")->fetchColumn();
 
         // Gráfico: presentes/ausentes reales por curso, mañana vs. tarde
         $porTurno = self::presentesAusentesPorCurso($db, ['mañana', 'tarde']);
@@ -136,10 +136,11 @@ class DirectivoController {
             'notifNoLeidas' => Notificacion::contarNoLeidas($directivoId, 'directivo'),
             'bloquesSinToma' => Reporte::bloquesSinTomaCursos(null, (new DateTimeImmutable('-30 days'))->format('Y-m-d'), 50),
             'usuario' => $usuario,
-            'statsGenerales' => $stats,
+            'cicloLectivo' => $ciclo,
+            'totalesCiclo' => $totalesCiclo,
             // Asistencia por curso del ciclo lectivo, con días con clase
             // (misma fórmula que el alumno, el tutor, el preceptor y Reportes).
-            'asistenciaCursos' => Reporte::asistenciaPorCurso(Reporte::filtrosCiclo(Matricula::cicloLectivoActual())),
+            'asistenciaCursos' => Reporte::asistenciaPorCurso(Reporte::filtrosCiclo($ciclo)),
             'asistenciaHoy' => $asistenciaHoy,
             'cursosActivos' => Matricula::cursosActivos(),
             'umbralesFaltas' => NotificacionFaltas::umbrales(),
@@ -149,10 +150,7 @@ class DirectivoController {
             'reemplazosAsignadosHoy' => $reemplazosAsignadosHoy,
             'reemplazosTotal' => $reemplazosTotal,
             'efectividadCobertura' => $efectividadCobertura,
-            'preceptoresActivos' => $preceptoresActivos,
-            'preceptoresTotal' => $preceptoresTotal,
             'preceptoresDisponibles' => $preceptoresDisponibles,
-            'ultimaCarga' => $ultimaCarga,
             'graficoManana' => $graficoManana,
             'graficoTarde' => $graficoTarde,
             'avisos' => $avisos,

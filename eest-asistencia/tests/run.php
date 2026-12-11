@@ -474,6 +474,18 @@ check('Faltas del ciclo: 27,5 → amarillo (aviso)', 'aviso', AsistenciaDelDia::
 check('Faltas del ciclo: 28 → rojo (máximo)', 'maximo', AsistenciaDelDia::nivelFaltas(28.0, $u));
 check('Faltas del ciclo: sin umbrales → sin color', '', AsistenciaDelDia::nivelFaltas(40.0, []));
 
+echo "\nPresentes (por día):\n";
+check('día presente → asistió', true, CalculadoraFaltas::asistioElDia(['presente']));
+check('día con llegada tarde → asistió', true, CalculadoraFaltas::asistioElDia(['llegada_tarde', 'presente']));
+check('día con retiro anticipado → asistió', true, CalculadoraFaltas::asistioElDia(['presente', 'retirado_anticipado']));
+check('presente en una materia y ausente en otra → asistió', true, CalculadoraFaltas::asistioElDia(['ausente', 'presente']));
+check('día ausente → no asistió', false, CalculadoraFaltas::asistioElDia(['ausente', 'ausente']));
+check('día justificado → no asistió', false, CalculadoraFaltas::asistioElDia(['justificado']));
+$dias = [];
+for ($i = 1; $i <= 20; $i++) $dias[sprintf('2026-03-%02d', $i)] = $i <= 5 ? ['ausente'] : ($i === 6 ? ['llegada_tarde'] : ['presente']);
+check('20 días con clase y 5 días ausente = 15 presentes', 15, CalculadoraFaltas::contarPresentes($dias));
+check('sin días → 0 presentes', 0, CalculadoraFaltas::contarPresentes([]));
+
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";
 echo "Resultado: $pasados/$total tests pasados";

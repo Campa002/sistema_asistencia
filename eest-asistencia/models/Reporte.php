@@ -448,6 +448,67 @@ class Reporte {
         });
     }
 
+    /**
+     * PRESENTES (único lugar donde se calculan): para cada curso y alumno,
+     * los días con toma en los que asistió (al menos una toma presente,
+     * llegada tarde o retiro anticipado, CalculadoraFaltas::ESTADOS_ASISTIO)
+     * y los días que estuvo ausente todo el día (justificado o no). Es un
+     * conteo de días, independiente de las faltas fraccionarias. Para un
+     * curso o la escuela se suman los de cada alumno.
+     *
+     * @return array<int, array<int, array{presentes: int, ausentes: int}>> curso_id => alumno_id => días
+     */
+    public static function presentesPorCursoYAlumno(array $filters): array {
+        // El estado de la toma filtra tomas, no días: no se aplica acá.
+        $filters = array_diff_key($filters, ['tipo_registro' => true]);
+        $hoy = date('Y-m-d');
+        $filters['fecha_hasta'] = min($filters['fecha_hasta'] ?? $hoy, $hoy);
+        return self::memo('presentes', $filters, function () use ($filters) {
+            $params = [];
+            $asistio = implode(',', array_map(fn($e) => "'$e'", CalculadoraFaltas::ESTADOS_ASISTIO));
+            $dias = "SELECT reg.curso_id, det.alumno_id, reg.fecha, MAX(det.estado IN ($asistio)) AS asistio
+                     FROM detalles_asistencia det
+                     JOIN registros_asistencia reg ON det.registro_id = reg.id"
+                     . self::joinsDeFiltros($filters) . "
+                     WHERE 1=1";
+            $dias = self::aplicarFiltrosComunes($dias, $filters, $params, false);
+            $dias .= " GROUP BY reg.curso_id, det.alumno_id, reg.fecha";
+            $stmt = Database::getConnection()->prepare(
+                "SELECT d.curso_id, d.alumno_id, SUM(d.asistio) AS presentes, SUM(1 - d.asistio) AS ausentes
+                 FROM ($dias) d GROUP BY d.curso_id, d.alumno_id");
+            $stmt->execute($params);
+            $mapa = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $mapa[(int) $r['curso_id']][(int) $r['alumno_id']] = [
+                    'presentes' => (int) $r['presentes'], 'ausentes' => (int) $r['ausentes'],
+                ];
+            }
+            return $mapa;
+        });
+    }
+
+    /** [alumno_id => ['presentes' => días, 'ausentes' => días]] (suma de todos sus cursos). */
+    public static function presentesPorAlumno(array $filters): array {
+        $mapa = [];
+        foreach (self::presentesPorCursoYAlumno($filters) as $alumnos) {
+            foreach ($alumnos as $alumnoId => $d) {
+                $mapa[$alumnoId]['presentes'] = ($mapa[$alumnoId]['presentes'] ?? 0) + $d['presentes'];
+                $mapa[$alumnoId]['ausentes'] = ($mapa[$alumnoId]['ausentes'] ?? 0) + $d['ausentes'];
+            }
+        }
+        return $mapa;
+    }
+
+    /** Presentes y días ausente de toda la población filtrada (suma de los alumnos). */
+    public static function presentesTotales(array $filters): array {
+        $tot = ['presentes' => 0, 'ausentes' => 0];
+        foreach (self::presentesPorCursoYAlumno($filters) as $alumnos) {
+            $tot['presentes'] += array_sum(array_column($alumnos, 'presentes'));
+            $tot['ausentes'] += array_sum(array_column($alumnos, 'ausentes'));
+        }
+        return $tot;
+    }
+
     /** ¿Algún filtro necesita la tabla cursos (cur)? */
     private static function usaCurso(array $filters): bool {
         foreach (['division', 'especialidad_id', 'anio', 'turno_tipo'] as $k) {

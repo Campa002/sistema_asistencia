@@ -21,7 +21,7 @@ header('Pragma: no-cache');
 ?>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css?v=10">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=11">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 
@@ -293,27 +293,30 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
         </div>
       </div>
 
-      <div class="cuadricula-estadisticas cuadricula-estadisticas--6col">
+      <!-- Totales del ciclo lectivo. Presentes y ausentes se cuentan por
+           día: cada alumno suma un presente por día con clase en que asistió
+           (Reporte::presentesPorCursoYAlumno). -->
+      <?php $tot = $portal['totalesCiclo']; $textoCiclo = 'Ciclo lectivo ' . (int) $portal['cicloLectivo']; ?>
+      <div class="cuadricula-estadisticas cuadricula-estadisticas--6col" id="tarjetas-ciclo">
         <div class="stat-card">
-          <div class="stat-label">ASISTENCIA</div>
-          <div class="stat-value"><?= e($portal['statsGenerales']['asistencia_general']) ?>%</div>
-          <div class="barra-progreso"><div class="barra-progreso__relleno" style="width:<?= e($portal['statsGenerales']['asistencia_general']) ?>%; background-color: var(--azul-primario);"></div></div>
+          <div class="stat-label">DÍAS CON CLASE</div>
+          <div class="stat-value"><?= e(formato_numero((float) $tot['dias_con_clase'])) ?></div>
+          <div class="stat-desc"><?= e($textoCiclo) ?></div>
         </div>
-        <?php $hoyAsist = $portal['asistenciaHoy']; ?>
         <div class="stat-card">
           <div class="stat-label">PRESENTES</div>
-          <div class="stat-value"><?= e((string) $hoyAsist['presentes']) ?></div>
-          <div class="stat-desc">Hoy</div>
+          <div class="stat-value texto-verde"><?= e(formato_numero((float) $tot['presentes'])) ?></div>
+          <div class="stat-desc"><?= e($textoCiclo) ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">AUSENTES</div>
-          <div class="stat-value texto-rojo"><?= e((string) $hoyAsist['ausentes']) ?></div>
-          <div class="stat-desc">Hoy</div>
+          <div class="stat-value texto-rojo"><?= e(formato_numero((float) $tot['ausentes'])) ?></div>
+          <div class="stat-desc"><?= e($textoCiclo) ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">LLEGADAS TARDE</div>
-          <div class="stat-value texto-naranja"><?= e((string) $hoyAsist['tarde']) ?></div>
-          <div class="stat-desc">Hoy</div>
+          <div class="stat-value texto-naranja"><?= e(formato_numero((float) $tot['llegadas_tarde'])) ?></div>
+          <div class="stat-desc"><?= e($textoCiclo) ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">VINCULACIONES</div>
@@ -327,6 +330,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
         </div>
       </div>
 
+      <?php $hoyAsist = $portal['asistenciaHoy']; ?>
       <!-- Asistencia de hoy: alumnos distintos de toda la escuela, cada uno en
            su estado del día (AsistenciaDelDia / DetalleDia::estadoDelDia). -->
       <div class="data-table-container tarjeta-asistencia-hoy" id="tarjeta-asistencia-hoy">
@@ -393,24 +397,6 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
                 </button>
               </div>
             </div>
-          </div>
-
-          <!-- Estado del sistema -->
-          <div class="tarjeta-sistema">
-            <div class="tarjeta-sistema__titulo">Estado del Sistema</div>
-            <div class="tarjeta-sistema__fila">
-              <span>Sincronizacion Cloud</span>
-              <span class="tarjeta-sistema__punto"></span>
-            </div>
-            <div class="tarjeta-sistema__fila">
-              <span>Ultima Carga</span>
-              <span><?= $portal['ultimaCarga'] ? e(date('d/m H:i', strtotime($portal['ultimaCarga']))) : '—' ?></span>
-            </div>
-            <div class="tarjeta-sistema__fila">
-              <span>Preceptores Activos</span>
-              <span><?= e($portal['preceptoresActivos']) ?> / <?= e($portal['preceptoresTotal']) ?></span>
-            </div>
-            <div class="tarjeta-sistema__cita">"La educacion tecnica es el pilar de la innovacion nacional."</div>
           </div>
         </div>
       </div>

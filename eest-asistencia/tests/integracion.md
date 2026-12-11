@@ -120,8 +120,12 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   Llegadas tarde y Retiros anticipados de toda la escuela, contando cada
   alumno una vez (un alumno ausente en una materia y presente en otra
   cuenta como ausente). Sin tomas hoy: "Todavía no se tomó asistencia hoy".
-  Las tarjetas PRESENTES, AUSENTES y LLEGADAS TARDE dicen "Hoy" y muestran
-  los mismos números.
+- [ ] Tarjetas de arriba del Panel del Directivo: DÍAS CON CLASE,
+  PRESENTES, AUSENTES y LLEGADAS TARDE con los totales del ciclo lectivo
+  (dicen "Ciclo lectivo 2026"), VINCULACIONES pendientes y REEMPLAZOS por
+  asignar. Presentes + Ausentes = días con toma de todos los alumnos (cada
+  alumno suma un presente por día en que asistió). Ya no está la tarjeta
+  "Estado del Sistema".
 - [ ] Accesos rápidos del Panel del Directivo (los cuatro con manito):
   "Asistencia de hoy" abre Asistencia Institucional con la fecha de hoy;
   "Buscar Alumno" abre un buscador (nombre, apellido o DNI, desde 2 letras)

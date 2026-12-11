@@ -60,6 +60,22 @@ class Estadisticas {
     }
 
     /**
+     * Totales de asistencia del período (por defecto, tarjetas del panel del
+     * Directivo con el ciclo lectivo): días con clase de la escuela,
+     * presentes y días ausente (suma de los de cada alumno, contados por
+     * día) y llegadas tarde (tomas con llegada tarde, como en Reportes).
+     */
+    public static function totalesAsistencia(array $f): array {
+        $presentes = Reporte::presentesTotales($f);
+        return [
+            'dias_con_clase' => self::diasConClase($f),
+            'presentes' => $presentes['presentes'],
+            'ausentes' => $presentes['ausentes'],
+            'llegadas_tarde' => (int) Reporte::conteosPorEstado($f)['llegadas_tarde'],
+        ];
+    }
+
+    /**
      * Días con clase del período: fechas, hasta hoy, con al menos una toma
      * no anulada que cumple los filtros. Con un alumno, los de su curso
      * (como en su panel).
