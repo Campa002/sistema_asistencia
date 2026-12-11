@@ -45,7 +45,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn" onclick="s
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=9">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=10">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -185,22 +185,34 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         </div>
       </div>
 
-      <div class="stats-grid">
+      <div class="stats-grid stats-grid--seis">
         <div class="stat-card">
-          <div class="stat-label">Asistencia</div>
-          <div class="stat-value texto-oscuro"><?= $pct !== null ? e(formato_numero($pct, 1)) . '%' : '—' ?></div>
+          <div class="stat-label">Asistencia Total</div>
+          <div class="stat-value texto-verde"><?= $pct !== null ? e(formato_numero($pct, 1)) . '%' : '—' ?></div>
+          <div class="stat-desc">Sobre <?= e((string) $portal['diasConClase']) ?> días con clase</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Días con clase</div>
           <div class="stat-value texto-oscuro"><?= e((string) $portal['diasConClase']) ?></div>
+          <div class="stat-desc">Ciclo lectivo, hasta hoy</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Faltas</div>
+          <div class="stat-label">Presentes</div>
+          <div class="stat-value texto-verde"><?= e((string) $portal['presentes']) ?></div>
+          <div class="stat-desc">Días que asistió (con tarde o retiro)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Inasistencias</div>
           <div class="stat-value texto-rojo"><?= e(formato_numero($portal['faltasTotales'])) ?></div>
+          <div class="stat-desc">Faltas del ciclo lectivo</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Tardes</div>
-          <div class="stat-value texto-naranja"><?= e($portal['llegadasTarde']) ?></div>
+          <div class="stat-label">Retiro anticipado</div>
+          <div class="stat-value texto-oscuro"><?= e((string) $portal['retiros']) ?></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Llegadas tarde</div>
+          <div class="stat-value texto-naranja"><?= e((string) $portal['llegadasTarde']) ?></div>
         </div>
       </div>
 

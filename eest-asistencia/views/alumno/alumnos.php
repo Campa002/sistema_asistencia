@@ -48,7 +48,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 // Insignias del estado de las solicitudes de Padre/Tutor.
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=17">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=18">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -213,11 +213,21 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
           </div>
         </div>
 
-        <div class="stats-grid">
+        <div class="stats-grid stats-grid--seis">
           <div class="stat-card">
             <div class="stat-label">Asistencia Total</div>
             <div class="stat-value texto-verde" id="historial-porcentaje"><?= $portal['porcentajeAsistencia'] !== null ? e(formato_numero($portal['porcentajeAsistencia'], 1)) . '%' : '—' ?></div>
             <div class="stat-desc">Sobre <?= e((string) $portal['diasConClase']) ?> días con clase</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Días con clase</div>
+            <div class="stat-value texto-oscuro" id="historial-dias-con-clase"><?= e((string) $portal['diasConClase']) ?></div>
+            <div class="stat-desc">Ciclo lectivo, hasta hoy</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Presentes</div>
+            <div class="stat-value texto-verde" id="historial-presentes"><?= e((string) $portal['presentes']) ?></div>
+            <div class="stat-desc">Días que asististe (con tarde o retiro)</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Inasistencias</div>

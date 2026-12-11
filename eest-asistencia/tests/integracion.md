@@ -285,6 +285,11 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   Asistencia del alumno, el Resumen y el Registro del tutor, el directorio
   del Preceptor, la Asistencia por curso del Directivo y los Reportes del
   Admin (pantalla, CSV y PDF).
+- [ ] Alumno → Asistencia y Padre/Tutor → Registro (de cada hijo): seis
+  tarjetas grandes en dos filas de tres (dos columnas en celular, sin
+  desplazarse de costado): ASISTENCIA TOTAL, DÍAS CON CLASE, PRESENTES,
+  INASISTENCIAS, RETIRO ANTICIPADO y LLEGADAS TARDE. Tomás Ferreyra: 172
+  días con clase y 141 presentes, en los dos paneles.
 - [ ] Advertencia de faltas: con pocas faltas aparece junto a la
   asistencia; con 20 o más, arriba de todo; con 28, "Llegaste a 28
   faltas…" (alumno) y "Lucas llegó a 28 faltas…" (tutor).

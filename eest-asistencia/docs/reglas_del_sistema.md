@@ -92,7 +92,7 @@ Puede comunicarse por mensaje privado con padres/tutores.
 
 El Alumno solo consulta su información.
 
-Puede ver historial de asistencia, porcentaje de asistencia, llegadas tarde, retiros, avisos y notificaciones.
+Puede ver historial de asistencia, porcentaje de asistencia, llegadas tarde, retiros, avisos y notificaciones. En **Asistencia** (Historial de Asistencia) ve seis tarjetas grandes, en dos filas de tres: Asistencia Total, **Días con clase**, **Presentes** (§12), Inasistencias, Retiro anticipado y Llegadas tarde.
 
 No puede modificar asistencias.
 
@@ -104,7 +104,7 @@ Puede iniciar la vinculación de un Padre/Tutor desde su perfil.
 
 El Padre/Tutor solo puede ver información del alumno vinculado.
 
-Puede consultar asistencia, faltas, llegadas tarde, retiros anticipados, justificaciones, alertas y notificaciones.
+Puede consultar asistencia, faltas, llegadas tarde, retiros anticipados, justificaciones, alertas y notificaciones. En **Registro** de cada hijo ve las mismas seis tarjetas que el Alumno: Asistencia Total, **Días con clase**, **Presentes**, Inasistencias, Retiro anticipado y Llegadas tarde.
 
 Puede enviar justificaciones.
 
