@@ -465,12 +465,13 @@ check('Faltas del ciclo: 28 → rojo (máximo)', 'maximo', AsistenciaDelDia::niv
 check('Faltas del ciclo: sin umbrales → sin color', '', AsistenciaDelDia::nivelFaltas(40.0, []));
 
 echo "\nPresentes = días con clase − faltas:\n";
-check('173 días y 7 faltas = 166 presentes', 166.0, CalculadoraFaltas::presentes(173, 7.0));
-check('172 días y 7,25 faltas = 164,75 presentes', 164.75, CalculadoraFaltas::presentes(172, 7.25));
-check('presentes + faltas = días con clase', 172.0, CalculadoraFaltas::presentes(172, 7.25) + 7.25);
-check('sin faltas = todos los días', 20.0, CalculadoraFaltas::presentes(20, 0.0));
-check('las faltas nunca dejan presentes negativos', 0.0, CalculadoraFaltas::presentes(3, 5.0));
-check('sin días → 0 presentes', 0.0, CalculadoraFaltas::presentes(0, 0.0));
+check('173 días y 7 faltas = 166 presentes', 166, CalculadoraFaltas::presentes(173, 7.0));
+check('172 días y 7,25 faltas = 165 presentes (sin decimales)', 165, CalculadoraFaltas::presentes(172, 7.25));
+check('las fracciones restan al completar una falta: 7,75 → 165, 8 → 164', [165, 164], [CalculadoraFaltas::presentes(172, 7.75), CalculadoraFaltas::presentes(172, 8.0)]);
+check('presentes enteros', true, is_int(CalculadoraFaltas::presentes(172, 7.25)));
+check('sin faltas = todos los días', 20, CalculadoraFaltas::presentes(20, 0.0));
+check('las faltas nunca dejan presentes negativos', 0, CalculadoraFaltas::presentes(3, 5.0));
+check('sin días → 0 presentes', 0, CalculadoraFaltas::presentes(0, 0.0));
 
 echo "\nFecha de la toma del Preceptor:\n";
 check('hoy se puede tomar', true, CalculadoraFaltas::fechaTomable('2026-12-11', '2026-12-11', 2026));

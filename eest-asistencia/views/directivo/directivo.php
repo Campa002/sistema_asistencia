@@ -295,7 +295,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
 
       <!-- Totales del ciclo lectivo: días con clase de la escuela; presentes
            y ausentes = suma de los de todos los alumnos (presentes = días con
-           clase − faltas, Reporte::presentesPorCursoYAlumno); llegadas tarde. -->
+           clase − faltas enteras, Reporte::presentesPorCursoYAlumno); llegadas tarde. -->
       <?php $tot = $portal['totalesCiclo']; $textoCiclo = 'Ciclo lectivo ' . (int) $portal['cicloLectivo']; ?>
       <div class="cuadricula-estadisticas cuadricula-estadisticas--6col" id="tarjetas-ciclo">
         <div class="stat-card">
@@ -305,12 +305,12 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
         </div>
         <div class="stat-card">
           <div class="stat-label">PRESENTES</div>
-          <div class="stat-value texto-verde"><?= e(formato_numero((float) $tot['presentes'])) ?></div>
+          <div class="stat-value texto-verde"><?= e((string) (int) $tot['presentes']) ?></div>
           <div class="stat-desc"><?= e($textoCiclo) ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">AUSENTES</div>
-          <div class="stat-value texto-rojo"><?= e(formato_numero((float) $tot['ausentes'])) ?></div>
+          <div class="stat-value texto-rojo"><?= e((string) (int) $tot['ausentes']) ?></div>
           <div class="stat-desc"><?= e($textoCiclo) ?></div>
         </div>
         <div class="stat-card">
@@ -368,7 +368,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
           </div>
           <div class="tarjeta-cuerpo">
             <canvas id="grafico-asistencia" height="200"></canvas>
-            <p class="asistencia-hoy__nota">Ciclo lectivo <?= e((string) date('Y')) ?>. Suma de los presentes y ausentes de los alumnos de cada curso (presentes = días con clase − faltas).</p>
+            <p class="asistencia-hoy__nota">Ciclo lectivo <?= e((string) date('Y')) ?>. Suma de los presentes y ausentes de los alumnos de cada curso (presentes = días con clase − faltas, sin decimales).</p>
           </div>
         </div>
 

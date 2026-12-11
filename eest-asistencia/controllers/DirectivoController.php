@@ -162,7 +162,7 @@ class DirectivoController {
      * Presentes y ausentes del ciclo lectivo por curso, para el gráfico
      * "Asistencia por Curso" del Panel: la suma de los de sus alumnos
      * (Reporte::presentesPorCursoYAlumno: presentes = días con clase −
-     * faltas, ausentes = faltas). Cada curso va en la pestaña de su turno
+     * faltas enteras, ausentes = faltas enteras). Cada curso va en la pestaña de su turno
      * principal; la suma de todos los cursos es igual a las tarjetas.
      */
     private static function presentesAusentesPorCurso(array $turnos): array {
@@ -174,8 +174,8 @@ class DirectivoController {
             $resultado[$curso['turno']][] = [
                 'division' => $curso['anio'] . '° ' . $curso['division'] . 'ª',
                 'curso' => $curso['etiqueta'],
-                'presentes' => round(array_sum(array_column($alumnos, 'presentes')), 2),
-                'ausentes' => round(array_sum(array_column($alumnos, 'ausentes')), 2),
+                'presentes' => (int) array_sum(array_column($alumnos, 'presentes')),
+                'ausentes' => (int) array_sum(array_column($alumnos, 'ausentes')),
             ];
         }
         return $resultado;

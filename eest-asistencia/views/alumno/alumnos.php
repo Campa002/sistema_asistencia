@@ -115,7 +115,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
               </div>
               <div class="resumen-item">
                 <span class="resumen-etiqueta">Presentes</span>
-                <span class="resumen-valor texto-verde"><?= e(formato_numero((float) $portal['presentes'])) ?></span>
+                <span class="resumen-valor texto-verde"><?= e((string) (int) $portal['presentes']) ?></span>
               </div>
               <div class="resumen-item">
                 <span class="resumen-etiqueta">Faltas</span>
@@ -226,7 +226,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
           </div>
           <div class="stat-card">
             <div class="stat-label">Presentes</div>
-            <div class="stat-value texto-verde" id="historial-presentes"><?= e(formato_numero((float) $portal['presentes'])) ?></div>
+            <div class="stat-value texto-verde" id="historial-presentes"><?= e((string) (int) $portal['presentes']) ?></div>
             <div class="stat-desc">Días con clase menos las faltas</div>
           </div>
           <div class="stat-card">
@@ -342,7 +342,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
               </div>
               <div class="dato-fila">
                 <span>Presentes</span>
-                <strong class="texto-verde"><?= e(formato_numero((float) $portal['presentes'])) ?></strong>
+                <strong class="texto-verde"><?= e((string) (int) $portal['presentes']) ?></strong>
               </div>
               <div class="dato-fila">
                 <span>Tarde</span>

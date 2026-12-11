@@ -63,7 +63,7 @@ $fechaTexto = date('d/m/Y', strtotime($fecha));
                   <span class="texto-gris">—</span>
                 <?php endif; ?>
               </td>
-              <td class="num"><?= e(formato_numero((float) $a['presentes'])) ?></td>
+              <td class="num"><?= e((string) (int) $a['presentes']) ?></td>
               <td class="num"><span class="faltas-ciclo<?= $a['faltas_nivel'] !== '' ? ' faltas-ciclo--' . e($a['faltas_nivel']) : '' ?>"><?= e(formato_numero($a['faltas'])) ?></span></td>
             </tr>
             <?php if ($a['clases']): ?>

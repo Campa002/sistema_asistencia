@@ -137,7 +137,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         <div class="stat-card">
           <div class="stat-label">Días con clase</div>
           <div class="stat-value texto-oscuro" data-dato="dias-con-clase"><?= e((string) $portal['diasConClase']) ?></div>
-          <div class="stat-desc"><?= e(formato_numero((float) $portal['presentes'])) ?> presentes</div>
+          <div class="stat-desc"><?= e((string) (int) $portal['presentes']) ?> presentes</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Faltas</div>
@@ -194,7 +194,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         </div>
         <div class="stat-card">
           <div class="stat-label">Presentes</div>
-          <div class="stat-value texto-verde"><?= e(formato_numero((float) $portal['presentes'])) ?></div>
+          <div class="stat-value texto-verde"><?= e((string) (int) $portal['presentes']) ?></div>
           <div class="stat-desc">Días con clase menos las faltas</div>
         </div>
         <div class="stat-card">

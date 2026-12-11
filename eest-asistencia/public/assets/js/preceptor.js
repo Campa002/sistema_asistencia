@@ -1280,7 +1280,7 @@ function renderAlumnos() {
           <td>${esc(student.dni || '—')}</td>
           <td>${esc(student.course)}</td>
           <td class="al-centro">${esc(student.diasConClase)}</td>
-          <td class="al-centro">${esc(numeroAR(student.presentes))}</td>
+          <td class="al-centro">${esc(Math.round(Number(student.presentes) || 0))}</td>
           <td class="al-centro">${esc(numeroAR(student.faltas))}</td>
           <td class="al-centro${student.asistencia !== null && student.asistencia < 75 ? ' texto-rojo' : ''}">
             ${student.asistencia === null ? '—' : esc(numeroAR(student.asistencia)) + '%'}

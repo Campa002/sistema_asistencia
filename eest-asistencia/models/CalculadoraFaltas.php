@@ -318,13 +318,16 @@ class CalculadoraFaltas {
     public const ESTADOS_ASISTIO = ['presente', 'llegada_tarde', 'retirado_anticipado'];
 
     /**
-     * PRESENTES de un alumno en el ciclo: días con clase − faltas (las
-     * fraccionarias del resumen diario). 173 días y 7 faltas = 166; con
-     * 7,25 faltas, 165,75. Las faltas nunca pasan de los días.
+     * PRESENTES de un alumno en el ciclo: días con clase − faltas enteras.
+     * Los presentes se suman de a 1, así que las fracciones (tarde ¼,
+     * retiro ½) recién restan un presente cuando completan una falta:
+     * 173 días y 7 faltas = 166; con 7,25 faltas también 166; con 8, 165.
+     * Las faltas nunca pasan de los días.
      */
-    public static function presentes(int $diasConClase, float $faltas): float {
+    public static function presentes(int $diasConClase, float $faltas): int {
         $dias = max(0, $diasConClase);
-        return round($dias - min(max(0.0, $faltas), (float) $dias), 2);
+        $enteras = (int) floor(max(0.0, $faltas) + 1e-9);
+        return $dias - min($enteras, $dias);
     }
 
     /**

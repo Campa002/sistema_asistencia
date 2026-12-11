@@ -625,7 +625,7 @@ class AdminReportesController {
         $u = $ind['umbrales'];
         $filas = [
             ['clave' => 'dias_con_clase', 'texto' => 'Días con clase', 'valor' => $ind['dias_con_clase'], 'tipo' => 'entero', 'mejor' => null],
-            ['clave' => 'presentes', 'texto' => 'Presentes', 'valor' => $ind['presentes'], 'tipo' => 'decimal', 'mejor' => null],
+            ['clave' => 'presentes', 'texto' => 'Presentes', 'valor' => $ind['presentes'], 'tipo' => 'entero', 'mejor' => null],
             ['clave' => 'porcentaje', 'texto' => 'Asistencia', 'valor' => $ind['porcentaje'], 'tipo' => 'porcentaje', 'mejor' => 'sube'],
             ['clave' => 'faltas', 'texto' => 'Faltas', 'valor' => $ind['faltas'], 'tipo' => 'decimal', 'mejor' => 'baja'],
             ['clave' => 'tardes', 'texto' => 'Llegadas tarde', 'valor' => $ind['tardes'], 'tipo' => 'entero', 'mejor' => 'baja'],
