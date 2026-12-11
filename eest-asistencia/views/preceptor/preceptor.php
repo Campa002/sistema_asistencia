@@ -698,6 +698,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/preceptor.js?v=27"></script>
+<script src="../public/assets/js/preceptor.js?v=28"></script>
 
 </div>

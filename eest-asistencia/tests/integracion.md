@@ -84,11 +84,16 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Historial → Editar: RA también abre el modal del retiro.
 - [ ] El menú del Preceptor ya no tiene "Retiros".
 - [ ] El tutor ve el aviso de llegada tarde en su campana.
-- [ ] Al guardar, la página no se recarga: sigue en el mismo curso, fecha
-  y materia con las marcas a la vista, el botón dice "Guardar cambios" y
+- [ ] Hoy, Módulo / Hora solo ofrece las clases que ya empezaron (a las
+  14:00, Química, Historia y Geografía de 4° 1°, no Educación Física ni
+  Literatura); un día anterior ofrece todas. Un POST de una clase de hoy
+  que todavía no empezó responde "Esa clase todavía no empezó: se puede
+  tomar desde las HH:MM".
+- [ ] Al guardar, la página no se recarga y vuelve a Selección de Cursos:
   la materia pasa de Pendiente a Completa en el Panel y en Asistencia
   (también suben los contadores del Historial).
-- [ ] Cambiar un alumno y "Guardar cambios": no se crea otro registro;
+- [ ] Volver a abrir esa materia: carga las marcas y el botón dice
+  "Guardar cambios". Cambiar un alumno y guardar: no se crea otro registro;
   cambia solo ese alumno (Historial lo marca "Modificada" y queda en
   historial_cambios_asistencia).
 - [ ] Elegir una fecha anterior con toma (por ejemplo el 3/12): carga sus

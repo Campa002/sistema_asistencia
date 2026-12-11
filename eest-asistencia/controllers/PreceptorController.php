@@ -936,6 +936,14 @@ class PreceptorController {
             echo json_encode(['ok' => false, 'error' => 'Esa materia no está agendada para ese curso en el día seleccionado.']);
             return;
         }
+        // Hoy, una clase que todavía no empezó no se puede tomar.
+        $horaInicioClase = substr((string) $asignacion['hora_inicio'], 0, 5);
+        $horaActual = (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('H:i');
+        if ($fecha === $hoy && $horaActual < $horaInicioClase) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => "Esa clase todavía no empezó: se puede tomar desde las $horaInicioClase."]);
+            return;
+        }
 
         // 4) Set de alumnos válido: SIEMPRE el real (BD), nunca el que venga
         // del navegador. Se exige que estados cubra exactamente ese conjunto.

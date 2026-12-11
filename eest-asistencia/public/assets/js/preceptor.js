@@ -567,6 +567,12 @@ function fechaDeHoyArgentina() {
   return SD.hoy || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
 }
 
+// Hora actual "HH:MM" en Argentina (para no ofrecer clases de hoy que
+// todavía no empezaron; el servidor lo vuelve a validar).
+function horaActualArgentina() {
+  return new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
 // Fecha elegida en el calendario, acotada a [inicio del ciclo, hoy].
 function fechaTomaElegida() {
   const input = document.getElementById('tomar-fecha');
@@ -655,15 +661,21 @@ function renderModuloSelect() {
   const fecha = fechaTomaElegida();
   const diaSemana = diaSemanaDeFecha(fecha);
 
+  // Hoy solo se ofrecen las clases que ya empezaron; un día anterior, todas.
+  const esHoy = fecha === fechaDeHoyArgentina();
+  const ahora = horaActualArgentina();
   const horario = horariosPorCurso[tomarCursoId] || [];
-  tomarOpciones = horario
-    .filter(function (h) { return h.diaSemana === diaSemana; })
+  const delDia = horario.filter(function (h) { return h.diaSemana === diaSemana; });
+  tomarOpciones = delDia
+    .filter(function (h) { return !esHoy || h.horaInicio.slice(0, 5) <= ahora; })
     .sort(function (a, b) { return a.horaInicio.localeCompare(b.horaInicio); });
 
   const guardarBtn = document.getElementById('btn-guardar-asistencia');
 
   if (tomarOpciones.length === 0) {
-    select.innerHTML = '<option>Sin clases programadas para esta fecha</option>';
+    select.innerHTML = delDia.length
+      ? '<option>Todavía no empezó ninguna clase hoy</option>'
+      : '<option>Sin clases programadas para esta fecha</option>';
     tomarOpcionElegida = null;
     if (guardarBtn) guardarBtn.disabled = true;
     return;
@@ -881,13 +893,13 @@ function guardarAsistencia() {
         res.data.presentes + ' de ' + res.data.total + ' alumnos presentes.',
         'success'
       );
-      // Sin recargar: se queda en el mismo curso, fecha y materia, con las
-      // marcas guardadas a la vista, y se actualiza lo que antes refrescaba
-      // la recarga (estado del curso, Historial y contadores).
+      // Sin recargar: se actualiza el estado del curso, el Historial y los
+      // contadores, y se vuelve a Selección de Cursos.
       tomaRegistroId = res.data.registroId;
       attendData.forEach(function (s) { s.retiroEditado = false; });
       actualizarBotonGuardar();
       aplicarGuardado(res.data);
+      showView('asistencia');
     })
     .catch(function () {
       if (btn) btn.disabled = false;
