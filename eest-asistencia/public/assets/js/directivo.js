@@ -205,12 +205,9 @@ function mostrarSeccion(idSeccion, botonNav) {
 
   // El botón del menú se busca por data-seccion (antes por índice fijo,
   // que se rompía al agregar secciones).
-  // "Alumnos con muchas faltas" no está en el menú: se abre desde el Panel,
-  // así que queda marcado Panel.
-  var seccionMenu = idSeccion === 'alertas' ? 'dashboard' : idSeccion;
   var botonMenu = (botonNav && botonNav.classList && botonNav.classList.contains('nav__item'))
     ? botonNav
-    : document.querySelector('.nav__item[data-seccion="' + seccionMenu + '"]');
+    : document.querySelector('.nav__item[data-seccion="' + idSeccion + '"]');
   if (botonMenu) {
     botonMenu.classList.add(
       'nav__item--activo'
@@ -859,82 +856,11 @@ function guardarPerfilDirectivo() {
 
 
 
-// ─── ALUMNOS CON MUCHAS FALTAS (reglas §16) ───
-// La tarjeta del Panel muestra el resumen; "Ver todos" abre la tabla completa
-// con los filtros y el botón "Marcar acta realizada".
-function verAlumnosConFaltas() {
-  mostrarSeccion('alertas', null);
+// ─── ASISTENCIA DE HOY (tarjeta del Panel) ───
+// "Ver detalle" abre la sección Asistencia.
+function verAsistenciaDeHoy() {
+  mostrarSeccion('asistencia', null);
   window.scrollTo(0, 0);
-}
-
-function filtrarAlertas() {
-  var curso = document.getElementById('filtro-alerta-curso').value;
-  var nivel = document.getElementById('filtro-alerta-nivel').value;
-  var soloPendientes = document.getElementById('filtro-alerta-pendientes').checked;
-  document.querySelectorAll('.fila-alerta').forEach(function (fila) {
-    var visible = (!curso || fila.dataset.curso === curso)
-      && (!nivel || fila.dataset.nivel === nivel)
-      && (!soloPendientes || fila.dataset.actaPendiente === '1');
-    fila.style.display = visible ? '' : 'none';
-  });
-}
-
-var actaActual = null;
-
-function abrirModalActa(alumnoId, umbral, nombre) {
-  actaActual = { alumnoId: alumnoId, umbral: umbral };
-  document.getElementById('acta-texto').textContent = 'Registrar que se labró el acta formal de inasistencias de ' + nombre + '.';
-  document.getElementById('acta-observaciones').value = '';
-  document.getElementById('modal-acta-overlay').style.display = 'flex';
-}
-
-function cerrarModalActa() {
-  actaActual = null;
-  document.getElementById('modal-acta-overlay').style.display = 'none';
-}
-
-function confirmarActa() {
-  if (!actaActual) return;
-  var actual = actaActual;
-  var boton = document.getElementById('btn-confirmar-acta');
-  boton.disabled = true;
-  fetch('index.php?page=directivo/marcar_acta_ajax', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      alumno_id: actual.alumnoId,
-      umbral: actual.umbral,
-      observaciones: document.getElementById('acta-observaciones').value.trim(),
-      csrf_token: SD.csrfToken
-    })
-  })
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      boton.disabled = false;
-      if (!data.ok) { showToast(data.error || 'No se pudo registrar el acta.', 'error'); return; }
-      var celda = document.getElementById('acta-celda-' + actual.alumnoId + '-acta');
-      if (celda) {
-        celda.innerHTML = '<span class="indicador-estado indicador-estado--completo">Realizada</span>';
-        var fila = celda.closest('.fila-alerta');
-        if (fila) fila.dataset.actaPendiente = '0';
-      }
-      actualizarResumenActas();
-      cerrarModalActa();
-      showToast('Acta registrada.', 'success');
-    })
-    .catch(function () {
-      boton.disabled = false;
-      showToast('No se pudo registrar el acta. Verificá tu conexión.', 'error');
-    });
-}
-
-// Recalcula las actas pendientes de la tarjeta del Panel después de registrar una.
-function actualizarResumenActas() {
-  var pendientes = document.querySelectorAll('.fila-alerta[data-acta-pendiente="1"]').length;
-  var contador = document.getElementById('contador-actas-pendientes');
-  if (contador) contador.textContent = pendientes;
-  var texto = document.getElementById('resumen-actas-pendientes');
-  if (texto) texto.textContent = pendientes === 0 ? 'Sin actas pendientes.' : (pendientes === 1 ? '1 acta pendiente.' : pendientes + ' actas pendientes.');
 }
 
 // ─── COMUNICADOS (los publica el Directivo; los demás roles solo los leen) ───

@@ -109,13 +109,14 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 ## 7. Alertas 10 / 20 / 28
 - [ ] Cargar ausencias hasta superar 10, 20 y 28 faltas (o bajar los
   umbrales en Configuración para probar rápido).
-- [ ] 10 → tutor, alumno y preceptor; 20 → también Directivo (Inicio →
-  "Alumnos con muchas faltas" → "Ver todos", "Marcar acta realizada");
+- [ ] 10 → tutor, alumno y preceptor; 20 → también Directivo;
   28 → también Admin (Dashboard).
-- [ ] La tarjeta "Alumnos con muchas faltas" del Inicio del Directivo cuenta
-  los alumnos por umbral y las actas pendientes; al marcar un acta, baja
-  el número de pendientes. Los filtros de curso, umbral y "Solo actas
-  pendientes" funcionan.
+- [ ] Panel del Directivo → "Asistencia de hoy": Presentes, Ausentes,
+  Llegadas tarde y Retiros anticipados de toda la escuela, contando cada
+  alumno una vez (un alumno ausente en una materia y presente en otra
+  cuenta como ausente). Sin tomas hoy: "Todavía no se tomó asistencia hoy".
+  Las tarjetas PRESENTES, AUSENTES y LLEGADAS TARDE dicen "Hoy" y muestran
+  los mismos números.
 - [ ] Cada umbral llega una sola vez.
 
 ## 8. Mensajería y polling

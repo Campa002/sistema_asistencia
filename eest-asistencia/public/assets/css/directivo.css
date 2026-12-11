@@ -122,11 +122,16 @@
 /* ── Filtros sobre las tablas ── */
 .barra-filtros { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .barra-filtros__acciones-derecha { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-/* ── Panel: tarjeta "Alumnos con muchas faltas" ── */
-.tarjeta-faltas__resumen { margin: 0 0 16px; font-size: 15px; color: var(--primary-dark); line-height: 1.5; }
-.tarjeta-faltas__niveles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.tarjeta-faltas__nivel { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px; border: 1px solid #E9ECEF; border-radius: 10px; background: #F8F9FA; }
-.tarjeta-faltas__nivel strong { font-size: 26px; font-weight: 800; color: var(--primary-dark); }
+/* ── Panel: tarjeta "Asistencia de hoy" (y el resumen del curso en Asistencia) ── */
+.asistencia-hoy { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.asistencia-hoy__dato { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid #E9ECEF; border-left: 4px solid #DEE2E6; border-radius: 10px; background: #F8F9FA; }
+.asistencia-hoy__dato strong { font-size: 26px; font-weight: 800; color: var(--primary-dark); }
+.asistencia-hoy__dato span { font-size: 13px; font-weight: 600; color: var(--support-gray); }
+.asistencia-hoy__dato--presente { border-left-color: var(--success); }
+.asistencia-hoy__dato--ausente { border-left-color: var(--danger); }
+.asistencia-hoy__dato--tarde { border-left-color: #E67E22; }
+.asistencia-hoy__dato--retiro { border-left-color: var(--accent); }
+.asistencia-hoy__nota { margin: 12px 0 0; font-size: 13px; color: var(--support-gray); }
 
 /* ── Comunicados ── */
 .comunicados-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 24px; }
@@ -140,15 +145,6 @@
 .check-opcion { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--primary-dark); cursor: pointer; }
 .check-opcion--todos { font-weight: 700; }
 
-.filtros-alertas {
-  display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-  padding: 20px 24px; border-bottom: 1px solid #E9ECEF; background: #F8F9FA;
-}
-.filtros-alertas select {
-  padding: 10px 14px; border: 2px solid #DEE2E6; border-radius: 8px;
-  font-size: 14px; background: #F1F5F9; font-family: inherit;
-}
-.filtro-alerta-check { font-size: 14px; color: var(--support-gray); display: inline-flex; gap: 6px; align-items: center; }
 .pagination-bar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-top: 1px solid #E9ECEF; }
 
 /* ── Notificaciones ── */
@@ -209,7 +205,7 @@
   .cuadricula-estadisticas--4col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {
-  .tarjeta-faltas__niveles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .asistencia-hoy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .comunicado-texto { max-width: 220px; }
   .cuadricula-estadisticas--6col, .cuadricula-estadisticas--4col, .cuadricula-5col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cuadricula-solicitudes { grid-template-columns: 1fr; }

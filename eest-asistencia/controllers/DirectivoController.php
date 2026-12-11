@@ -6,6 +6,7 @@ require_once __DIR__ . '/../models/Asistencia.php';
 require_once __DIR__ . '/../models/Matricula.php';
 require_once __DIR__ . '/../models/Notificacion.php';
 require_once __DIR__ . '/../models/NotificacionFaltas.php';
+require_once __DIR__ . '/../models/AsistenciaDelDia.php';
 require_once __DIR__ . '/../controllers/ComunicadosController.php';
 require_once __DIR__ . '/../models/Mensaje.php';
 require_once __DIR__ . '/../models/ConfiguracionSistema.php';
@@ -32,6 +33,10 @@ class DirectivoController {
         foreach ($stmtP->fetchAll(PDO::FETCH_ASSOC) as $r) $porEstado[$r['estado']] = (int) $r['n'];
         $presentes = ($porEstado['presente'] ?? 0) + ($porEstado['llegada_tarde'] ?? 0) + ($porEstado['ausente_con_presente'] ?? 0);
         $ausentes = $porEstado['ausente'] ?? 0;
+
+        // Asistencia de hoy de toda la escuela, por alumno (tarjeta
+        // "Asistencia de hoy" y las tarjetas de arriba del Panel).
+        $asistenciaHoy = AsistenciaDelDia::resumen(AsistenciaDelDia::hoy());
 
         // Solo quedan las solicitudes de vinculación de Padre/Tutor: los
         // alumnos ya no se registran solos (los usuarios los crea el Admin).
@@ -135,9 +140,7 @@ class DirectivoController {
         return [
             'solicitudesVinculacion' => $solicitudes,
             'pendientesVinculacion' => $solicitudesPendientes,
-            'alertas' => self::alertasInasistencia($db),
             'comunicados' => ComunicadosController::listar(),
-            'umbralActa' => (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20),
             'conversaciones' => $conversaciones = self::conversacionesInstitucionales($directivoId),
             'msgsNoLeidos' => array_sum(array_column($conversaciones, 'noLeidos')),
             'adminsContacto' => $db->query("SELECT id, nombre, apellido FROM usuarios WHERE rol = 'admin' AND estado = 'activo' ORDER BY apellido, nombre")->fetchAll(PDO::FETCH_ASSOC),
@@ -148,6 +151,7 @@ class DirectivoController {
             // Asistencia por curso del ciclo lectivo, con días con clase
             // (misma fórmula que el alumno, el tutor, el preceptor y Reportes).
             'asistenciaCursos' => Reporte::asistenciaPorCurso(Reporte::filtrosCiclo(Matricula::cicloLectivoActual())),
+            'asistenciaHoy' => $asistenciaHoy,
             'presentes' => $presentes,
             'ausentes' => $ausentes,
             'llegadasTarde' => (int) $stats['llegadas_tarde'],
@@ -248,68 +252,6 @@ class DirectivoController {
         return (int) $stmt->fetchColumn();
     }
 
-    /**
-     * Alertas de inasistencias (10/20/28) agrupadas por alumno y umbral, con
-     * curso, faltas actuales del ciclo y si ya se labró el acta (umbral de
-     * acta). Sale de las alertas que generó NotificacionFaltas
-     * (clave_dedup 'faltas:ALUMNO:CICLO:UMBRAL').
-     */
-    private static function alertasInasistencia(PDO $db): array {
-        $ciclo = Matricula::cicloLectivoActual();
-        $stmt = $db->prepare("SELECT n.alumno_id, n.clave_dedup, MIN(n.created_at) AS fecha
-                              FROM notificaciones n
-                              WHERE n.clave_dedup LIKE ? AND n.alumno_id IS NOT NULL
-                              GROUP BY n.alumno_id, n.clave_dedup
-                              ORDER BY fecha DESC");
-        $stmt->execute(["faltas:%:$ciclo:%"]);
-        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if (!$filas) return [];
-
-        $umbrales = NotificacionFaltas::umbrales();
-        $niveles = [];
-        foreach ($umbrales as $nivel => $valor) $niveles[(string) (float) $valor] = $nivel;
-
-        $actas = [];
-        $stmtA = $db->prepare("SELECT a.alumno_id, a.umbral, a.realizada_en, a.observaciones, u.nombre, u.apellido
-                               FROM actas_inasistencia a JOIN usuarios u ON u.id = a.realizada_por
-                               WHERE a.ciclo_lectivo = ?");
-        $stmtA->execute([$ciclo]);
-        foreach ($stmtA->fetchAll(PDO::FETCH_ASSOC) as $a) $actas[(int) $a['alumno_id'] . ':' . (float) $a['umbral']] = $a;
-
-        // Datos y faltas de todos los alumnos de las alertas, en dos consultas.
-        $ids = array_values(array_unique(array_map(fn($f) => (int) $f['alumno_id'], $filas)));
-        $in = implode(',', array_fill(0, count($ids), '?'));
-        $stmtAl = $db->prepare("SELECT u.id, u.nombre, u.apellido, c.id AS curso_id, c.anio, c.division
-                                FROM usuarios u
-                                LEFT JOIN alumno_cursos ac ON ac.alumno_id = u.id AND ac.ciclo_lectivo = ?
-                                LEFT JOIN cursos c ON c.id = ac.curso_id
-                                WHERE u.id IN ($in)");
-        $stmtAl->execute([$ciclo, ...$ids]);
-        $alumnos = [];
-        foreach ($stmtAl->fetchAll(PDO::FETCH_ASSOC) as $a) $alumnos[(int) $a['id']] ??= $a;
-        $faltasCache = Reporte::faltasTotalesAlumnos($ids, $ciclo);
-        $resultado = [];
-        foreach ($filas as $f) {
-            $umbral = (float) substr($f['clave_dedup'], strrpos($f['clave_dedup'], ':') + 1);
-            $alumnoId = (int) $f['alumno_id'];
-            $al = $alumnos[$alumnoId] ?? [];
-            $nivel = $niveles[(string) $umbral] ?? 'aviso';
-            $acta = $actas[$alumnoId . ':' . $umbral] ?? null;
-            $resultado[] = [
-                'alumno_id' => $alumnoId,
-                'alumno' => trim(($al['apellido'] ?? '') . ', ' . ($al['nombre'] ?? ''), ', '),
-                'curso_id' => isset($al['curso_id']) ? (int) $al['curso_id'] : null,
-                'curso' => isset($al['anio']) ? $al['anio'] . '° ' . $al['division'] . '°' : 'Sin curso',
-                'umbral' => $umbral,
-                'nivel' => $nivel,
-                'faltas' => $faltasCache[$alumnoId],
-                'fecha' => $f['fecha'],
-                'acta' => $acta,
-            ];
-        }
-        return $resultado;
-    }
-
     /** Conversaciones del Directivo con Administración, con sus mensajes. */
     private static function conversacionesInstitucionales(int $directivoId): array {
         $lista = [];
@@ -333,60 +275,6 @@ class DirectivoController {
             ];
         }
         return $lista;
-    }
-
-    /**
-     * Marca como labrada el acta formal de inasistencias de un alumno (alerta
-     * del umbral de acta). Solo si existe esa alerta en el ciclo actual.
-     */
-    public static function marcarActaAjax(): void {
-        require_role('directivo');
-        header('Content-Type: application/json');
-        $directivoId = (int) $_SESSION['usuario_id'];
-
-        if (!verify_csrf_token((string) input('csrf_token', ''))) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido. Recargá la página e intentá de nuevo.']);
-            return;
-        }
-
-        $alumnoId = (int) input('alumno_id', 0);
-        $umbral = (float) input('umbral', 0);
-        $observaciones = mb_substr(trim((string) input('observaciones', '')), 0, 500);
-        $ciclo = Matricula::cicloLectivoActual();
-        $umbralActa = (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20);
-
-        if ($umbral !== $umbralActa) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Solo se registra acta para la alerta de acta formal.']);
-            return;
-        }
-
-        $db = Database::getConnection();
-        $clave = "faltas:$alumnoId:$ciclo:" . (fmod($umbral, 1.0) == 0.0 ? (string) (int) $umbral : rtrim(rtrim(number_format($umbral, 2, '.', ''), '0'), '.'));
-        $stmt = $db->prepare("SELECT 1 FROM notificaciones WHERE alumno_id = ? AND clave_dedup = ? LIMIT 1");
-        $stmt->execute([$alumnoId, $clave]);
-        if (!$stmt->fetchColumn()) {
-            http_response_code(404);
-            echo json_encode(['ok' => false, 'error' => 'No hay una alerta de acta para ese alumno en este ciclo.']);
-            return;
-        }
-
-        try {
-            $db->prepare("INSERT INTO actas_inasistencia (alumno_id, ciclo_lectivo, umbral, realizada_por, observaciones) VALUES (?, ?, ?, ?, ?)")
-               ->execute([$alumnoId, $ciclo, $umbral, $directivoId, $observaciones !== '' ? $observaciones : null]);
-        } catch (PDOException $e) {
-            http_response_code(409);
-            echo json_encode(['ok' => false, 'error' => 'El acta de ese alumno ya estaba registrada.']);
-            return;
-        }
-
-        require_once __DIR__ . '/../models/LogActividad.php';
-        try {
-            LogActividad::registrar($directivoId, 'REGISTRAR_ACTA', "Registró el acta de inasistencias del alumno #$alumnoId (ciclo $ciclo)", 'actas_inasistencia', (int) $db->lastInsertId(), null, ['observaciones' => $observaciones]);
-        } catch (Exception $e) { /* best effort */ }
-
-        echo json_encode(['ok' => true, 'fecha' => date('d/m/Y')]);
     }
 
     /**

@@ -39,6 +39,34 @@ class DetalleDia {
         return $d !== false && $d->format('Y-m-d') === $fecha && (int) $d->format('Y') >= 2000;
     }
 
+    /**
+     * Estado de UN día de un alumno a partir de los estados de sus clases
+     * de ese día (función pura). Es el mismo criterio que el color del
+     * calendario (calendarioAlumno): un ausente pesa más que una llegada
+     * tarde o un retiro, y estos más que un justificado.
+     *  - 'ausente' si faltó (sin justificar) a alguna clase;
+     *  - 'ausente_con_presente' si llegó con más de 15 minutos de atraso;
+     *  - 'retirado_anticipado' si se retiró antes;
+     *  - 'llegada_tarde' si llegó tarde (hasta 15 minutos);
+     *  - 'justificado' si sus ausencias están justificadas;
+     *  - 'presente' si estuvo en todas.
+     * null si no hay clases con toma.
+     */
+    public static function estadoDelDia(array $estados): ?string {
+        if (!$estados) return null;
+        foreach (['ausente', 'ausente_con_presente', 'retirado_anticipado', 'llegada_tarde', 'justificado'] as $estado) {
+            if (in_array($estado, $estados, true)) return $estado;
+        }
+        return 'presente';
+    }
+
+    /** Clase CSS del calendario para un estado del día. */
+    public const COLOR_CALENDARIO = [
+        'ausente' => 'ausente', 'ausente_con_presente' => 'ausente',
+        'retirado_anticipado' => 'tarde', 'llegada_tarde' => 'tarde',
+        'justificado' => 'justificado', 'presente' => 'presente',
+    ];
+
     /** "Llegó tarde 07:52", "Se retiró 11:20", "Ausente", ... */
     public static function etiquetaEstado(string $estado, ?string $horaLlegada = null, ?string $horaRetiro = null): string {
         $llegada = $horaLlegada ? substr($horaLlegada, 0, 5) : null;
@@ -234,10 +262,7 @@ class DetalleDia {
         $calendario = [];
         foreach (self::fechasConClase($alumnoId) as $fecha) $calendario[$fecha] = 'sin-toma';
         foreach ($estadosPorDia as $fecha => $estados) {
-            if (array_intersect(['ausente', 'ausente_con_presente'], $estados)) $calendario[$fecha] = 'ausente';
-            elseif (array_intersect(['llegada_tarde', 'retirado_anticipado'], $estados)) $calendario[$fecha] = 'tarde';
-            elseif (in_array('justificado', $estados, true)) $calendario[$fecha] = 'justificado';
-            else $calendario[$fecha] = 'presente';
+            $calendario[$fecha] = self::COLOR_CALENDARIO[self::estadoDelDia($estados)] ?? 'presente';
         }
         ksort($calendario);
         return $calendario;

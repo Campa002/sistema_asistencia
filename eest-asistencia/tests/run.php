@@ -14,6 +14,7 @@
 require_once __DIR__ . '/../models/CalculadoraFaltas.php';
 require_once __DIR__ . '/../models/RangoFechas.php';
 require_once __DIR__ . '/../models/DetalleDia.php';
+require_once __DIR__ . '/../models/AsistenciaDelDia.php';
 
 $pasados = 0;
 $fallados = [];
@@ -444,6 +445,23 @@ check('comunicado vencido: queda leído y marcado como vencido', [true, true],
     [Notificacion::paraPanel(['vencido' => 1] + $filaN('comunicado', null))['leida'], Notificacion::paraPanel(['vencido' => 1] + $filaN('comunicado', null))['vencido']]);
 check('alerta sin clave → asistencia', 'asistencia', Notificacion::paraPanel($filaN('alerta', null))['categoria']);
 check('aviso sin clave → cuenta', ['aviso', 'cuenta'], [Notificacion::paraPanel($filaN('aviso', null))['subtipo'], Notificacion::paraPanel($filaN('aviso', null))['categoria']]);
+
+echo "\nEstado del día y Asistencia de hoy (DetalleDia::estadoDelDia, AsistenciaDelDia::contar)\n";
+check('sin clases con toma → null', null, DetalleDia::estadoDelDia([]));
+check('presente en todas → presente', 'presente', DetalleDia::estadoDelDia(['presente', 'presente']));
+check('un ausente pesa más que una llegada tarde', 'ausente', DetalleDia::estadoDelDia(['llegada_tarde', 'ausente']));
+check('llegó con más de 15 min → ausente con presente', 'ausente_con_presente', DetalleDia::estadoDelDia(['ausente_con_presente', 'presente']));
+check('retiro anticipado pesa más que llegada tarde', 'retirado_anticipado', DetalleDia::estadoDelDia(['llegada_tarde', 'retirado_anticipado']));
+check('llegada tarde y después presente → llegada tarde', 'llegada_tarde', DetalleDia::estadoDelDia(['llegada_tarde', 'presente']));
+check('ausencias justificadas → justificado', 'justificado', DetalleDia::estadoDelDia(['justificado', 'justificado']));
+check('justificado y ausente → ausente', 'ausente', DetalleDia::estadoDelDia(['justificado', 'ausente']));
+check('mismo color de calendario que antes (tarde)', 'tarde', DetalleDia::COLOR_CALENDARIO[DetalleDia::estadoDelDia(['retirado_anticipado'])]);
+$cnt = AsistenciaDelDia::contar(['presente', 'presente', 'ausente', 'justificado', 'llegada_tarde', 'ausente_con_presente', 'retirado_anticipado']);
+check('Asistencia de hoy: cada alumno cuenta una vez', 7, $cnt['alumnos']);
+check('Asistencia de hoy: presentes / ausentes / tarde / retiros', [2, 2, 2, 1],
+    [$cnt['presentes'], $cnt['ausentes'], $cnt['tarde'], $cnt['retiros']]);
+check('Asistencia de hoy: ausentes sin justificar y justificados', [1, 1], [$cnt['ausentesSinJustificar'], $cnt['justificados']]);
+check('Asistencia de hoy: sin tomas → 0 alumnos', 0, AsistenciaDelDia::contar([])['alumnos']);
 
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";

@@ -60,7 +60,7 @@ Puede asignar y gestionar reemplazos de preceptores.
 
 Puede consultar asistencia institucional.
 
-Puede ver alertas y notificaciones. En su Inicio ve los alumnos que llegaron a 10, 20 o 28 faltas y registra las actas formales.
+Puede ver alertas y notificaciones. En su Panel ve la **Asistencia de hoy** de toda la escuela (zona horaria Argentina): Presentes, Ausentes, Llegadas tarde y Retiros anticipados. Cuenta alumnos distintos, no registros por materia: cada alumno con toma ese día queda en un solo estado del día, con el mismo criterio del calendario del alumno (un ausente pesa más que un retiro anticipado o una llegada tarde, y estos más que un justificado). Ausentes incluye los justificados y Llegadas tarde incluye los "ausente con presente" (llegó con más de 15 minutos). Si todavía no hay tomas, dice "Todavía no se tomó asistencia hoy". Las tarjetas de arriba (Presentes, Ausentes, Llegadas tarde) muestran esos mismos números de hoy.
 
 El Directivo publica los comunicados globales: los crea, los edita y los activa o desactiva (sección Comunicados).
 

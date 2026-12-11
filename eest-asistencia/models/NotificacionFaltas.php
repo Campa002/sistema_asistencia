@@ -59,6 +59,15 @@ class NotificacionFaltas {
         return Reporte::getFaltasTotalAlumno($alumnoId, $ciclo);
     }
 
+    /**
+     * faltasDelCiclo() de varios alumnos en una sola consulta:
+     * [alumno_id => faltas] (misma suma de resumen_asistencia_diaria).
+     */
+    public static function faltasDelCicloDeAlumnos(array $alumnoIds, ?int $ciclo = null): array {
+        require_once __DIR__ . '/Reporte.php';
+        return Reporte::faltasTotalesAlumnos($alumnoIds, $ciclo);
+    }
+
     /** [umbral => etiqueta] según configuración. */
     public static function umbrales(): array {
         $u = [];

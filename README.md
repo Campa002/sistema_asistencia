@@ -38,7 +38,7 @@ propio de esa pantalla.
 | Rol | Menú lateral |
 |---|---|
 | **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Configuración. Mi Perfil, desde el encabezado. |
-| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil. Las alertas de 10/20/28 faltas están en el Panel ("Alumnos con muchas faltas" → "Ver todos"). |
+| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil. El Panel muestra la "Asistencia de hoy" de toda la escuela (presentes, ausentes, llegadas tarde y retiros anticipados, contando alumnos). |
 | **Preceptor** | Panel, Asistencia, Historial, Alumnos, Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil. |
 | **Alumno** | Panel, Asistencia, Horarios, Notificaciones, Padre/Tutor, Mi Perfil. |
 | **Padre/Tutor** | Resumen, Registro, Mensajes, Justificaciones, Mi Perfil. Registro y Justificaciones aparecen cuando tiene un alumno vinculado. |
@@ -137,7 +137,7 @@ Si un usuario olvida su contraseña, usa "¿Olvidaste tu clave?" en el inicio de
 | Email | Nombre | Rol | Curso | Para probar |
 |---|---|---|---|---|
 | `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, materias, reportes, Configuración con cierre mensual). |
-| `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Vinculaciones de padres/tutores, reemplazos, comunicados, alumnos con muchas faltas y actas, correcciones de meses cerrados y justificaciones fuera de término, mensajes con Administración. |
+| `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Vinculaciones de padres/tutores, reemplazos, comunicados, asistencia de hoy, correcciones de meses cerrados y justificaciones fuera de término, mensajes con Administración. |
 | `directivo.demo@eest1.edu.ar` | Gabriela Romero | Directivo | — | Otra directiva; tiene una conversación con Administración. |
 | `directivo2.demo@eest1.edu.ar` | Héctor Villalba | Directivo | — | Otro directivo (alertas y mensajes por usuario). |
 | `laura.directora@eest1.edu.ar` | Laura Gutiérrez | Directivo | — | Otra directiva. |

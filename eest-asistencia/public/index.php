@@ -179,12 +179,6 @@ if ($page === 'directivo/estado_comunicado_ajax' && is_post()) {
     exit;
 }
 
-if ($page === 'directivo/marcar_acta_ajax' && is_post()) {
-    require_once __DIR__ . '/../controllers/DirectivoController.php';
-    DirectivoController::marcarActaAjax();
-    exit;
-}
-
 if ($page === 'directivo/leer_conversacion_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/DirectivoController.php';
     DirectivoController::leerConversacionAjax();

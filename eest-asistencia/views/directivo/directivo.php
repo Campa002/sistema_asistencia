@@ -21,7 +21,7 @@ header('Pragma: no-cache');
 ?>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css?v=7">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=8">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 
@@ -113,25 +113,6 @@ header('Pragma: no-cache');
         <button type="submit" class="btn-primary-sm" id="btn-guardar-comunicado">Publicar</button>
       </div>
     </form>
-  </div>
-</div>
-
-<!-- Modal: acta de inasistencias realizada -->
-<div class="modal" id="modal-acta-overlay" style="display:none;">
-  <div class="modal-content">
-    <div class="modal-header">
-      <div class="modal-titulo">Acta de inasistencias</div>
-      <button type="button" class="modal-close-btn" onclick="cerrarModalActa()" aria-label="Cerrar">&times;</button>
-    </div>
-    <div id="acta-texto" style="font-size:14px;color:var(--gris-texto);margin-bottom:12px;"></div>
-    <div class="form-group">
-      <label for="acta-observaciones">Observaciones (opcional)</label>
-      <textarea id="acta-observaciones" rows="2" maxlength="500" placeholder="Ej: acta N° 12, firmada por el tutor"></textarea>
-    </div>
-    <div class="modal-actions">
-      <button class="btn-outline" onclick="cerrarModalActa()">Cancelar</button>
-      <button class="btn-primary-sm" id="btn-confirmar-acta" onclick="confirmarActa()">Marcar realizada</button>
-    </div>
   </div>
 </div>
 
@@ -340,20 +321,21 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
           <div class="stat-value"><?= e($portal['statsGenerales']['asistencia_general']) ?>%</div>
           <div class="barra-progreso"><div class="barra-progreso__relleno" style="width:<?= e($portal['statsGenerales']['asistencia_general']) ?>%; background-color: var(--azul-primario);"></div></div>
         </div>
+        <?php $hoyAsist = $portal['asistenciaHoy']; ?>
         <div class="stat-card">
           <div class="stat-label">PRESENTES</div>
-          <div class="stat-value"><?= e($portal['presentes']) ?></div>
-          <div class="stat-desc">Registros históricos</div>
+          <div class="stat-value"><?= e((string) $hoyAsist['presentes']) ?></div>
+          <div class="stat-desc">Hoy</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">AUSENTES</div>
-          <div class="stat-value texto-rojo"><?= e($portal['ausentes']) ?></div>
-          <div class="stat-desc">Total inasistencias</div>
+          <div class="stat-value texto-rojo"><?= e((string) $hoyAsist['ausentes']) ?></div>
+          <div class="stat-desc">Hoy</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">LLEGADAS TARDE</div>
-          <div class="stat-value texto-naranja"><?= e($portal['llegadasTarde']) ?></div>
-          <div class="stat-desc">Registradas</div>
+          <div class="stat-value texto-naranja"><?= e((string) $hoyAsist['tarde']) ?></div>
+          <div class="stat-desc">Hoy</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">VINCULACIONES</div>
@@ -367,40 +349,24 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
         </div>
       </div>
 
-      <?php
-        // Resumen de "Alumnos con muchas faltas" (reglas §16): cada alumno se
-        // cuenta una vez, en el umbral más alto que alcanzó.
-        $ordenNivel = ['aviso' => 1, 'acta' => 2, 'maximo' => 3];
-        $nivelPorAlumno = [];
-        $actasPendientes = 0;
-        foreach ($portal['alertas'] as $al) {
-            $actual = $nivelPorAlumno[$al['alumno_id']] ?? null;
-            if ($actual === null || $ordenNivel[$al['nivel']] > $ordenNivel[$actual]) $nivelPorAlumno[$al['alumno_id']] = $al['nivel'];
-            if ($al['nivel'] === 'acta' && !$al['acta']) $actasPendientes++;
-        }
-        $cuentaNivel = array_count_values($nivelPorAlumno) + ['aviso' => 0, 'acta' => 0, 'maximo' => 0];
-        $umbralesAlerta = NotificacionFaltas::umbrales() + ['aviso' => 0, 'acta' => 0, 'maximo' => 0];
-        $numeroUmbral = fn($v) => rtrim(rtrim(number_format((float) $v, 2, ',', ''), '0'), ',');
-      ?>
-      <div class="data-table-container tarjeta-faltas" id="tarjeta-muchas-faltas">
+      <!-- Asistencia de hoy: alumnos distintos de toda la escuela, cada uno en
+           su estado del día (AsistenciaDelDia / DetalleDia::estadoDelDia). -->
+      <div class="data-table-container tarjeta-asistencia-hoy" id="tarjeta-asistencia-hoy">
         <div class="table-header tarjeta-encabezado">
-          <div class="tarjeta-comun-titulo">Alumnos con muchas faltas</div>
-          <button type="button" class="card-action-btn" onclick="verAlumnosConFaltas()">Ver todos</button>
+          <div class="tarjeta-comun-titulo">Asistencia de hoy</div>
+          <button type="button" class="card-action-btn" onclick="verAsistenciaDeHoy()">Ver detalle</button>
         </div>
         <div class="tarjeta-cuerpo">
-          <?php if (empty($nivelPorAlumno)): ?>
-            <div class="estado-vacio">Ningún alumno llegó a <?= e($numeroUmbral($umbralesAlerta['aviso'])) ?> faltas en este ciclo lectivo.</div>
+          <?php if (!$hoyAsist['hayToma']): ?>
+            <div class="estado-vacio">Todavía no se tomó asistencia hoy.</div>
           <?php else: ?>
-            <p class="tarjeta-faltas__resumen" id="resumen-muchas-faltas">
-              <strong><?= count($nivelPorAlumno) ?></strong> <?= count($nivelPorAlumno) === 1 ? 'alumno llegó' : 'alumnos llegaron' ?> a <?= e($numeroUmbral($umbralesAlerta['aviso'])) ?> faltas o más<?= ($cuentaNivel['acta'] + $cuentaNivel['maximo']) > 0 ? ', ' . ($cuentaNivel['acta'] + $cuentaNivel['maximo']) . ' con ' . e($numeroUmbral($umbralesAlerta['acta'])) . ' o más' : '' ?>.
-              <span id="resumen-actas-pendientes"><?= $actasPendientes === 0 ? 'Sin actas pendientes.' : ($actasPendientes === 1 ? '1 acta pendiente.' : $actasPendientes . ' actas pendientes.') ?></span>
-            </p>
-            <div class="tarjeta-faltas__niveles">
-              <div class="tarjeta-faltas__nivel"><span class="status-badge pending">Aviso (<?= e($numeroUmbral($umbralesAlerta['aviso'])) ?>)</span><strong><?= (int) $cuentaNivel['aviso'] ?></strong></div>
-              <div class="tarjeta-faltas__nivel"><span class="status-badge danger">Acta formal (<?= e($numeroUmbral($umbralesAlerta['acta'])) ?>)</span><strong><?= (int) $cuentaNivel['acta'] ?></strong></div>
-              <div class="tarjeta-faltas__nivel"><span class="status-badge danger">Máximo (<?= e($numeroUmbral($umbralesAlerta['maximo'])) ?>)</span><strong><?= (int) $cuentaNivel['maximo'] ?></strong></div>
-              <div class="tarjeta-faltas__nivel"><span class="status-badge info">Actas pendientes</span><strong id="contador-actas-pendientes"><?= $actasPendientes ?></strong></div>
+            <div class="asistencia-hoy">
+              <div class="asistencia-hoy__dato asistencia-hoy__dato--presente"><strong><?= e((string) $hoyAsist['presentes']) ?></strong><span>Presentes</span></div>
+              <div class="asistencia-hoy__dato asistencia-hoy__dato--ausente"><strong><?= e((string) $hoyAsist['ausentes']) ?></strong><span>Ausentes</span></div>
+              <div class="asistencia-hoy__dato asistencia-hoy__dato--tarde"><strong><?= e((string) $hoyAsist['tarde']) ?></strong><span>Llegadas tarde</span></div>
+              <div class="asistencia-hoy__dato asistencia-hoy__dato--retiro"><strong><?= e((string) $hoyAsist['retiros']) ?></strong><span>Retiros anticipados</span></div>
             </div>
+            <p class="asistencia-hoy__nota"><?= e((string) $hoyAsist['alumnos']) ?> alumnos con asistencia tomada hoy. Cada alumno se cuenta una vez, según su estado del día.</p>
           <?php endif; ?>
         </div>
       </div>
@@ -577,80 +543,6 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
               </tbody>
             </table>
           </div>
-      </div>
-    </section>
-
-    <!-- ===== ALUMNOS CON MUCHAS FALTAS (se abre desde "Ver todos" del Panel) ===== -->
-    <section class="seccion" id="seccion-alertas">
-      <div class="page-header">
-        <div class="page-title">
-          <h1>Alumnos con muchas faltas</h1>
-          <p>Alumnos que alcanzaron los umbrales de inasistencias del ciclo lectivo (aviso, acta formal y máximo permitido).</p>
-        </div>
-        <button type="button" class="btn-outline" onclick="mostrarSeccion('dashboard', null)">Volver al Panel</button>
-      </div>
-
-      <div class="data-table-container">
-        <div class="filtros-alertas">
-          <select id="filtro-alerta-curso" onchange="filtrarAlertas()">
-            <option value="">Todos los cursos</option>
-            <?php
-              $cursosAlertas = [];
-              foreach ($portal['alertas'] as $al) if ($al['curso_id']) $cursosAlertas[$al['curso_id']] = $al['curso'];
-              asort($cursosAlertas);
-              foreach ($cursosAlertas as $cid => $clabel): ?>
-              <option value="<?= (int) $cid ?>"><?= e($clabel) ?></option>
-            <?php endforeach; ?>
-          </select>
-          <select id="filtro-alerta-nivel" onchange="filtrarAlertas()">
-            <option value="">Todos los umbrales</option>
-            <option value="aviso">Aviso de inasistencias</option>
-            <option value="acta">Acta formal</option>
-            <option value="maximo">Máximo permitido</option>
-          </select>
-          <label class="filtro-alerta-check"><input type="checkbox" id="filtro-alerta-pendientes" onchange="filtrarAlertas()"> Solo actas pendientes</label>
-        </div>
-        <div class="data-table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>ALUMNO</th>
-                <th>CURSO</th>
-                <th>ALERTA</th>
-                <th>FALTAS ACTUALES</th>
-                <th>FECHA</th>
-                <th>ACTA</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php if (empty($portal['alertas'])): ?>
-                <tr><td colspan="6" style="text-align:center;color:var(--gris-texto)">No hay alumnos con alertas de inasistencias en este ciclo.</td></tr>
-              <?php else: foreach ($portal['alertas'] as $al):
-                  $nivelLabel = ['aviso' => 'Aviso', 'acta' => 'Acta formal', 'maximo' => 'Máximo permitido'][$al['nivel']] ?? $al['nivel'];
-                  $nivelClase = ['aviso' => 'pendiente', 'acta' => 'en-proceso', 'maximo' => 'sin-asignar'][$al['nivel']] ?? 'pendiente';
-                  $esActa = $al['nivel'] === 'acta';
-              ?>
-                <tr class="fila-alerta" data-curso="<?= (int) $al['curso_id'] ?>" data-nivel="<?= e($al['nivel']) ?>" data-acta-pendiente="<?= $esActa && !$al['acta'] ? '1' : '0' ?>">
-                  <td><strong><?= e($al['alumno']) ?></strong></td>
-                  <td><?= e($al['curso']) ?></td>
-                  <td><span class="indicador-estado indicador-estado--<?= e($nivelClase) ?>"><?= e($nivelLabel) ?> (<?= e(rtrim(rtrim(number_format($al['umbral'], 2, ',', ''), '0'), ',')) ?>)</span></td>
-                  <td><?= e(rtrim(rtrim(number_format($al['faltas'], 2, ',', ''), '0'), ',')) ?></td>
-                  <td><?= e(format_date_short_argentina($al['fecha'])) ?></td>
-                  <td id="acta-celda-<?= (int) $al['alumno_id'] ?>-<?= e($al['nivel']) ?>">
-                    <?php if (!$esActa): ?>
-                      <span style="color:var(--gris-texto);font-size:12px;">—</span>
-                    <?php elseif ($al['acta']): ?>
-                      <span class="indicador-estado indicador-estado--completo">Realizada</span>
-                      <div style="font-size:12px;color:var(--gris-texto);margin-top:4px;"><?= e(format_date_short_argentina($al['acta']['realizada_en'])) ?> — <?= e($al['acta']['apellido'] . ', ' . $al['acta']['nombre']) ?><?= $al['acta']['observaciones'] ? ' — ' . e($al['acta']['observaciones']) : '' ?></div>
-                    <?php else: ?>
-                      <button class="btn-outline" style="padding:4px 10px;font-size:12px;" onclick="abrirModalActa(<?= (int) $al['alumno_id'] ?>, <?= e(json_encode($al['umbral'])) ?>, <?= e(json_encode($al['alumno'], JSON_HEX_APOS | JSON_HEX_QUOT)) ?>)">Marcar acta realizada</button>
-                    <?php endif; ?>
-                  </td>
-                </tr>
-              <?php endforeach; endif; ?>
-            </tbody>
-          </table>
-        </div>
       </div>
     </section>
 
@@ -1236,4 +1128,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=19"></script>
+<script src="../public/assets/js/directivo.js?v=20"></script>
