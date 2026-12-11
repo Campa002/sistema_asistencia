@@ -330,9 +330,9 @@ class Reporte {
             'dias_con_clase' => (int) $fila['dias_con_clase'],
             'faltas' => (float) $fila['faltas_total'],
             'porcentaje' => CalculadoraFaltas::porcentajeAsistencia((int) $fila['dias_con_clase'], (float) $fila['faltas_total']),
-            // Presentes = días con clase − faltas enteras; dias_ausente = faltas enteras.
+            // Presentes = días con clase − faltas enteras; dias_ausente = faltas.
             'presentes' => (int) $fila['presentes'],
-            'dias_ausente' => (int) $fila['dias_ausente'],
+            'dias_ausente' => (float) $fila['dias_ausente'],
             // De esos días ausente, los que tienen todas sus clases justificadas.
             'dias_justificado' => (int) ($fila['dias_justificado'] ?? 0),
             // Clases (tomas) ausente.
@@ -455,15 +455,14 @@ class Reporte {
 
     /**
      * PRESENTES (único lugar donde se calculan): para cada curso y alumno,
-     * presentes = días con clase del curso − faltas enteras, y ausentes =
-     * faltas enteras (CalculadoraFaltas::presentes). Son números enteros
-     * porque los presentes se suman de a 1: las fracciones (tarde ¼,
-     * retiro ½) restan recién cuando completan una falta. Presentes +
-     * Ausentes = Días con clase. 'justificados' son los días ausente con
+     * presentes = días con clase del curso − faltas enteras
+     * (CalculadoraFaltas::presentes; enteros porque se suman de a 1: las
+     * fracciones, tarde ¼ y retiro ½, restan recién cuando completan una
+     * falta), y ausentes = faltas, con decimales. 'justificados' son los días ausente con
      * todas sus clases justificadas. Para un curso o la escuela se suman
      * los de cada alumno.
      *
-     * @return array<int, array<int, array{presentes: int, ausentes: int, justificados: int}>> curso_id => alumno_id => días
+     * @return array<int, array<int, array{presentes: int, ausentes: float, justificados: int}>> curso_id => alumno_id => días
      */
     public static function presentesPorCursoYAlumno(array $filters): array {
         // El estado de la toma filtra tomas, no días: no se aplica acá.
@@ -491,9 +490,10 @@ class Reporte {
                 $c = (int) $r['curso_id'];
                 $a = (int) $r['alumno_id'];
                 $dias = (int) ($diasPorCurso[$c] ?? 0);
-                $presentes = CalculadoraFaltas::presentes($dias, (float) ($faltas[$c][$a]['faltas'] ?? 0.0));
+                $f = (float) ($faltas[$c][$a]['faltas'] ?? 0.0);
                 $mapa[$c][$a] = [
-                    'presentes' => $presentes, 'ausentes' => $dias - $presentes,
+                    'presentes' => CalculadoraFaltas::presentes($dias, $f),
+                    'ausentes' => round(min(max(0.0, $f), (float) $dias), 2),
                     'justificados' => (int) $r['justificados'],
                 ];
             }
@@ -507,7 +507,7 @@ class Reporte {
         foreach (self::presentesPorCursoYAlumno($filters) as $alumnos) {
             foreach ($alumnos as $alumnoId => $d) {
                 $mapa[$alumnoId]['presentes'] = ($mapa[$alumnoId]['presentes'] ?? 0) + $d['presentes'];
-                $mapa[$alumnoId]['ausentes'] = ($mapa[$alumnoId]['ausentes'] ?? 0) + $d['ausentes'];
+                $mapa[$alumnoId]['ausentes'] = round(($mapa[$alumnoId]['ausentes'] ?? 0) + $d['ausentes'], 2);
                 $mapa[$alumnoId]['justificados'] = ($mapa[$alumnoId]['justificados'] ?? 0) + $d['justificados'];
             }
         }
@@ -516,11 +516,12 @@ class Reporte {
 
     /** Presentes y días ausente de toda la población filtrada (suma de los alumnos). */
     public static function presentesTotales(array $filters): array {
-        $tot = ['presentes' => 0, 'ausentes' => 0];
+        $tot = ['presentes' => 0, 'ausentes' => 0.0];
         foreach (self::presentesPorCursoYAlumno($filters) as $alumnos) {
             $tot['presentes'] += array_sum(array_column($alumnos, 'presentes'));
             $tot['ausentes'] += array_sum(array_column($alumnos, 'ausentes'));
         }
+        $tot['ausentes'] = round($tot['ausentes'], 2);
         return $tot;
     }
 
