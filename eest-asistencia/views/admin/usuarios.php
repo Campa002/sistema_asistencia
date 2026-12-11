@@ -181,6 +181,14 @@ $filters = $data['filters'];
                                             <div style="font-size: 12px; margin-top: 6px; color: <?= $usuario['curso_label'] ? '#6C757D' : '#DC3545' ?>;">
                                                 <?= e($usuario['curso_label'] ?? 'Sin curso en ' . $data['ciclo']) ?>
                                             </div>
+                                        <?php elseif ($usuario['rol'] === 'preceptor'): ?>
+                                            <div style="font-size: 12px; margin-top: 6px; color: <?= $usuario['cursos_labels'] ? '#6C757D' : '#DC3545' ?>;">
+                                                <?php if ($usuario['cursos_labels']): ?>
+                                                    <?= e(count($usuario['cursos_labels']) === 1 ? '1 curso a cargo' : count($usuario['cursos_labels']) . ' cursos a cargo') ?>
+                                                <?php else: ?>
+                                                    Sin cursos en <?= e((string) $data['ciclo']) ?>
+                                                <?php endif; ?>
+                                            </div>
                                         <?php endif; ?>
                                     </td>
                                     <td class="celda">
@@ -301,6 +309,19 @@ $filters = $data['filters'];
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <div id="create_cursos_prec_wrap" style="display: none; margin-bottom: 24px;">
+                    <label class="form-label">Cursos a cargo del preceptor (ciclo <?= e((string) $data['ciclo']) ?>)</label>
+                    <input type="text" class="filter-input form-control" style="margin-bottom: 8px;" placeholder="Buscar curso..." oninput="filtrarCursosPrec('create', this.value)">
+                    <div id="create_cursos_prec_lista" style="max-height: 200px; overflow-y: auto; border: 1px solid #DEE2E6; border-radius: 8px; padding: 8px 12px;">
+                        <?php foreach ($data['cursos'] as $c): ?>
+                            <label class="opcion-curso-prec" data-texto="<?= e(mb_strtolower($c['etiqueta'])) ?>" style="display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; font-size: 14px;">
+                                <input type="checkbox" name="cursos_preceptor[]" value="<?= (int) $c['id'] ?>" onchange="contarCursosPrec('create')">
+                                <span><?= e($c['etiqueta']) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <div id="create_cursos_prec_contador" style="font-size: 12px; color: #6C757D; margin-top: 6px;">Ningún curso elegido.</div>
+                </div>
                 <div id="create_hijos_wrap" style="display: none; margin-bottom: 24px;">
                     <div class="form-grid-2" style="margin-bottom: 8px;">
                         <div>
@@ -388,7 +409,7 @@ $filters = $data['filters'];
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
                     <div>
                         <label class="form-label">Rol</label>
-                        <select name="rol" id="edit_rol" required class="filter-input form-control">
+                        <select name="rol" id="edit_rol" required class="filter-input form-control" onchange="actualizarCamposRolEditar()">
                             <option value="admin">Administrador</option>
                             <option value="directivo">Directivo</option>
                             <option value="preceptor">Preceptor</option>
@@ -404,6 +425,20 @@ $filters = $data['filters'];
                             <option value="pendiente">Pendiente</option>
                         </select>
                     </div>
+                </div>
+                <div id="edit_cursos_prec_wrap" style="display: none; margin-bottom: 24px;">
+                    <label class="form-label">Cursos a cargo del preceptor (ciclo <?= e((string) $data['ciclo']) ?>)</label>
+                    <input type="text" class="filter-input form-control" style="margin-bottom: 8px;" placeholder="Buscar curso..." oninput="filtrarCursosPrec('edit', this.value)">
+                    <div id="edit_cursos_prec_lista" style="max-height: 200px; overflow-y: auto; border: 1px solid #DEE2E6; border-radius: 8px; padding: 8px 12px;">
+                        <?php foreach ($data['cursos'] as $c): ?>
+                            <label class="opcion-curso-prec" data-texto="<?= e(mb_strtolower($c['etiqueta'])) ?>" style="display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; font-size: 14px;">
+                                <input type="checkbox" name="cursos_preceptor[]" value="<?= (int) $c['id'] ?>" onchange="contarCursosPrec('edit')">
+                                <span><?= e($c['etiqueta']) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <input type="hidden" name="cursos_preceptor_enviado" id="edit_cursos_prec_enviado" value="0">
+                    <div id="edit_cursos_prec_contador" style="font-size: 12px; color: #6C757D; margin-top: 6px;">Ningún curso elegido.</div>
                 </div>
                 <div id="edit_curso_wrap" style="display: none; margin-bottom: 24px;">
                     <label class="form-label">Curso del alumno (ciclo <?= e((string) $data['ciclo']) ?>)</label>
@@ -480,6 +515,10 @@ function openViewModal(usuario) {
                     <strong class="texto-oscuro">Curso:</strong>
                     <div>${esc(usuario.curso_label || 'Sin curso asignado')}</div>
                 </div>` : ''}
+                ${usuario.rol === 'preceptor' ? `<div>
+                    <strong class="texto-oscuro">Cursos a cargo:</strong>
+                    <div>${(usuario.cursos_labels || []).length ? usuario.cursos_labels.map(esc).join('<br>') : 'Sin cursos asignados'}</div>
+                </div>` : ''}
                 <div>
                     <strong class="texto-oscuro">Último Acceso:</strong>
                     <div>${esc(usuario.ultimo_acceso || 'Nunca')}</div>
@@ -506,17 +545,42 @@ function openEditModal(usuario) {
     const esAlumno = usuario.rol === 'alumno';
     document.getElementById('edit_curso_wrap').style.display = esAlumno ? 'block' : 'none';
     document.getElementById('edit_curso_id').value = esAlumno && usuario.curso_id ? String(usuario.curso_id) : '';
+    const cursosPrec = (usuario.cursos_ids || []).map(String);
+    document.querySelectorAll('#edit_cursos_prec_lista input').forEach(function (cb) { cb.checked = cursosPrec.includes(cb.value); });
+    contarCursosPrec('edit');
+    actualizarCamposRolEditar();
     openModal('editModal');
 }
 
+// Editar usuario: la lista de cursos aparece si el rol es Preceptor.
+function actualizarCamposRolEditar() {
+    const esPreceptor = document.getElementById('edit_rol').value === 'preceptor';
+    document.getElementById('edit_cursos_prec_wrap').style.display = esPreceptor ? 'block' : 'none';
+    document.getElementById('edit_cursos_prec_enviado').value = esPreceptor ? '1' : '0';
+}
 
-// Agregar usuario: el curso (Alumno) o los hijos (Padre/Tutor) según el rol.
+function filtrarCursosPrec(pref, texto) {
+    const buscado = texto.trim().toLowerCase();
+    document.querySelectorAll('#' + pref + '_cursos_prec_lista .opcion-curso-prec').forEach(function (opcion) {
+        opcion.style.display = !buscado || opcion.dataset.texto.includes(buscado) ? 'flex' : 'none';
+    });
+}
+
+function contarCursosPrec(pref) {
+    const elegidos = document.querySelectorAll('#' + pref + '_cursos_prec_lista input:checked').length;
+    document.getElementById(pref + '_cursos_prec_contador').textContent =
+        elegidos === 0 ? 'Ningún curso elegido.' : (elegidos === 1 ? '1 curso elegido.' : elegidos + ' cursos elegidos.');
+}
+
+
+// Agregar usuario: el curso (Alumno), los cursos (Preceptor) o los hijos (Padre/Tutor) según el rol.
 function actualizarCamposRolCrear() {
     const rol = document.getElementById('create_rol').value;
     const esAlumno = rol === 'alumno';
     document.getElementById('create_curso_wrap').style.display = esAlumno ? 'block' : 'none';
     document.getElementById('create_curso_id').required = esAlumno;
     document.getElementById('create_hijos_wrap').style.display = rol === 'padre_tutor' ? 'block' : 'none';
+    document.getElementById('create_cursos_prec_wrap').style.display = rol === 'preceptor' ? 'block' : 'none';
     // Los alumnos no llevan DNI.
     document.getElementById('create_dni_wrap').style.visibility = esAlumno ? 'hidden' : 'visible';
     document.getElementById('create_dni').required = !esAlumno;

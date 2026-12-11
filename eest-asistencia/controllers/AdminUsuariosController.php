@@ -39,11 +39,17 @@ class AdminUsuariosController {
         // Pedidos de "¿Olvidaste tu clave?" pendientes: esas filas se ven
         // resaltadas en amarillo, primero, con "Aceptar cambio de contraseña".
         $pendientesPassword = SolicitudPassword::pendientesPorUsuario();
+        $cursosPorPreceptor = self::cursosDePreceptores($ciclo);
         foreach ($usuarios as &$u) {
             $u['solicitud_password_id'] = $pendientesPassword[(int) $u['id']] ?? null;
             if ($u['rol'] === 'alumno') {
                 $u['curso_id'] = $cursoPorAlumno[(int) $u['id']] ?? null;
                 $u['curso_label'] = $u['curso_id'] ? ($etiquetas[$u['curso_id']] ?? 'Curso inactivo') : null;
+            }
+            if ($u['rol'] === 'preceptor') {
+                $ids = $cursosPorPreceptor[(int) $u['id']] ?? [];
+                $u['cursos_ids'] = $ids;
+                $u['cursos_labels'] = array_values(array_filter(array_map(fn($id) => $etiquetas[$id] ?? null, $ids)));
             }
         }
         unset($u);
@@ -87,6 +93,52 @@ class AdminUsuariosController {
         ];
     }
 
+    /** Cursos a cargo de cada preceptor en el ciclo: preceptor_id => [curso_id, ...]. */
+    private static function cursosDePreceptores(int $ciclo): array {
+        $stmt = Database::getConnection()->prepare("SELECT preceptor_id, curso_id FROM preceptor_cursos
+                                                    WHERE ciclo_lectivo = ? AND activo = 1 ORDER BY curso_id");
+        $stmt->execute([$ciclo]);
+        $mapa = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) $mapa[(int) $r['preceptor_id']][] = (int) $r['curso_id'];
+        return $mapa;
+    }
+
+    /**
+     * Cursos elegidos para un preceptor (checkboxes cursos_preceptor[]),
+     * solo los activos. Al crear es obligatorio elegir al menos uno.
+     * Devuelve [cursos válidos, error o null].
+     */
+    private static function cursosPreceptorElegidos(bool $obligatorio): array {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['cursos_preceptor'] ?? [])))));
+        $cursos = [];
+        foreach ($ids as $id) {
+            $c = Matricula::cursoActivo($id);
+            if (!$c) return [[], 'Alguno de los cursos elegidos no existe o no está activo'];
+            $cursos[] = $c;
+        }
+        if (!$cursos && $obligatorio) return [[], 'Elegí al menos un curso para el preceptor'];
+        return [$cursos, null];
+    }
+
+    /**
+     * Deja a cargo del preceptor exactamente esos cursos en el ciclo actual:
+     * los nuevos entran como titular, los que ya tenía mantienen si es
+     * titular o suplente y los que se sacan quedan inactivos (no se borran,
+     * así no se pierde el historial). Devuelve [agregados, quitados].
+     */
+    private static function guardarCursosPreceptor(PDO $db, int $preceptorId, array $cursoIds): array {
+        $ciclo = Matricula::cicloLectivoActual();
+        $antes = self::cursosDePreceptores($ciclo)[$preceptorId] ?? [];
+        $agregados = array_values(array_diff($cursoIds, $antes));
+        $quitados = array_values(array_diff($antes, $cursoIds));
+        $alta = $db->prepare("INSERT INTO preceptor_cursos (preceptor_id, curso_id, es_titular, ciclo_lectivo, activo)
+                              VALUES (?, ?, 1, ?, 1) ON DUPLICATE KEY UPDATE activo = 1");
+        foreach ($agregados as $cursoId) $alta->execute([$preceptorId, $cursoId, $ciclo]);
+        $baja = $db->prepare("UPDATE preceptor_cursos SET activo = 0 WHERE preceptor_id = ? AND curso_id = ? AND ciclo_lectivo = ?");
+        foreach ($quitados as $cursoId) $baja->execute([$preceptorId, $cursoId, $ciclo]);
+        return [$agregados, $quitados];
+    }
+
     /** Roles que el Admin puede asignar al crear o editar un usuario. */
     public const ROLES = ['admin', 'directivo', 'preceptor', 'alumno', 'padre_tutor'];
     private const RELACIONES = ['padre', 'madre', 'tutor'];
@@ -94,8 +146,8 @@ class AdminUsuariosController {
     /**
      * Crea un usuario SIN contraseña: la crea el propio usuario la primera
      * vez que pone su email en el login ("Creá tu contraseña"). Alumno: se
-     * matricula en el curso elegido. Padre/Tutor: se vincula (aprobado) con
-     * los hijos elegidos.
+     * matricula en el curso elegido. Preceptor: queda a cargo de uno o más
+     * cursos. Padre/Tutor: se vincula (aprobado) con los hijos elegidos.
      */
     public static function create() {
         require_role('admin');
@@ -144,6 +196,12 @@ class AdminUsuariosController {
             if (!$curso) $errors[] = 'Elegí el curso del alumno';
         }
 
+        $cursosPreceptor = [];
+        if ($data['rol'] === 'preceptor') {
+            [$cursosPreceptor, $errorCursos] = self::cursosPreceptorElegidos(true);
+            if ($errorCursos) $errors[] = $errorCursos;
+        }
+
         $db = Database::getConnection();
         if ($data['rol'] === 'padre_tutor') {
             if (!in_array($relacion, self::RELACIONES, true)) $relacion = 'tutor';
@@ -170,6 +228,9 @@ class AdminUsuariosController {
             if ($curso) {
                 Matricula::matricular($db, $nuevoId, (int) $curso['id']);
             }
+            if ($cursosPreceptor) {
+                self::guardarCursosPreceptor($db, $nuevoId, array_map(fn($c) => (int) $c['id'], $cursosPreceptor));
+            }
             foreach ($hijos as $alumnoId) {
                 $db->prepare("INSERT INTO vinculaciones (padre_tutor_id, alumno_id, relacion, estado, aprobado_por, fecha_aprobacion)
                               VALUES (?, ?, ?, 'aprobado', ?, NOW())")
@@ -188,6 +249,7 @@ class AdminUsuariosController {
         }
 
         $detalle = $curso ? ' en ' . Matricula::etiqueta($curso) : ($hijos ? ', vinculado con ' . count($hijos) . ' hijo(s)' : '');
+        if ($cursosPreceptor) $detalle = ', a cargo de ' . implode(', ', array_map([Matricula::class, 'etiqueta'], $cursosPreceptor));
         LogActividad::registrar(
             $adminId,
             'CREAR_USUARIO',
@@ -196,6 +258,7 @@ class AdminUsuariosController {
             $nuevoId,
             null,
             $data + ($curso ? ['curso_id' => (int) $curso['id']] : []) + ($hijos ? ['hijos' => $hijos, 'relacion' => $relacion] : [])
+                + ($cursosPreceptor ? ['cursos' => array_map(fn($c) => (int) $c['id'], $cursosPreceptor)] : [])
         );
         flash('success', 'Usuario creado. La primera vez que ingrese con su email va a crear su contraseña.');
         redirect('index.php?page=admin/usuarios');
@@ -254,8 +317,33 @@ class AdminUsuariosController {
             }
         }
 
+        // Cursos a cargo del preceptor (también si se le cambia el rol a preceptor).
+        $cursosPreceptor = null;
+        if (($data['rol'] ?? $anterior['rol']) === 'preceptor' && input('cursos_preceptor_enviado', '') === '1') {
+            [$cursosPreceptor, $errorCursos] = self::cursosPreceptorElegidos(false);
+            if ($errorCursos) {
+                flash('errors', [$errorCursos]);
+                redirect('index.php?page=admin/usuarios');
+                return;
+            }
+        }
+
         try {
             Usuario::update($id, $data);
+            if ($cursosPreceptor !== null) {
+                [$agregados, $quitados] = self::guardarCursosPreceptor(Database::getConnection(), (int) $id, array_map(fn($c) => (int) $c['id'], $cursosPreceptor));
+                if ($agregados || $quitados) {
+                    LogActividad::registrar(
+                        $_SESSION['usuario_id'],
+                        'CAMBIAR_CURSOS_PRECEPTOR',
+                        "Cambió los cursos a cargo de \"{$anterior['apellido']}, {$anterior['nombre']}\" (ID $id)",
+                        'preceptor_cursos',
+                        (int) $id,
+                        ['quitados' => $quitados],
+                        ['agregados' => $agregados, 'ciclo_lectivo' => Matricula::cicloLectivoActual()]
+                    );
+                }
+            }
             if ($cursoNuevo) {
                 $db = Database::getConnection();
                 $resultado = Matricula::matricular($db, (int) $id, (int) $cursoNuevo['id']);

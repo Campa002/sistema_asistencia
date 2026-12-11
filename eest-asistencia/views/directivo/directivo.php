@@ -310,7 +310,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
         </div>
         <div class="stat-card">
           <div class="stat-label">AUSENTES</div>
-          <div class="stat-value texto-rojo"><?= e(str_replace('.', ',', (string) round((float) $tot['ausentes'], 2))) ?></div>
+          <div class="stat-value texto-rojo"><?= e((string) (int) $tot['ausentes']) ?></div>
           <div class="stat-desc"><?= e($textoCiclo) ?></div>
         </div>
         <div class="stat-card">
@@ -368,7 +368,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
           </div>
           <div class="tarjeta-cuerpo">
             <canvas id="grafico-asistencia" height="200"></canvas>
-            <p class="asistencia-hoy__nota">Ciclo lectivo <?= e((string) date('Y')) ?>. Suma de los presentes y ausentes de los alumnos de cada curso (presentes = días con clase − faltas enteras; ausentes = faltas).</p>
+            <p class="asistencia-hoy__nota">Ciclo lectivo <?= e((string) date('Y')) ?>. Suma de los presentes y ausentes de los alumnos de cada curso (presentes + ausentes = días con clase de cada alumno).</p>
           </div>
         </div>
 
