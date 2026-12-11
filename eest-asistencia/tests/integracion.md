@@ -166,7 +166,9 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   día ausente, justificado o no, no cuenta). Un alumno con 20 días con clase
   y 5 días ausente muestra 15, aunque tenga llegadas tarde. Aparece con el
   mismo número en: panel del Alumno, panel del Padre/Tutor (por hijo),
-  Preceptor (columna PRESENTES de Alumnos, detalle del alumno, historial de
+  Preceptor (columnas PRESENTES y AUSENTES de Alumnos, en días: para un
+  alumno inscripto todo el ciclo suman los DÍAS CON CLASE; FALTAS sigue
+  siendo la suma fraccionaria; detalle del alumno, historial de
   tomas), Directivo (Asistencia Institucional por alumno, Buscar Alumno) y
   Reportes del Admin (indicadores, tablas de alumnos y cursos, ficha del
   alumno, CSV y PDF). Para un curso es la suma de sus alumnos.

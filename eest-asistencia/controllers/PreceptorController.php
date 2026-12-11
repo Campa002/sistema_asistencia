@@ -58,6 +58,8 @@ class PreceptorController {
                     'nacimiento' => !empty($al['fecha_nacimiento']) ? $al['fecha_nacimiento'] : null,
                     'diasConClase' => $asistenciaAlumnos[(int) $al['id']]['dias_con_clase'] ?? 0,
                     'presentes' => $asistenciaAlumnos[(int) $al['id']]['presentes'] ?? 0,
+                    // Días ausente (todo el día, justificado o no), no clases.
+                    'ausentes' => $asistenciaAlumnos[(int) $al['id']]['dias_ausente'] ?? 0,
                     'faltas' => $asistenciaAlumnos[(int) $al['id']]['faltas'] ?? 0,
                     'asistencia' => $asistenciaAlumnos[(int) $al['id']]['porcentaje'] ?? null,
                 ];
