@@ -266,7 +266,7 @@ $alumnosCurso = $data['alumnosCurso'];
                     </div>
                     <div>
                         <label class="form-label">Ciclo Lectivo</label>
-                        <input type="number" name="ciclo_lectivo" required class="filter-input" style="width: 100%;" value="<?= (int) Matricula::cicloLectivoActual() ?>" min="2000" max="<?= (int) Matricula::cicloLectivoActual() ?>" onchange="limitarCiclo(this)">
+                        <input type="number" name="ciclo_lectivo" required class="filter-input" style="width: 100%; caret-color: transparent;" value="<?= (int) Matricula::cicloLectivoActual() ?>" min="2000" max="<?= (int) Matricula::cicloLectivoActual() ?>" onchange="limitarCiclo(this)" onkeydown="return teclaCiclo(event)" onpaste="return false" ondrop="return false" inputmode="none">
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 24px;">
@@ -359,7 +359,7 @@ $alumnosCurso = $data['alumnosCurso'];
                     </div>
                     <div>
                         <label class="form-label">Ciclo Lectivo</label>
-                        <input type="number" name="ciclo_lectivo" id="edit_ciclo_lectivo" required class="filter-input form-control" min="2000" max="<?= (int) Matricula::cicloLectivoActual() ?>" onchange="limitarCiclo(this)">
+                        <input type="number" name="ciclo_lectivo" id="edit_ciclo_lectivo" required class="filter-input form-control" min="2000" max="<?= (int) Matricula::cicloLectivoActual() ?>" onchange="limitarCiclo(this)" onkeydown="return teclaCiclo(event)" onpaste="return false" ondrop="return false" inputmode="none" style="caret-color: transparent;">
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 24px;">
@@ -480,6 +480,12 @@ function openEditModal(curso) {
     document.getElementById('edit_estado').value = curso.estado;
     filtrarEspecialidades('edit');
     openModal('editModal');
+}
+
+// El ciclo lectivo no se escribe: solo se sube o baja con las flechitas
+// (las del campo o las del teclado). Tab sigue funcionando para moverse.
+function teclaCiclo(ev) {
+    return ['ArrowUp', 'ArrowDown', 'Tab'].indexOf(ev.key) !== -1;
 }
 
 // El ciclo lectivo no puede pasar del ciclo en curso: se corrige al máximo.
