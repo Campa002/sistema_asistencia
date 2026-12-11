@@ -18,7 +18,6 @@ class AsistenciaDelDia {
         'presente' => ['texto' => 'Presente', 'clase' => 'presente'],
         'ausente' => ['texto' => 'Ausente', 'clase' => 'ausente'],
         'llegada_tarde' => ['texto' => 'Llegada tarde', 'clase' => 'tarde'],
-        'ausente_con_presente' => ['texto' => 'Ausente con presente', 'clase' => 'ausente-con-presente'],
         'retirado_anticipado' => ['texto' => 'Retiro anticipado', 'clase' => 'retiro'],
         'justificado' => ['texto' => 'Justificado', 'clase' => 'justificado'],
         'sin_toma' => ['texto' => 'Sin toma', 'clase' => 'sin-toma'],
@@ -28,12 +27,11 @@ class AsistenciaDelDia {
      * Cuenta los estados del día (función pura). $estadosDia: un estado del
      * día por alumno con toma. Los cuatro números del Panel agrupan así:
      * Presentes = presente; Ausentes = ausente + justificado; Llegadas tarde
-     * = llegada tarde + ausente con presente (llegó, pero con más de 15
-     * minutos); Retiros anticipados = retirado anticipado. Cada alumno
-     * cuenta una sola vez.
+     * = llegada tarde; Retiros anticipados = retirado anticipado. Cada
+     * alumno cuenta una sola vez.
      */
     public static function contar(array $estadosDia): array {
-        $n = array_fill_keys(['presente', 'ausente', 'justificado', 'llegada_tarde', 'ausente_con_presente', 'retirado_anticipado'], 0);
+        $n = array_fill_keys(['presente', 'ausente', 'justificado', 'llegada_tarde', 'retirado_anticipado'], 0);
         foreach ($estadosDia as $estado) {
             if (isset($n[$estado])) $n[$estado]++;
         }
@@ -44,7 +42,7 @@ class AsistenciaDelDia {
             'ausentes' => $n['ausente'] + $n['justificado'],
             'ausentesSinJustificar' => $n['ausente'],
             'justificados' => $n['justificado'],
-            'tarde' => $n['llegada_tarde'] + $n['ausente_con_presente'],
+            'tarde' => $n['llegada_tarde'],
             'retiros' => $n['retirado_anticipado'],
         ];
     }

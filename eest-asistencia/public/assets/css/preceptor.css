@@ -96,7 +96,6 @@ hr.div { border: none; border-top: 1px solid #E9ECEF; margin: 16px 0; }
 .attend-btn.active-a { background: #F8D7DA; border-color: var(--danger); color: #721C24; }
 .attend-btn.active-t { background: #FFF3CD; border-color: #D39E00; color: #856404; }
 .attend-btn.active-ra { background: #E8F4FC; border-color: #006397; color: #006397; }
-.attend-btn.active-ap { background: #FDE8D8; border-color: #C2410C; color: #C2410C; }
 .attend-btn[disabled], .attend-btn.readonly { cursor: default; opacity: .65; pointer-events: none; }
 .attend-tag-j { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 8px; background: #E8F4FC; color: #006397; font-size: 13px; font-weight: 700; }
 .attend-llegada { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--support-gray); }

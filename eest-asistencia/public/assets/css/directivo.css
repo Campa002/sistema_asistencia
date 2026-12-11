@@ -265,7 +265,6 @@
 .estado-dia--presente { background: #D4EDDA; color: #155724; }
 .estado-dia--ausente { background: #F8D7DA; color: #721C24; }
 .estado-dia--tarde { background: #FFE5CC; color: #8A4B08; }
-.estado-dia--ausente-con-presente { background: #FFD6B3; color: #7A3E00; }
 .estado-dia--retiro { background: #DCEBFA; color: #0D4A8A; }
 .estado-dia--justificado { background: #E2E3F3; color: #383D7C; }
 .estado-dia--sin-toma { background: #F1F3F5; color: #6C757D; }

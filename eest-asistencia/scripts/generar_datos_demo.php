@@ -127,7 +127,7 @@ echo "Resúmenes diarios:               {$fmt($r['resumenes'])} ({$r['bloques_si
 echo "Faltas (total):                  {$fmt($r['faltas'])}\n";
 echo "Días de ausencia / justificados: {$fmt($r['dias_de_ausencia'])} / {$fmt($r['dias_justificados'])}\n";
 echo "Alumnos con 10, 20 y 28+ faltas: {$r['alumnos_10']}, {$r['alumnos_20']}, {$r['alumnos_28']} (máximo: {$r['max_faltas']})\n";
-echo "Llegadas tarde / aus. c/pres.:   {$fmt($r['tardes'])} / {$fmt($r['ausente_con_presente'])}\n";
+echo "Llegadas tarde:                  {$fmt($r['tardes'])}\n";
 echo "Retiros anticipados:             {$fmt($r['retiros'])}\n";
 echo "Justificaciones:                 {$lista($r['justificaciones'])}\n";
 echo "Alertas:                         {$fmt($r['alertas'])}\n";

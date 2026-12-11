@@ -45,16 +45,15 @@ class DetalleDia {
      * calendario (calendarioAlumno): un ausente pesa más que una llegada
      * tarde o un retiro, y estos más que un justificado.
      *  - 'ausente' si faltó (sin justificar) a alguna clase;
-     *  - 'ausente_con_presente' si llegó con más de 15 minutos de atraso;
      *  - 'retirado_anticipado' si se retiró antes;
-     *  - 'llegada_tarde' si llegó tarde (hasta 15 minutos);
+     *  - 'llegada_tarde' si llegó tarde;
      *  - 'justificado' si sus ausencias están justificadas;
      *  - 'presente' si estuvo en todas.
      * null si no hay clases con toma.
      */
     public static function estadoDelDia(array $estados): ?string {
         if (!$estados) return null;
-        foreach (['ausente', 'ausente_con_presente', 'retirado_anticipado', 'llegada_tarde', 'justificado'] as $estado) {
+        foreach (['ausente', 'retirado_anticipado', 'llegada_tarde', 'justificado'] as $estado) {
             if (in_array($estado, $estados, true)) return $estado;
         }
         return 'presente';
@@ -62,7 +61,7 @@ class DetalleDia {
 
     /** Clase CSS del calendario para un estado del día. */
     public const COLOR_CALENDARIO = [
-        'ausente' => 'ausente', 'ausente_con_presente' => 'ausente',
+        'ausente' => 'ausente',
         'retirado_anticipado' => 'tarde', 'llegada_tarde' => 'tarde',
         'justificado' => 'justificado', 'presente' => 'presente',
     ];
@@ -74,7 +73,6 @@ class DetalleDia {
         switch ($estado) {
             case 'presente': return 'Presente';
             case 'llegada_tarde': return 'Llegó tarde' . ($llegada ? " $llegada" : '');
-            case 'ausente_con_presente': return 'Ausente con presente' . ($llegada ? " (llegó $llegada)" : '');
             case 'retirado_anticipado': return 'Se retiró' . ($retiro ? " $retiro" : ' antes');
             case 'justificado': return 'Ausente justificado';
             case 'sin_toma': return 'Sin toma de asistencia';

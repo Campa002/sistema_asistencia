@@ -3,7 +3,6 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../models/Curso.php';
 require_once __DIR__ . '/../models/Asistencia.php';
 require_once __DIR__ . '/../models/CalculadoraFaltas.php';
-require_once __DIR__ . '/../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../models/RetiroAnticipado.php';
 require_once __DIR__ . '/../models/Notificacion.php';
 require_once __DIR__ . '/../models/Reporte.php';
@@ -338,7 +337,7 @@ class PreceptorController {
             $total += (int) $r['n'];
         }
         if ($total === 0) return null;
-        $presentes = ($porEstado['presente'] ?? 0) + ($porEstado['llegada_tarde'] ?? 0) + ($porEstado['ausente_con_presente'] ?? 0);
+        $presentes = ($porEstado['presente'] ?? 0) + ($porEstado['llegada_tarde'] ?? 0);
         return round(($presentes / $total) * 100, 1);
     }
 
@@ -361,7 +360,7 @@ class PreceptorController {
 
     /** Un registro como lo muestra el Historial del Preceptor. */
     private static function itemHistorial(array $reg, array $conteo, bool $conCambios): array {
-        $presentes = ($conteo['presente'] ?? 0) + ($conteo['llegada_tarde'] ?? 0) + ($conteo['ausente_con_presente'] ?? 0);
+        $presentes = ($conteo['presente'] ?? 0) + ($conteo['llegada_tarde'] ?? 0);
         $horario = self::formatHorario($reg['hora_inicio'], $reg['hora_fin']);
         return [
             'registroId' => (int) $reg['id'],
@@ -502,27 +501,26 @@ class PreceptorController {
         'p' => 'presente',
         'a' => 'ausente',
         't' => 'llegada_tarde',
-        'ap' => 'ausente_con_presente',
         'ra' => 'retirado_anticipado',
         'j' => 'justificado',
     ];
 
     /**
      * Normaliza el estado de un alumno con su hora de llegada.
-     * - 't': exige hora (si $horaObligatoria) y aplica la regla de 15
-     *   minutos contra $horaInicioClase: > 15 min pasa a 'ap'.
-     * - 'ap': la hora es opcional; si viene se guardan los minutos.
+     * - 't': exige hora (si $horaObligatoria) y guarda los minutos de
+     *   atraso contra $horaInicioClase. Una llegada tarde es siempre
+     *   llegada tarde, llegue a la hora que llegue.
      * - cualquier otro estado: hora y minutos quedan en NULL.
      * Devuelve ['codigo', 'hora_llegada', 'minutos_tarde'] o ['error' => ...].
      */
-    private static function procesarLlegada(string $codigo, $hora, ?string $horaInicioClase, bool $reglaActiva, bool $horaObligatoria): array {
+    private static function procesarLlegada(string $codigo, $hora, ?string $horaInicioClase, bool $horaObligatoria): array {
         $resultado = ['codigo' => $codigo, 'hora_llegada' => null, 'minutos_tarde' => null];
-        if (!in_array($codigo, ['t', 'ap'], true)) {
+        if ($codigo !== 't') {
             return $resultado;
         }
         $hora = trim((string) ($hora ?? ''));
         if ($hora === '') {
-            if ($codigo === 't' && $horaObligatoria) {
+            if ($horaObligatoria) {
                 return ['error' => 'Indicá la hora de llegada de cada alumno que llegó tarde'];
             }
             return $resultado;
@@ -533,9 +531,6 @@ class PreceptorController {
         $minutos = min(CalculadoraFaltas::minutosTarde($horaInicioClase, $hora), 600);
         $resultado['hora_llegada'] = substr($hora, 0, 5) . ':00';
         $resultado['minutos_tarde'] = $minutos;
-        if ($codigo === 't') {
-            $resultado['codigo'] = CalculadoraFaltas::estadoPorLlegada($minutos, $reglaActiva) === 'ausente_con_presente' ? 'ap' : 't';
-        }
         return $resultado;
     }
 
@@ -802,19 +797,16 @@ class PreceptorController {
             }
         }
 
-        // Estados: p (presente), a (ausente), t (llegada tarde),
-        // ap (ausente con presente) y ra (retirado anticipado). Para las
-        // llegadas tarde se exige la hora de llegada y se aplica la regla de
-        // 15 minutos contra el inicio real del módulo (H7).
-        $estadosPermitidos = ['p', 'a', 't', 'ap', 'ra', 'j'];
+        // Estados: p (presente), a (ausente), t (llegada tarde) y ra
+        // (retirado anticipado). Para las llegadas tarde se exige la hora de
+        // llegada y se guardan los minutos contra el inicio real del módulo.
+        $estadosPermitidos = ['p', 'a', 't', 'ra', 'j'];
         $horasLlegada = is_array($_POST['hora_llegada'] ?? null) ? $_POST['hora_llegada'] : [];
-        $reglaActiva = ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1';
         $horaInicioClase = substr($asignacion['hora_inicio'], 0, 5);
         $nombres = [];
         foreach ($alumnosCurso as $a) $nombres[(int) $a['id']] = trim($a['apellido'] . ', ' . $a['nombre'], ', ');
 
         $estadosValidados = [];
-        $convertidosAp = 0;
         foreach ($idsValidos as $alumnoId) {
             if (!array_key_exists((string) $alumnoId, $estados) && !array_key_exists($alumnoId, $estados)) {
                 http_response_code(422);
@@ -830,13 +822,12 @@ class PreceptorController {
             if ($codigo === 'j') {
                 continue; // justificado: se conserva tal cual
             }
-            $llegada = self::procesarLlegada($codigo, $horasLlegada[$alumnoId] ?? $horasLlegada[(string) $alumnoId] ?? null, $horaInicioClase, $reglaActiva, true);
+            $llegada = self::procesarLlegada($codigo, $horasLlegada[$alumnoId] ?? $horasLlegada[(string) $alumnoId] ?? null, $horaInicioClase, true);
             if (isset($llegada['error'])) {
                 http_response_code(422);
                 echo json_encode(['ok' => false, 'error' => $llegada['error'] . ' (' . ($nombres[$alumnoId] ?? "alumno #$alumnoId") . ').']);
                 return;
             }
-            if ($codigo === 't' && $llegada['codigo'] === 'ap') $convertidosAp++;
             $estadosValidados[$alumnoId] = $llegada;
         }
         // Cualquier ID enviado que no sea un alumno real de este curso se
@@ -893,7 +884,6 @@ class PreceptorController {
             'registroId' => $resultado['registroId'],
             'total' => count($estadosValidados) + count($justificados),
             'presentes' => count(array_filter($estadosValidados, fn($c) => $c['codigo'] === 'p')),
-            'convertidosAusenteConPresente' => $convertidosAp,
             'curso' => $cursoFila ? self::datosCurso($cursoFila, $cicloActual, $hoy, count($idsValidos)) : null,
             'historial' => $registro ? self::itemHistorial($registro, $conteo, (bool) $stmtMod->fetchColumn()) : null,
             'totales' => self::totalesHistorial($preceptorId, $cicloActual)
@@ -1066,7 +1056,6 @@ class PreceptorController {
 
         $mapaEstados = self::MAPA_ESTADOS;
         $horasLlegada = is_array($_POST['hora_llegada'] ?? null) ? $_POST['hora_llegada'] : [];
-        $reglaActiva = ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1';
         $horaInicioClase = $registro['hora_inicio'] ? substr($registro['hora_inicio'], 0, 5) : null;
 
         $estadosValidados = [];
@@ -1086,7 +1075,7 @@ class PreceptorController {
             if ($codigo === 't' && trim((string) $horaEnviada) === '' && $estadoActual === 'llegada_tarde') {
                 continue;
             }
-            $llegada = self::procesarLlegada($codigo, $horaEnviada, $horaInicioClase, $reglaActiva, false);
+            $llegada = self::procesarLlegada($codigo, $horaEnviada, $horaInicioClase, false);
             if (isset($llegada['error'])) {
                 http_response_code(422);
                 echo json_encode(['ok' => false, 'error' => $llegada['error'] . '.']);
@@ -1135,7 +1124,6 @@ class PreceptorController {
             'presente' => 'p',
             'llegada_tarde' => 't',
             'retirado_anticipado' => 'ra',
-            'ausente_con_presente' => 'ap',
             'justificado' => 'j',
             default => 'a',
         };
@@ -1146,7 +1134,6 @@ class PreceptorController {
             'presente' => 'Presente',
             'ausente' => 'Ausente',
             'llegada_tarde' => 'Llegada tarde',
-            'ausente_con_presente' => 'Ausente con presente',
             'justificado' => 'Justificado',
             'retirado_anticipado' => 'Retirado anticipado',
             default => ucfirst($estado),
@@ -1491,7 +1478,7 @@ class PreceptorController {
             echo json_encode(['ok' => false, 'error' => 'Ese alumno ya figura con retiro anticipado.']);
             return;
         }
-        if (in_array($detalle['estado'], ['ausente', 'ausente_con_presente', 'justificado'], true)) {
+        if (in_array($detalle['estado'], ['ausente', 'justificado'], true)) {
             http_response_code(422);
             echo json_encode(['ok' => false, 'error' => 'Solo se puede registrar el retiro de un alumno que estaba presente en esa clase.']);
             return;

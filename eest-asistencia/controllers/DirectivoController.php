@@ -1093,8 +1093,8 @@ class DirectivoController {
 
     /**
      * Las cinco tarjetas de Asistencia Institucional (curso y fecha, o toda
-     * la escuela): presentes, ausentes sin justificar, tarde (llegadas tarde
-     * y ausentes con presente), justificados y % de asistencia del día.
+     * la escuela): presentes, ausentes sin justificar, llegadas tarde,
+     * justificados y % de asistencia del día.
      */
     public static function tarjetasAsistencia(array $resumen, ?array $curso, string $fecha): array {
         $dia = $fecha === AsistenciaDelDia::hoy() ? 'Hoy' : date('d/m/Y', strtotime($fecha));

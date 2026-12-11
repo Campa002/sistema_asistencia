@@ -98,12 +98,8 @@ const PER_PAGE = 10;
 
 // esc(), csrfToken() y postJSON() vienen de app.js.
 
-// ─── REGLA DE 15 MINUTOS ───
-// Misma regla que CalculadoraFaltas::estadoPorLlegada() en el servidor
-// (que es la que decide): hasta 15 min → llegada tarde; más → ausente con
-// presente. Acá solo se usa para avisar en pantalla antes de guardar.
-const REGLA_15_ACTIVA = SD.regla15 !== false;
-
+// ─── LLEGADAS TARDE ───
+// Una llegada tarde es siempre "Llegada tarde", con la hora en que llegó.
 function horaActualArgentina() {
   return new Date().toLocaleTimeString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hour12: false });
 }
@@ -116,19 +112,12 @@ function minutosEntre(horaInicio, horaLlegada) {
   return Math.max(0, (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]));
 }
 
-function textoRegla15(horaInicio, horaLlegada) {
-  const min = minutosEntre(horaInicio, horaLlegada);
-  if (min === null) return '';
-  if (REGLA_15_ACTIVA && min > 15) return min + ' min → ausente con presente';
-  return min + ' min → llegada tarde';
-}
-
 // Botones de estado de un alumno (toma y edición). 'j' (justificado) no
 // se puede elegir a mano: solo se muestra.
 function botonesEstado(estadoActual, onclickFn, index) {
   const opciones = [
-    ['p', 'P', 'Presente'], ['a', 'A', 'Ausente'], ['t', 'T', 'Llegada tarde (≤ 15 min)'],
-    ['ap', 'AP', 'Ausente con presente (> 15 min)'], ['ra', 'RA', 'Retirado anticipado']
+    ['p', 'P', 'Presente'], ['a', 'A', 'Ausente'], ['t', 'T', 'Llegada tarde'],
+    ['ra', 'RA', 'Retirado anticipado']
   ];
   let html = opciones.map(function (o) {
     return '<button type="button" class="attend-btn ' + (estadoActual === o[0] ? 'active-' + o[0] : '') + '" title="' + o[2] + '" onclick="' + onclickFn + '(' + index + ', \'' + o[0] + '\')">' + o[1] + '</button>';
@@ -140,10 +129,11 @@ function botonesEstado(estadoActual, onclickFn, index) {
 }
 
 function campoHoraLlegada(estado, hora, onchangeFn, index, horaInicio) {
-  if (estado !== 't' && estado !== 'ap') return '';
+  if (estado !== 't') return '';
+  const min = minutosEntre(horaInicio, hora);
   return '<div class="attend-llegada">' +
     '<label>Llegó a las <input type="time" value="' + esc(hora || '') + '" onchange="' + onchangeFn + '(' + index + ', this.value)"></label>' +
-    '<span class="attend-llegada-info">' + esc(textoRegla15(horaInicio, hora)) + '</span>' +
+    '<span class="attend-llegada-info">' + (min === null ? '' : min + ' min tarde') + '</span>' +
     '</div>';
 }
 
@@ -681,7 +671,7 @@ function setEstado(index, estado) {
 
   // Al marcar llegada tarde se propone la hora actual (la toma se hace en
   // el momento); el preceptor la puede corregir.
-  if ((attendData[index].estado === 't' || attendData[index].estado === 'ap') && !attendData[index].horaLlegada) {
+  if (attendData[index].estado === 't' && !attendData[index].horaLlegada) {
     attendData[index].horaLlegada = horaActualArgentina();
   }
 
@@ -708,7 +698,7 @@ function updateCounts() {
 
   const lateCount = attendData.filter(
     function (student) {
-      return student.estado === 't' || student.estado === 'ap';
+      return student.estado === 't';
     }
   ).length;
 
@@ -793,7 +783,7 @@ function guardarAsistencia() {
     body.append('estados[' + alumnoId + ']', estados[alumnoId]);
   });
   attendData.forEach(function (s) {
-    if ((s.estado === 't' || s.estado === 'ap') && s.horaLlegada) {
+    if (s.estado === 't' && s.horaLlegada) {
       body.append('hora_llegada[' + s.id + ']', s.horaLlegada);
     }
   });
@@ -816,9 +806,6 @@ function guardarAsistencia() {
         res.data.presentes + ' de ' + res.data.total + ' alumnos presentes.',
         'success'
       );
-      if (res.data.convertidosAusenteConPresente > 0) {
-        showToast(res.data.convertidosAusenteConPresente + ' llegada(s) tarde superaron los 15 minutos y quedaron como "ausente con presente".', 'info');
-      }
       // Sin recargar: se queda en el mismo curso, fecha y materia, con las
       // marcas guardadas a la vista, y se actualiza lo que antes refrescaba
       // la recarga (estado del curso, Historial y contadores).
@@ -1059,7 +1046,7 @@ function setEstadoDetalle(index, estado) {
   if (!detalleModalEditando || !detalleModalData) return;
   const alumno = detalleModalData.alumnos[index];
   alumno.estado = estado;
-  if ((estado === 't' || estado === 'ap') && !alumno.horaLlegada) {
+  if (estado === 't' && !alumno.horaLlegada) {
     alumno.horaLlegada = '';
   }
   renderModalDetalle();
@@ -1090,7 +1077,7 @@ function guardarEdicionAsistencia() {
   });
   detalleModalData.alumnos.forEach(function (alumno) {
     body.append('estados[' + alumno.id + ']', alumno.estado);
-    if ((alumno.estado === 't' || alumno.estado === 'ap') && alumno.horaLlegada) {
+    if (alumno.estado === 't' && alumno.horaLlegada) {
       body.append('hora_llegada[' + alumno.id + ']', alumno.horaLlegada);
     }
   });
@@ -1813,7 +1800,7 @@ function accionRetiro(r) {
   if (!r.editable) {
     return '<span style="font-size:12px;color:var(--gray-400)">Clase anulada</span>';
   }
-  if (r.estado === 'ausente' || r.estado === 'ausente_con_presente' || r.estado === 'justificado') {
+  if (r.estado === 'ausente' || r.estado === 'justificado') {
     return '<span style="font-size:12px;color:var(--gray-400)">No estaba presente</span>';
   }
   return '<button class="btn btn-outline btn-sm" onclick="marcarRetiro(' + r.detalleId + ')">Registrar retiro</button>';

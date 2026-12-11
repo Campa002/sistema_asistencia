@@ -11,7 +11,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=10">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=11">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -681,13 +681,12 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'csrfToken' => csrf_token(),
       'hoy' => $portal['hoy'],
       'cicloLectivo' => (int) $portal['cicloLectivo'],
-      'regla15' => ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1',
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/preceptor.js?v=20"></script>
+<script src="../public/assets/js/preceptor.js?v=21"></script>
 
 </div>

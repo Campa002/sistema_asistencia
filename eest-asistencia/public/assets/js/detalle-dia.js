@@ -8,7 +8,7 @@ window.DetalleDiaVista = (function () {
 
   const BADGE_ESTADO = {
     presente: 'active', llegada_tarde: 'pending', retirado_anticipado: 'pending',
-    ausente: 'danger', ausente_con_presente: 'danger', justificado: 'info', sin_toma: 'inactive'
+    ausente: 'danger', justificado: 'info', sin_toma: 'inactive'
   };
 
   function filaClase(c) {

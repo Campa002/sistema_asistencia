@@ -6,8 +6,8 @@
  * En XAMPP (Windows):   C:\xampp\php\php.exe tests\run.php
  *
  * Prueba la lógica pura de models/CalculadoraFaltas.php, que es la que usa
- * Asistencia::calcularResumenDiario() para calcular las faltas, la regla de
- * 15 minutos, la edición de registros (sin cierre mensual) y los umbrales de alertas.
+ * Asistencia::calcularResumenDiario() para calcular las faltas, las
+ * llegadas tarde, la edición de registros (sin cierre mensual) y los umbrales de alertas.
  * Sale con código 0 si todo pasa y 1 si algo falla.
  */
 
@@ -54,7 +54,6 @@ echo "\nTurno único\n";
 check('presente = 0', 0.0, f('presente'));
 check('llegada tarde = 0,25', 0.25, f('llegada_tarde'));
 check('retirado anticipado = 0,5', 0.5, f('retirado_anticipado'));
-check('ausente con presente = 1', 1.0, f('ausente_con_presente'));
 check('ausente = 1', 1.0, f('ausente'));
 check('justificado = 1', 1.0, f('justificado'));
 check('justificado marca tiene_justificacion', true, turno('justificado')['justificado']);
@@ -176,23 +175,14 @@ check('máximo doble turno = 1', 1.0, $maxDobleTurno);
 check('calcularDia topea en 1 aunque haya tres turnos con datos', 1.0,
     CalculadoraFaltas::calcularDia(['mañana' => $A, 'tarde' => $A, 'vespertino' => $A], true)['total']);
 
-echo "\nRegla de 15 minutos\n";
+echo "\nLlegadas tarde (siempre llegada tarde, con su hora)\n";
 check('minutosTarde 07:35 → 07:50 = 15', 15, CalculadoraFaltas::minutosTarde('07:35', '07:50'));
 check('minutosTarde nunca negativo', 0, CalculadoraFaltas::minutosTarde('07:35', '07:30'));
 check('acepta HH:MM:SS', 16, CalculadoraFaltas::minutosTarde('07:35:00', '07:51:00'));
 check('hora inválida → null', null, CalculadoraFaltas::aMinutos('25:99'));
-foreach ([0 => 'llegada_tarde', 15 => 'llegada_tarde', 16 => 'ausente_con_presente', 60 => 'ausente_con_presente'] as $min => $esperado) {
-    check("$min min → $esperado", $esperado, CalculadoraFaltas::estadoPorLlegada($min, true));
-}
-foreach ([0 => 0.25, 15 => 0.25, 16 => 1.0, 60 => 1.0] as $min => $esperado) {
-    $estado = CalculadoraFaltas::estadoPorLlegada($min, true);
-    check("turno único, $min min → " . str_replace('.', ',', (string) $esperado), $esperado, f($estado));
-}
-foreach ([0 => 0.25, 15 => 0.25, 16 => 0.5, 60 => 0.5] as $min => $esperado) {
-    $estado = CalculadoraFaltas::estadoPorLlegada($min, true);
-    check("doble turno, $min min → " . str_replace('.', ',', (string) $esperado) . ' en ese turno', $esperado, dia(['primera_hora' => [$estado]], $P));
-}
-check('regla desactivada: 60 min sigue siendo llegada tarde', 'llegada_tarde', CalculadoraFaltas::estadoPorLlegada(60, false));
+check('estados con peso: presente, llegada tarde, retiro, ausente y justificado', ['presente', 'llegada_tarde', 'retirado_anticipado', 'ausente', 'justificado'], array_keys(CalculadoraFaltas::PESOS));
+check('llegada tarde en turno único, llegue a la hora que llegue → 0,25', 0.25, f('llegada_tarde'));
+check('llegada tarde en doble turno, llegue a la hora que llegue → 0,25 en ese turno', 0.25, dia(['primera_hora' => ['llegada_tarde']], $P));
 
 echo "\nEdición sin cierre mensual y plazo de justificación\n";
 // Hoy: 10 de diciembre de 2026. Ningún mes queda bloqueado.
@@ -455,13 +445,12 @@ echo "\nEstado del día y Asistencia de hoy (DetalleDia::estadoDelDia, Asistenci
 check('sin clases con toma → null', null, DetalleDia::estadoDelDia([]));
 check('presente en todas → presente', 'presente', DetalleDia::estadoDelDia(['presente', 'presente']));
 check('un ausente pesa más que una llegada tarde', 'ausente', DetalleDia::estadoDelDia(['llegada_tarde', 'ausente']));
-check('llegó con más de 15 min → ausente con presente', 'ausente_con_presente', DetalleDia::estadoDelDia(['ausente_con_presente', 'presente']));
 check('retiro anticipado pesa más que llegada tarde', 'retirado_anticipado', DetalleDia::estadoDelDia(['llegada_tarde', 'retirado_anticipado']));
 check('llegada tarde y después presente → llegada tarde', 'llegada_tarde', DetalleDia::estadoDelDia(['llegada_tarde', 'presente']));
 check('ausencias justificadas → justificado', 'justificado', DetalleDia::estadoDelDia(['justificado', 'justificado']));
 check('justificado y ausente → ausente', 'ausente', DetalleDia::estadoDelDia(['justificado', 'ausente']));
 check('mismo color de calendario que antes (tarde)', 'tarde', DetalleDia::COLOR_CALENDARIO[DetalleDia::estadoDelDia(['retirado_anticipado'])]);
-$cnt = AsistenciaDelDia::contar(['presente', 'presente', 'ausente', 'justificado', 'llegada_tarde', 'ausente_con_presente', 'retirado_anticipado']);
+$cnt = AsistenciaDelDia::contar(['presente', 'presente', 'ausente', 'justificado', 'llegada_tarde', 'llegada_tarde', 'retirado_anticipado']);
 check('Asistencia de hoy: cada alumno cuenta una vez', 7, $cnt['alumnos']);
 check('Asistencia de hoy: presentes / ausentes / tarde / retiros', [2, 2, 2, 1],
     [$cnt['presentes'], $cnt['ausentes'], $cnt['tarde'], $cnt['retiros']]);

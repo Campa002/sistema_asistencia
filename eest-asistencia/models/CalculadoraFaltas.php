@@ -10,7 +10,6 @@ class CalculadoraFaltas {
         'presente' => 0.0,
         'llegada_tarde' => 0.25,
         'retirado_anticipado' => 0.5,
-        'ausente_con_presente' => 1.0,
         'ausente' => 1.0,
         'justificado' => 1.0,
     ];
@@ -185,9 +184,6 @@ class CalculadoraFaltas {
         return false;
     }
 
-    /** Margen de la regla de 15 minutos (reglas_del_sistema.md §7). */
-    public const MARGEN_MINUTOS = 15;
-
     /**
      * Minutos de atraso entre el inicio del módulo y la hora de llegada
      * (formato HH:MM o HH:MM:SS). Nunca negativo.
@@ -199,21 +195,6 @@ class CalculadoraFaltas {
             throw new InvalidArgumentException('Hora inválida');
         }
         return max(0, $llegada - $inicio);
-    }
-
-    /**
-     * Estado que corresponde a una llegada tarde según la regla de 15
-     * minutos: hasta 15 minutos inclusive → 'llegada_tarde'; más de 15 →
-     * 'ausente_con_presente'. En un curso de doble turno ese estado se
-     * topea en 0,5 por turno al calcular el día (calcularTurno), que es lo
-     * que pide la regla ("0.5 falta por ese turno").
-     * Si la regla está desactivada en configuración, siempre es llegada tarde.
-     */
-    public static function estadoPorLlegada(int $minutosTarde, bool $reglaActiva = true): string {
-        if ($reglaActiva && $minutosTarde > self::MARGEN_MINUTOS) {
-            return 'ausente_con_presente';
-        }
-        return 'llegada_tarde';
     }
 
     /**
@@ -333,7 +314,7 @@ class CalculadoraFaltas {
      * Estados de una toma en los que el alumno estuvo en la escuela ese día
      * (para contar los PRESENTES). Ausente y justificado no cuentan.
      */
-    public const ESTADOS_ASISTIO = ['presente', 'llegada_tarde', 'retirado_anticipado', 'ausente_con_presente'];
+    public const ESTADOS_ASISTIO = ['presente', 'llegada_tarde', 'retirado_anticipado'];
 
     /**
      * ¿El alumno asistió ese día? Sí, si al menos una de sus tomas del día

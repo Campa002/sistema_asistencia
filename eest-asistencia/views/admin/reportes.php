@@ -384,5 +384,5 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
 </div>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<script src="<?= url('assets/js/detalle-dia.js?v=2') ?>"></script>
+<script src="<?= url('assets/js/detalle-dia.js?v=3') ?>"></script>
 <script src="<?= url('assets/js/reportes.js?v=1') ?>"></script>

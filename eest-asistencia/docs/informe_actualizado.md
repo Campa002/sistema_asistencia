@@ -159,11 +159,10 @@ Cada detalle por alumno contiene alumno, estado, hora de llegada cuando correspo
 - Presente.
 - Ausente.
 - Llegada tarde.
-- Ausente con presente.
 - Justificado.
 - Retirado anticipado.
 
-Existe un margen de 15 minutos. Dentro del margen se registra llegada tarde; después del margen se registra ausente con presente o media falta según el tipo de jornada.
+Una llegada tarde es siempre llegada tarde, llegue a la hora que llegue: se guarda la hora de llegada y los minutos de atraso, y suma 0,25.
 
 ## 14. Cálculo de faltas
 
@@ -176,7 +175,6 @@ Un alumno no puede sumar más de una falta por día. La falta se calcula por tur
 - Presente: 0.
 - Llegada tarde: 0,25.
 - Retirado anticipado: 0,5.
-- Ausente con presente: 1.
 - Ausente: 1.
 - Justificado: 1, identificado como justificado.
 
@@ -276,7 +274,7 @@ Filtros principales:
 - tipo de registro;
 - estado de asistencia.
 
-Tipos: presentes, ausentes, llegadas tarde, ausentes con presente, justificados y retiros anticipados.
+Tipos: presentes, ausentes, llegadas tarde, justificados y retiros anticipados.
 
 ## 26. Panel del Administrador
 

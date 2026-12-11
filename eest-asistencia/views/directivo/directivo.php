@@ -21,7 +21,7 @@ header('Pragma: no-cache');
 ?>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css?v=11">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=12">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 

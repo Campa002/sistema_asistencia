@@ -9,7 +9,7 @@ require_once __DIR__ . '/Matricula.php';
  * Servicio de alertas de asistencia (reglas_del_sistema.md §16, hallazgo H11).
  *
  * Matriz (decisión 3.3):
- *  - Cada llegada tarde (o ausente con presente) → tutor(es) vinculado(s).
+ *  - Cada llegada tarde → tutor(es) vinculado(s).
  *  - 10 faltas (alerta_faltas_aviso) → tutor(es), alumno y preceptores del curso.
  *  - 20 faltas (alerta_faltas_acta)  → segundo aviso, a los mismos destinatarios
  *    y con el mismo texto que el de 10 ("Aviso de inasistencias"). La clave
@@ -188,10 +188,9 @@ class NotificacionFaltas {
     }
 
     /**
-     * Aviso al tutor por cada llegada tarde (o ausente con presente), una
-     * vez por detalle. Se avisan las cargadas o modificadas desde
-     * alertas_tarde_desde, sin importar la fecha de la clase, y las de
-     * clases desde esa fecha.
+     * Aviso al tutor por cada llegada tarde, una vez por detalle. Se
+     * avisan las cargadas o modificadas desde alertas_tarde_desde, sin
+     * importar la fecha de la clase, y las de clases desde esa fecha.
      */
     private static function avisarLlegadasTarde(PDO $db, array $alumno, int $creadoPor): void {
         $alumnoId = (int) $alumno['id'];
@@ -199,7 +198,7 @@ class NotificacionFaltas {
                               FROM detalles_asistencia da
                               JOIN registros_asistencia reg ON reg.id = da.registro_id
                               JOIN materias m ON m.id = reg.materia_id
-                              WHERE da.alumno_id = ? AND da.estado IN ('llegada_tarde', 'ausente_con_presente')
+                              WHERE da.alumno_id = ? AND da.estado = 'llegada_tarde'
                                 AND reg.estado != 'anulada'
                                 AND (da.updated_at >= ? OR reg.fecha >= ?)");
         $desde = self::alertasTardeDesde($db);
@@ -219,13 +218,8 @@ class NotificacionFaltas {
             $fecha = date('d/m/Y', strtotime($t['fecha']));
             $hora = $t['hora_llegada'] ? ' a las ' . substr($t['hora_llegada'], 0, 5) : '';
             $min = $t['minutos_tarde'] !== null ? ' (' . (int) $t['minutos_tarde'] . ' min tarde)' : '';
-            if ($t['estado'] === 'ausente_con_presente') {
-                $titulo = "Llegada tarde (más de 15 min): $nombre";
-                $texto = "$nombre llegó$hora$min a {$t['materia']} el $fecha. Superó el margen de 15 minutos: queda como ausente con presente.";
-            } else {
-                $titulo = "Llegada tarde: $nombre";
-                $texto = "$nombre llegó tarde$hora$min a {$t['materia']} el $fecha.";
-            }
+            $titulo = "Llegada tarde: $nombre";
+            $texto = "$nombre llegó tarde$hora$min a {$t['materia']} el $fecha.";
             foreach ($tutores as $tutor) {
                 self::insertar($db, $creadoPor, (int) $tutor['id'], 'padre_tutor', $alumnoId, 'tarde:' . (int) $t['id'], $titulo, $texto, 'normal');
             }

@@ -80,7 +80,6 @@ class GeneradorDemo {
     private int $porCurso;
     private bool $continuar;
     private string $hashPassword;
-    private bool $reglaQuince;
 
     /** Ids de las cuentas demo que intervienen. */
     private array $u = [];
@@ -159,7 +158,6 @@ class GeneradorDemo {
         $this->silenciarEmails();
         try {
             $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-            $this->reglaQuince = ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1';
             $this->hashPassword = $this->hashDeReferencia();
             $this->cargarCuentas();
             $this->cargarCursosYHorario();
@@ -649,7 +647,7 @@ class GeneradorDemo {
                 } elseif ($ev['tipo'] === 'parcial' && $ev['clase'] === $k) {
                     $e['estado'] = 'ausente';
                 } elseif ($ev['tipo'] === 'tarde' && $k === 0) {
-                    $e['estado'] = CalculadoraFaltas::estadoPorLlegada($ev['minutos'], $this->reglaQuince);
+                    $e['estado'] = 'llegada_tarde';
                     $e['hora_llegada'] = self::sumarMinutos($clase['hora_inicio'], $ev['minutos']) . ':00';
                     $e['minutos_tarde'] = $ev['minutos'];
                 }
@@ -1030,7 +1028,7 @@ class GeneradorDemo {
 
         $faltas = Reporte::getFaltasTotalAlumno($aid, $this->ciclo);
         $stmt = $this->db->prepare("SELECT COUNT(*) FROM detalles_asistencia da JOIN registros_asistencia reg ON reg.id = da.registro_id
-                                    WHERE da.alumno_id = ? AND da.estado IN ('llegada_tarde', 'ausente_con_presente') AND reg.fecha BETWEEN ? AND ?");
+                                    WHERE da.alumno_id = ? AND da.estado = 'llegada_tarde' AND reg.fecha BETWEEN ? AND ?");
         $stmt->execute([$aid, $this->diaHabil($fecha, -10) ?? $fecha, $fecha]);
         $tardes = (int) $stmt->fetchColumn();
         $stmt = $this->db->prepare("SELECT MIN(reg.fecha) FROM justificaciones j JOIN detalles_asistencia da ON da.id = j.detalle_id
@@ -1342,7 +1340,6 @@ class GeneradorDemo {
             'alumnos_10' => $tramo(10), 'alumnos_20' => $tramo(20), 'alumnos_28' => $tramo(28),
             'max_faltas' => $faltasPorAlumno ? max(array_map('floatval', $faltasPorAlumno)) : 0,
             'tardes' => (int) $this->contar("SELECT COUNT(*) FROM detalles_asistencia WHERE estado = 'llegada_tarde'"),
-            'ausente_con_presente' => (int) $this->contar("SELECT COUNT(*) FROM detalles_asistencia WHERE estado = 'ausente_con_presente'"),
             'retiros' => (int) $this->contar("SELECT COUNT(*) FROM retiros_anticipados"),
             'justificaciones' => $this->db->query("SELECT estado, COUNT(*) FROM justificaciones GROUP BY estado ORDER BY estado")->fetchAll(PDO::FETCH_KEY_PAIR),
             'alertas' => (int) $this->contar("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'alerta'"),

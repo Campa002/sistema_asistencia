@@ -56,8 +56,8 @@ phpMyAdmin lo descomprime solo. También se puede importar por consola:
 > **¿Ya tenías una base con datos reales cargados?** No importes
 > `eest_asistencia.sql` (reemplaza todo). Hacé un backup (phpMyAdmin →
 > Exportar) e importá **solo** `sql/updates.sql`, después
-> `sql/actualizacion_2026_12.sql` y por último
-> `sql/actualizacion_2026_12b.sql` sobre tu base actual. Al
+> `sql/actualizacion_2026_12.sql`, `sql/actualizacion_2026_12b.sql` y por
+> último `sql/actualizacion_2026_12c.sql` sobre tu base actual. Al
 > final muestra consultas de diagnóstico que solo muestran datos para
 > revisar a mano (alumnos sin curso, registros "modificada" sin auditoría
 > de Admin, cursos con clases en tres turnos); no cambian nada. Después

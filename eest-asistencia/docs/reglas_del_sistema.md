@@ -58,9 +58,9 @@ Puede aprobar o rechazar vinculaciones de padres/tutores.
 
 Puede asignar y gestionar reemplazos de preceptores.
 
-Puede consultar asistencia institucional. En **Asistencia Institucional** elige un curso (año, división, especialidad y turnos) y una fecha (por defecto hoy); el listado se actualiza solo al cambiar cualquiera de los dos. Sin curso dice "Elegí un curso para ver la asistencia de sus alumnos". Con curso muestra un renglón por alumno inscripto en el curso en el ciclo de esa fecha, por apellido: el estado del día (Presente, Ausente, Llegada tarde, Ausente con presente, Retiro anticipado, Justificado o "Sin toma" si ese día no se tomó asistencia), el detalle de cada clase al tocar el renglón (materia, horario, turno y estado, con la hora de llegada o de retiro) y las faltas del ciclo, en amarillo desde el primer aviso (10) y en rojo desde el máximo (28). Arriba, el resumen del curso (Presentes, Ausentes, Llegadas tarde, Retiros) y las cinco tarjetas (Presentes, Ausentes sin justificar, Tarde, Justificados y % de asistencia del día) del curso y la fecha elegidos o, sin curso, de toda la escuela en esa fecha.
+Puede consultar asistencia institucional. En **Asistencia Institucional** elige un curso (año, división, especialidad y turnos) y una fecha (por defecto hoy); el listado se actualiza solo al cambiar cualquiera de los dos. Sin curso dice "Elegí un curso para ver la asistencia de sus alumnos". Con curso muestra un renglón por alumno inscripto en el curso en el ciclo de esa fecha, por apellido: el estado del día (Presente, Ausente, Llegada tarde, Retiro anticipado, Justificado o "Sin toma" si ese día no se tomó asistencia), el detalle de cada clase al tocar el renglón (materia, horario, turno y estado, con la hora de llegada o de retiro) y las faltas del ciclo, en amarillo desde el primer aviso (10) y en rojo desde el máximo (28). Arriba, el resumen del curso (Presentes, Ausentes, Llegadas tarde, Retiros) y las cinco tarjetas (Presentes, Ausentes sin justificar, Tarde, Justificados y % de asistencia del día) del curso y la fecha elegidos o, sin curso, de toda la escuela en esa fecha.
 
-Puede ver alertas y notificaciones. En su Panel ve la **Asistencia de hoy** de toda la escuela (zona horaria Argentina): Presentes, Ausentes, Llegadas tarde y Retiros anticipados. Cuenta alumnos distintos, no registros por materia: cada alumno con toma ese día queda en un solo estado del día, con el mismo criterio del calendario del alumno (un ausente pesa más que un retiro anticipado o una llegada tarde, y estos más que un justificado). Ausentes incluye los justificados y Llegadas tarde incluye los "ausente con presente" (llegó con más de 15 minutos). Si todavía no hay tomas, dice "Todavía no se tomó asistencia hoy". Las seis tarjetas de arriba del Panel muestran los totales del ciclo lectivo (dicen "Ciclo lectivo <año>"): **Días con clase** de la escuela, **Presentes** y **Ausentes** (suma de los días de cada alumno, ver §12), **Llegadas tarde** (tomas con llegada tarde, como en Reportes), **Vinculaciones** pendientes y **Reemplazos** por asignar. Accesos rápidos del Panel: **Asistencia de hoy** (abre Asistencia Institucional con la fecha de hoy), **Buscar Alumno** (por nombre, apellido o DNI; muestra el curso del ciclo, las faltas del ciclo y los tutores vinculados), **Nuevo Reemplazo** e **Imprimir Reporte** (la asistencia de hoy de toda la escuela y curso por curso, con los alumnos ausentes, con llegada tarde o con retiro, lista para imprimir).
+Puede ver alertas y notificaciones. En su Panel ve la **Asistencia de hoy** de toda la escuela (zona horaria Argentina): Presentes, Ausentes, Llegadas tarde y Retiros anticipados. Cuenta alumnos distintos, no registros por materia: cada alumno con toma ese día queda en un solo estado del día, con el mismo criterio del calendario del alumno (un ausente pesa más que un retiro anticipado o una llegada tarde, y estos más que un justificado). Ausentes incluye los justificados. Si todavía no hay tomas, dice "Todavía no se tomó asistencia hoy". Las seis tarjetas de arriba del Panel muestran los totales del ciclo lectivo (dicen "Ciclo lectivo <año>"): **Días con clase** de la escuela, **Presentes** y **Ausentes** (suma de los días de cada alumno, ver §12), **Llegadas tarde** (tomas con llegada tarde, como en Reportes), **Vinculaciones** pendientes y **Reemplazos** por asignar. Accesos rápidos del Panel: **Asistencia de hoy** (abre Asistencia Institucional con la fecha de hoy), **Buscar Alumno** (por nombre, apellido o DNI; muestra el curso del ciclo, las faltas del ciclo y los tutores vinculados), **Nuevo Reemplazo** e **Imprimir Reporte** (la asistencia de hoy de toda la escuela y curso por curso, con los alumnos ausentes, con llegada tarde o con retiro, lista para imprimir).
 
 El Directivo publica los comunicados globales: los crea, los edita y los activa o desactiva (sección Comunicados).
 
@@ -254,17 +254,12 @@ Los estados posibles son:
 - Presente
 - Ausente
 - Llegada tarde
-- Ausente con presente
 - Justificado
 - Retirado anticipado
 
-## 7. Regla de 15 minutos
+## 7. Llegadas tarde
 
-Existe un margen de 15 minutos desde el inicio de la materia.
-- Si el alumno llega dentro de los 15 minutos: "Llegada tarde"
-- Si llega después de los 15 minutos:
-  - Curso de turno único: "Ausente con presente"
-  - Curso de doble turno: 0.5 falta por ese turno
+Una llegada tarde es siempre "Llegada tarde", llegue a la hora que llegue: no hay margen de minutos ni otro estado por llegar más tarde. Al marcarla (botón T) el preceptor indica la hora de llegada; el sistema guarda esa hora y los minutos de atraso contra el inicio de la clase, y los muestra junto al estado. Suma 0.25 (ver §8).
 
 ## 8. Cálculo de inasistencias
 
@@ -277,7 +272,6 @@ Máximo 1 falta por alumno y día. Nunca más de 1.
 - Presente → 0
 - Llegada tarde → 0.25
 - Retirado anticipado → 0.5
-- Ausente con presente → 1
 - Ausente → 1
 - Justificado → 1 (queda marcado como justificado pero suma falta)
 
@@ -381,7 +375,7 @@ En todos los paneles, cada notificación tiene su botón "Marcar como leída" (t
 | Alumno | Vinculación aprobada o rechazada (con el motivo) | Cuando la Dirección resuelve la solicitud del padre/tutor | Cuenta | Nueva |
 | Alumno | Justificación aprobada o rechazada (con el motivo) | Cuando el Preceptor la resuelve (también las fuera de término) | Asistencia | Nueva |
 | Padre/Tutor | Comunicado de la Dirección | Igual que el Alumno | Comunicados | Ya existía (un solo "Aviso importante"); ahora llega como notificación |
-| Padre/Tutor | Llegada tarde (y ausente con presente) | Por cada una, de cada hijo | Asistencia | Ya existía |
+| Padre/Tutor | Llegada tarde | Por cada una, de cada hijo | Asistencia | Ya existía |
 | Padre/Tutor | Avisos de 10 y 20 y máximo de 28 faltas | Por cada hijo; el de 28 menciona la extensión | Asistencia | Ya existía; el texto del máximo es nuevo |
 | Padre/Tutor | Justificación aprobada o rechazada | Igual que el Alumno | Asistencia | Nueva |
 | Padre/Tutor | Retiro anticipado | Al registrarlo: hora, materia, quién lo retiró (o que se retiró solo, si es mayor) y motivo | Asistencia | Nueva |

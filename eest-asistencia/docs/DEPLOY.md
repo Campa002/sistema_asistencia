@@ -96,7 +96,7 @@ reemplaza todas las tablas.
    `materias.abreviatura`, usuarios sin contraseña (`password_hash` NULL),
    tabla `solicitudes_password` ("¿Olvidaste tu clave?"). Por consola:
    `mysql -u root eest_asistencia < sql/actualizacion_2026_12.sql`.
-   Por último importar **`sql/actualizacion_2026_12b.sql`** (también se
+   Después importar **`sql/actualizacion_2026_12b.sql`** (también se
    puede correr varias veces): la alerta de 20 faltas pasa a ser un segundo
    aviso a tutores, alumno y preceptores (actualiza las ya enviadas y borra
    las copias de la Dirección), borra la tabla `actas_inasistencia`, pasa
@@ -104,6 +104,15 @@ reemplaza todas las tablas.
    y `cerrado_en` y borra la tabla `cierres_mensuales` (no hay cierre
    mensual: ningún mes queda bloqueado). Por consola:
    `mysql -u root eest_asistencia < sql/actualizacion_2026_12b.sql`.
+   Por último importar **`sql/actualizacion_2026_12c.sql`** (también se
+   puede correr varias veces): quita el estado "ausente con presente" (las
+   tomas y el historial de cambios con ese estado pasan a "llegada tarde",
+   conservando la hora de llegada, y se recalculan las faltas de esos días
+   en `resumen_asistencia_diaria`), lo saca de las columnas `estado` de
+   `detalles_asistencia` y `estado_anterior`/`estado_nuevo` de
+   `historial_cambios_asistencia`, corrige el texto de los avisos de
+   llegada tarde ya enviados y borra la clave `regla_15_minutos`. Por
+   consola: `mysql -u root eest_asistencia < sql/actualizacion_2026_12c.sql`.
 3. Revisar las consultas de diagnóstico que muestra al final (no modifican
    nada): alumnos activos sin curso en el ciclo actual (asignarlos en
    Admin → Usuarios → Editar), registros "modificada" sin auditoría de un

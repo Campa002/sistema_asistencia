@@ -3,7 +3,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/CalculadoraFaltas.php';
 
 class Reporte {
-    private static $estados_validos = ['presente', 'ausente', 'llegada_tarde', 'ausente_con_presente', 'justificado', 'retirado_anticipado'];
+    private static $estados_validos = ['presente', 'ausente', 'llegada_tarde', 'justificado', 'retirado_anticipado'];
     private static $ordenamientos_validos = ['fecha_desc', 'fecha_asc', 'alumno_asc', 'curso_asc', 'faltas_desc'];
 
     public static function getReporteDetallado($filters = [], $page_num = 1, $per_page = 10, $ordenamiento = 'fecha_desc') {
@@ -135,7 +135,6 @@ class Reporte {
                     SUM(CASE WHEN det.estado = 'presente' THEN 1 ELSE 0 END) as presentes,
                     SUM(CASE WHEN det.estado = 'ausente' THEN 1 ELSE 0 END) as ausentes,
                     SUM(CASE WHEN det.estado = 'llegada_tarde' THEN 1 ELSE 0 END) as llegadas_tarde,
-                    SUM(CASE WHEN det.estado = 'ausente_con_presente' THEN 1 ELSE 0 END) as ausentes_con_presente,
                     SUM(CASE WHEN det.estado = 'justificado' THEN 1 ELSE 0 END) as justificados,
                     SUM(CASE WHEN det.estado = 'retirado_anticipado' THEN 1 ELSE 0 END) as retiros_anticipados,
                     reg.curso_id

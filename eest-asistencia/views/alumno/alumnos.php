@@ -580,6 +580,6 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
 <script src="../public/assets/js/toast.js?v=3"></script>
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
-<script src="../public/assets/js/detalle-dia.js?v=2"></script>
+<script src="../public/assets/js/detalle-dia.js?v=3"></script>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
 <script src="../public/assets/js/alumnos.js?v=19"></script>
