@@ -187,9 +187,8 @@ class PreceptorController {
                     'status' => $esFinalizada ? 'completa' : 'anulada',
                     'modified' => $modificada,
                     // editable_normal viene de Asistencia::decorateRegistro(): true
-                    // mientras el registro esté dentro del período editable por el
-                    // preceptor: mes actual o anterior sin cierre mensual
-                    // (ver Asistencia::editablePorPreceptor).
+                    // si el registro no está anulado y no es de una fecha futura
+                    // (ver Asistencia::editablePorPreceptor; no hay cierre mensual).
                     'editable' => (bool) $reg['editable_normal'],
                 ];
             }
@@ -322,9 +321,8 @@ class PreceptorController {
                 $r['mayor_sugerido'] = RetiroAnticipado::esMayorDeEdad($r['fecha_nacimiento'], $hoy);
                 $r['retiro'] = $retirosCargados[(int) $r['detalle_id']] ?? null;
                 // Mismo criterio "editable_normal" que ya usa el resto de
-                // Preceptor: solo mientras el registro siga 'abierta' (no
-                // 'modificada'/'cerrada'/'anulada').
-                $r['editable'] = Asistencia::resolveEstadoRegistro(['estado' => $r['registro_estado'], 'fecha' => $r['fecha']]) === 'abierta';
+                // Preceptor: cualquier registro no anulado hasta hoy.
+                $r['editable'] = Asistencia::registroEditablePorPreceptor(['estado' => $r['registro_estado'], 'fecha' => $r['fecha']]);
                 $retirosHoy[] = $r;
             }
         }
@@ -562,11 +560,12 @@ class PreceptorController {
         if ($existenteId) {
             $registroExistente = Asistencia::getById((int) $existenteId);
             if (!$registroExistente || !$registroExistente['editable_normal']) {
-                return ['ok' => false, 'error' => 'Ya existe una toma de asistencia cerrada o corregida por la Dirección para este curso, materia, fecha y módulo. No se puede volver a cargar; pedile a la Dirección que la corrija.'];
+                return ['ok' => false, 'error' => 'Ya existe una toma de asistencia anulada para este curso, materia, fecha y módulo. No se puede volver a cargar.'];
             }
 
             // Edición "de preceptor": no pasa el registro a 'modificada'
-            // (ese estado queda reservado a las correcciones del Admin).
+            // (ese estado marca registros corregidos por Administración en
+            // versiones anteriores).
             $res = Asistencia::actualizarDetallesPreceptor((int) $existenteId, $estados, $preceptorId, 'Actualización de toma de asistencia desde el portal de Preceptor.');
             if (!$res['ok']) {
                 return ['ok' => false, 'error' => 'No se pudo actualizar la toma existente.'];
@@ -730,19 +729,12 @@ class PreceptorController {
 
         // 2) Solo se permite tomar asistencia para HOY (fecha real del
         // servidor, huso Argentina) — evita cargar/alterar fechas pasadas o
-        // futuras arbitrarias desde este flujo liviano; correcciones sobre
-        // otras fechas siguen siendo tarea de Admin → Historial.
+        // futuras arbitrarias desde este flujo liviano; las tomas de otras
+        // fechas se corrigen desde el Historial del Preceptor.
         $hoy = self::hoyArgentina();
         if ($fecha !== $hoy) {
             http_response_code(422);
             echo json_encode(['ok' => false, 'error' => 'Solo se puede tomar asistencia del día de hoy (' . $hoy . ') desde esta pantalla.']);
-            return;
-        }
-
-        // 2b) Si el Admin ya cerró el mes, no se pueden cargar tomas nuevas.
-        if (!Asistencia::editablePorPreceptor($fecha)) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'El mes está cerrado: Administración ya no permite cargar asistencias de este mes.']);
             return;
         }
 
@@ -935,7 +927,7 @@ class PreceptorController {
 
         if (!$registro['editable_normal']) {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'El mes de este registro está cerrado. Pedile a la Dirección que lo corrija.']);
+            echo json_encode(['ok' => false, 'error' => 'Este registro no se puede editar: está anulado o es de una fecha futura.']);
             return;
         }
 
@@ -1223,9 +1215,9 @@ class PreceptorController {
             return;
         }
 
-        if (Asistencia::resolveEstadoRegistro(['estado' => $just['registro_estado'], 'fecha' => $just['registro_fecha']]) !== 'abierta') {
+        if (!Asistencia::registroEditablePorPreceptor(['estado' => $just['registro_estado'], 'fecha' => $just['registro_fecha']])) {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'El mes de esa inasistencia está cerrado (o la Dirección ya corrigió el registro). La justificación la resuelve la Dirección (Correcciones).']);
+            echo json_encode(['ok' => false, 'error' => 'La clase de esa inasistencia fue anulada: la justificación no se puede aprobar.']);
             return;
         }
 
@@ -1359,10 +1351,9 @@ class PreceptorController {
             return;
         }
 
-        $estadoCalculado = Asistencia::resolveEstadoRegistro(['estado' => $detalle['registro_estado'], 'fecha' => $detalle['fecha']]);
-        if ($estadoCalculado !== 'abierta') {
+        if (!Asistencia::registroEditablePorPreceptor(['estado' => $detalle['registro_estado'], 'fecha' => $detalle['fecha']])) {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'El mes de esta asistencia está cerrado. Pedile a la Dirección que lo corrija.']);
+            echo json_encode(['ok' => false, 'error' => 'Esta clase fue anulada: no se puede registrar el retiro.']);
             return;
         }
         if ($detalle['estado'] === 'retirado_anticipado') {

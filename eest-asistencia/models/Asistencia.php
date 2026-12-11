@@ -3,7 +3,6 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/Curso.php';
 require_once __DIR__ . '/NotificacionFaltas.php';
 require_once __DIR__ . '/CalculadoraFaltas.php';
-require_once __DIR__ . '/CierreMensual.php';
 
 class Asistencia {
     // Horarios institucionales de cada bloque, tal como figuran en los
@@ -40,7 +39,7 @@ class Asistencia {
     private static function normalizeRegistroEstado(?string $estado): string {
         return match ($estado) {
             'abierto' => 'abierta',
-            'cerrado' => 'cerrada',
+            'cerrado', 'cerrada' => 'abierta',
             'modificado' => 'modificada',
             'anulado' => 'anulada',
             default => $estado ?: 'abierta',
@@ -56,36 +55,48 @@ class Asistencia {
     }
 
     /**
-     * ¿El Preceptor puede editar un registro de esta fecha? (H10, decisión
-     * 3.2) Solo si su mes no tiene cierre en cierres_mensuales y es el mes
-     * calendario actual o el anterior. Único lugar donde se decide: lo usan
-     * la toma, la edición del historial, los retiros y las justificaciones.
+     * ¿El Preceptor puede editar un registro de esta fecha? Sí, de cualquier
+     * día hasta hoy (huso Argentina): no hay cierre mensual y ningún mes
+     * queda bloqueado. Único lugar donde se decide: lo usan la toma, la
+     * edición del historial, los retiros y las justificaciones.
      */
     public static function editablePorPreceptor(string $fecha, ?DateTimeImmutable $today = null): bool {
         $today = $today ?: self::getArgentinaToday();
-        $fechaRegistro = new DateTimeImmutable($fecha, new DateTimeZone('America/Argentina/Buenos_Aires'));
-        $anio = (int) $fechaRegistro->format('Y');
-        $mes = (int) $fechaRegistro->format('n');
-        return CalculadoraFaltas::mesEditablePorPreceptor(
-            $anio, $mes,
-            (int) $today->format('Y'), (int) $today->format('n'),
-            CierreMensual::estaCerrado($anio, $mes)
+        return CalculadoraFaltas::fechaEditablePorPreceptor($fecha, $today->format('Y-m-d'));
+    }
+
+    /**
+     * ¿El Preceptor puede editar este registro? Si no está anulado y su
+     * fecha es editable (editablePorPreceptor). Un registro 'modificada'
+     * también se edita.
+     */
+    public static function registroEditablePorPreceptor(array $registro, ?DateTimeImmutable $today = null): bool {
+        return self::resolveEstadoRegistro($registro) !== 'anulada'
+            && self::editablePorPreceptor($registro['fecha'], $today);
+    }
+
+    /**
+     * ¿La ausencia de esta fecha está dentro del plazo para justificarla
+     * (mes actual o anterior)? Fuera de ese plazo el Padre/Tutor ya no la
+     * justifica desde el sistema, y las justificaciones pendientes se
+     * muestran al Preceptor como "fuera de término".
+     */
+    public static function dentroDelPlazoDeJustificacion(string $fecha, ?DateTimeImmutable $today = null): bool {
+        $today = $today ?: self::getArgentinaToday();
+        $f = new DateTimeImmutable(substr($fecha, 0, 10), new DateTimeZone('America/Argentina/Buenos_Aires'));
+        return CalculadoraFaltas::dentroDelPlazoDeJustificacion(
+            (int) $f->format('Y'), (int) $f->format('n'),
+            (int) $today->format('Y'), (int) $today->format('n')
         );
     }
 
     /**
-     * Estado a mostrar: anulada y modificada se respetan; 'cerrada' si el
-     * registro ya fue cerrado o si su mes ya no es editable por el
-     * Preceptor; si no, 'abierta'.
+     * Estado a mostrar: 'anulada' y 'modificada' se respetan; el resto es
+     * 'abierta' (ya no hay registros cerrados).
      */
     public static function resolveEstadoRegistro(array $registro, ?DateTimeImmutable $today = null): string {
         $estadoBase = self::normalizeRegistroEstado($registro['estado'] ?? null);
-
-        if ($estadoBase === 'anulada' || $estadoBase === 'modificada' || $estadoBase === 'cerrada') {
-            return $estadoBase;
-        }
-
-        return self::editablePorPreceptor($registro['fecha'], $today) ? 'abierta' : 'cerrada';
+        return ($estadoBase === 'anulada' || $estadoBase === 'modificada') ? $estadoBase : 'abierta';
     }
 
     private static function decorateRegistro(array $registro, ?DateTimeImmutable $today = null): array {
@@ -93,7 +104,8 @@ class Asistencia {
         $registro['curso_turno'] = self::normalizeTurno($registro['curso_turno'] ?? $registro['turno']);
         $registro['estado_db'] = self::normalizeRegistroEstado($registro['estado'] ?? null);
         $registro['estado_calculado'] = self::resolveEstadoRegistro($registro, $today);
-        $registro['editable_normal'] = $registro['estado_calculado'] === 'abierta';
+        $registro['editable_normal'] = $registro['estado_calculado'] !== 'anulada'
+            && self::editablePorPreceptor($registro['fecha'], $today);
         $registro['editable_admin'] = $registro['estado_calculado'] !== 'anulada';
         return $registro;
     }
@@ -384,139 +396,13 @@ class Asistencia {
         return $map;
     }
 
-    public static function updateRegistro($registroId, $data, $adminId, $observaciones = '') {
-        $db = Database::getConnection();
-        $db->beginTransaction();
-
-        try {
-            $oldRegistro = self::getByIdRaw((int) $registroId);
-            if (!$oldRegistro) {
-                $db->rollBack();
-                return false;
-            }
-
-            if (self::normalizeRegistroEstado($oldRegistro['estado']) === 'anulada') {
-                $db->rollBack();
-                return false;
-            }
-
-            $estadoAnteriorVisual = self::resolveEstadoRegistro($oldRegistro);
-            $hayCambios = false;
-            $fields = [];
-            $params = [];
-
-            foreach (['curso_id', 'materia_id', 'preceptor_id', 'fecha', 'bloque_horario', 'observaciones'] as $campo) {
-                if (!array_key_exists($campo, $data)) {
-                    continue;
-                }
-
-                $valorNuevo = $data[$campo];
-                $valorAnterior = $oldRegistro[$campo] ?? null;
-
-                if ((string) $valorAnterior === (string) $valorNuevo) {
-                    continue;
-                }
-
-                $fields[] = "{$campo} = ?";
-                $params[] = $valorNuevo;
-                $hayCambios = true;
-                self::registrarAuditoria($registroId, null, $adminId, 'editar', $campo, $valorAnterior, $valorNuevo, $observaciones);
-            }
-
-            if (!empty($fields)) {
-                $params[] = $registroId;
-                $sql = "UPDATE registros_asistencia SET " . implode(", ", $fields) . ", updated_at = NOW() WHERE id = ?";
-                $stmt = $db->prepare($sql);
-                $stmt->execute($params);
-            }
-
-            if (isset($data['alumnos']) && is_array($data['alumnos'])) {
-                $oldDetalles = self::getDetallesByRegistroId($registroId);
-                $oldDetallesMap = [];
-                foreach ($oldDetalles as $detalle) {
-                    $oldDetallesMap[(int) $detalle['alumno_id']] = $detalle;
-                }
-
-                foreach ($data['alumnos'] as $alumnoId => $estado) {
-                    $alumnoId = (int) $alumnoId;
-                    $estado = self::normalizeDetalleEstado($estado);
-                    $oldEstado = isset($oldDetallesMap[$alumnoId])
-                        ? self::normalizeDetalleEstado($oldDetallesMap[$alumnoId]['estado'])
-                        : null;
-
-                    if ($oldEstado === $estado) {
-                        continue;
-                    }
-
-                    $hayCambios = true;
-
-                    if (isset($oldDetallesMap[$alumnoId])) {
-                        $stmt = $db->prepare("UPDATE detalles_asistencia SET estado = ?, modificado = 1, updated_at = NOW() WHERE registro_id = ? AND alumno_id = ?");
-                        $stmt->execute([$estado, $registroId, $alumnoId]);
-                    } else {
-                        $stmt = $db->prepare("INSERT INTO detalles_asistencia (registro_id, alumno_id, estado, modificado) VALUES (?, ?, ?, 1)");
-                        $stmt->execute([$registroId, $alumnoId, $estado]);
-                    }
-
-                    self::registrarAuditoria($registroId, $alumnoId, $adminId, 'editar', 'estado', $oldEstado, $estado, $observaciones);
-                }
-            }
-
-            if ($hayCambios) {
-                $nuevoEstado = 'modificada';
-
-                $stmt = $db->prepare("UPDATE registros_asistencia SET estado = ?, updated_at = NOW() WHERE id = ?");
-                $stmt->execute([$nuevoEstado, $registroId]);
-
-                if ($estadoAnteriorVisual !== $nuevoEstado) {
-                    self::registrarAuditoria($registroId, null, $adminId, 'editar', 'estado', $estadoAnteriorVisual, $nuevoEstado, $observaciones);
-                }
-            }
-
-            $cursoIds = array_unique(array_filter([
-                (int) $oldRegistro['curso_id'],
-                isset($data['curso_id']) ? (int) $data['curso_id'] : null,
-            ]));
-            $fechas = array_unique(array_filter([
-                $oldRegistro['fecha'],
-                $data['fecha'] ?? null,
-            ]));
-
-            foreach ($cursoIds as $cursoId) {
-                foreach ($fechas as $fecha) {
-                    self::calcularResumenDiario($cursoId, $fecha);
-                }
-            }
-
-            $db->commit();
-
-            // Alerta de límite de faltas: "best effort", después del commit,
-            // para no afectar la edición de asistencia ya guardada si falla.
-            if (isset($data['alumnos']) && is_array($data['alumnos'])) {
-                foreach (array_keys($data['alumnos']) as $alumnoIdAfectado) {
-                    try {
-                        NotificacionFaltas::verificarYNotificar((int) $alumnoIdAfectado, (int) $adminId);
-                    } catch (Exception $e) {
-                        // No interrumpe el flujo: la edición ya quedó guardada.
-                    }
-                }
-            }
-
-            return true;
-        } catch (Exception $e) {
-            $db->rollBack();
-            return false;
-        }
-    }
-
     /**
      * Edición de detalles hecha por el PRECEPTOR (toma repetida, edición
      * desde el Historial, retiro anticipado, justificación aprobada).
      *
-     * A diferencia de updateRegistro() (exclusiva del Admin), NO cambia
-     * registros_asistencia.estado a 'modificada': ese estado significa
-     * "corregido por Administración" (reglas_del_sistema.md §9) y además
-     * bloqueaba al preceptor para seguir editando su propio registro (H6).
+     * NO cambia registros_asistencia.estado a 'modificada': ese estado
+     * marca los registros que corrigió Administración en versiones
+     * anteriores (reglas_del_sistema.md §9); el preceptor los edita igual.
      *
      * Sí: actualiza los detalles, marca detalles_asistencia.modificado = 1
      * cuando cambia algo ya cargado, guarda el cambio en
@@ -637,40 +523,6 @@ class Asistencia {
         }
 
         return ['ok' => true, 'cambios' => $totalCambios, 'detalles' => $detalleIds];
-    }
-
-    public static function anularRegistro($registroId, $adminId, $observaciones = '') {
-        $db = Database::getConnection();
-        $db->beginTransaction();
-
-        try {
-            $registro = self::getByIdRaw((int) $registroId);
-            if (!$registro) {
-                $db->rollBack();
-                return false;
-            }
-
-            $stmt = $db->prepare("UPDATE registros_asistencia SET estado = 'anulada', updated_at = NOW() WHERE id = ?");
-            $stmt->execute([$registroId]);
-
-            self::registrarAuditoria($registroId, null, $adminId, 'anular', 'estado', self::resolveEstadoRegistro($registro), 'anulada', $observaciones);
-            self::calcularResumenDiario($registro['curso_id'], $registro['fecha']);
-
-            $db->commit();
-
-            foreach (self::getDetallesByRegistroId($registroId) as $detalle) {
-                try {
-                    NotificacionFaltas::verificarYNotificar((int) $detalle['alumno_id'], (int) $adminId);
-                } catch (Exception $e) {
-                    // No interrumpe el flujo: la anulación ya quedó guardada.
-                }
-            }
-
-            return true;
-        } catch (Exception $e) {
-            $db->rollBack();
-            return false;
-        }
     }
 
     /**
@@ -925,90 +777,5 @@ class Asistencia {
                               WHERE alumno_id = ? AND curso_id = ? AND fecha = ? AND turno = ? LIMIT 1");
         $stmt->execute([$alumnoId, $cursoId, $fecha, self::normalizeTurno($turno)]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * Justificaciones pendientes de ausencias cuyo mes ya no puede editar el
-     * Preceptor (mes cerrado o anterior al mes pasado). El Preceptor y el
-     * Padre/Tutor ya no pueden resolverlas; las resuelve el Directivo.
-     */
-    public static function justificacionesPendientesMesCerrado(int $limite = 100): array {
-        $db = Database::getConnection();
-        $stmt = $db->query("SELECT j.id, j.tipo, j.motivo, j.created_at, da.alumno_id, reg.id AS registro_id, reg.fecha,
-                                   c.anio, c.division, m.nombre AS materia_nombre,
-                                   u.nombre AS alumno_nombre, u.apellido AS alumno_apellido,
-                                   ev.nombre AS enviado_nombre, ev.apellido AS enviado_apellido, ev.rol AS enviado_rol
-                            FROM justificaciones j
-                            JOIN detalles_asistencia da ON da.id = j.detalle_id
-                            JOIN registros_asistencia reg ON reg.id = da.registro_id
-                            JOIN cursos c ON c.id = reg.curso_id
-                            JOIN materias m ON m.id = reg.materia_id
-                            JOIN usuarios u ON u.id = da.alumno_id
-                            JOIN usuarios ev ON ev.id = j.enviado_por
-                            WHERE j.estado = 'pendiente' AND reg.estado != 'anulada'
-                            ORDER BY reg.fecha DESC, j.id DESC");
-        $lista = array_values(array_filter($stmt->fetchAll(PDO::FETCH_ASSOC), fn($j) => !self::editablePorPreceptor($j['fecha'])));
-        return array_slice($lista, 0, $limite);
-    }
-
-    /**
-     * Aprueba o rechaza una justificación pendiente de un mes que el
-     * Preceptor ya no puede editar (justificación fuera de término). La
-     * resuelve el Directivo. Al aprobar, la ausencia pasa a 'justificado'
-     * como corrección (auditada con el usuario que resuelve; el registro
-     * queda 'modificada' y se recalcula el resumen).
-     *
-     * @return array{ok: bool, error?: string}
-     */
-    public static function resolverJustificacionFueraDeTermino(int $justificacionId, bool $aprobar, int $usuarioId, string $comentario = ''): array {
-        $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT j.id, j.estado, da.alumno_id, da.estado AS detalle_estado, reg.id AS registro_id, reg.fecha, reg.estado AS registro_estado
-                              FROM justificaciones j
-                              JOIN detalles_asistencia da ON da.id = j.detalle_id
-                              JOIN registros_asistencia reg ON reg.id = da.registro_id
-                              WHERE j.id = ?");
-        $stmt->execute([$justificacionId]);
-        $just = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$just || $just['estado'] !== 'pendiente') {
-            return ['ok' => false, 'error' => 'La justificación no existe o ya fue revisada.'];
-        }
-        if ($just['registro_estado'] === 'anulada') {
-            return ['ok' => false, 'error' => 'La clase de esa justificación fue anulada.'];
-        }
-        if (self::editablePorPreceptor($just['fecha'])) {
-            return ['ok' => false, 'error' => 'El mes de esa ausencia todavía está abierto: la resuelve el preceptor desde su panel.'];
-        }
-
-        if ($aprobar && $just['detalle_estado'] === 'ausente') {
-            $ok = self::updateRegistro((int) $just['registro_id'],
-                ['alumnos' => [(int) $just['alumno_id'] => 'justificado']],
-                $usuarioId, "Justificación #$justificacionId aprobada fuera de término por la Dirección");
-            if (!$ok) {
-                return ['ok' => false, 'error' => 'No se pudo marcar la ausencia como justificada.'];
-            }
-        }
-        $db->prepare("UPDATE justificaciones SET estado = ?, revisado_por = ?, fecha_revision = NOW(), comentario_revisor = ? WHERE id = ? AND estado = 'pendiente'")
-           ->execute([$aprobar ? 'aprobada' : 'rechazada', $usuarioId, $comentario !== '' ? $comentario : null, $justificacionId]);
-        require_once __DIR__ . '/LogActividad.php';
-        LogActividad::registrar($usuarioId, $aprobar ? 'APROBAR_JUSTIFICACION' : 'RECHAZAR_JUSTIFICACION',
-            ($aprobar ? 'Aprobó' : 'Rechazó') . " la justificación #$justificacionId fuera de término (ausencia del {$just['fecha']})",
-            'justificaciones', $justificacionId, ['estado' => 'pendiente'], ['estado' => $aprobar ? 'aprobada' : 'rechazada']);
-        require_once __DIR__ . '/AvisoAutomatico.php';
-        AvisoAutomatico::justificacionResuelta($justificacionId, $usuarioId);
-        return ['ok' => true];
-    }
-
-    public static function getAuditoriaByRegistroId($registroId) {
-        $db = Database::getConnection();
-        $sql = "SELECT aa.*, u.nombre as admin_nombre, u.apellido as admin_apellido,
-                       a.nombre as alumno_nombre, a.apellido as alumno_apellido
-                FROM auditoria_asistencias aa
-                JOIN usuarios u ON aa.usuario_id = u.id
-                LEFT JOIN usuarios a ON aa.alumno_id = a.id
-                WHERE aa.registro_id = ?
-                ORDER BY aa.created_at DESC";
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$registroId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

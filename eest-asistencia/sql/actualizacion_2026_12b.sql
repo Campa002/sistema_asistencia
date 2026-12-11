@@ -57,3 +57,49 @@ UPDATE notificaciones
 
 -- Ya no se registran actas de inasistencia.
 DROP TABLE IF EXISTS actas_inasistencia;
+
+-- ---------------------------------------------------------------------
+-- 2. Sin cierre mensual ni Correcciones: ningún mes queda bloqueado
+-- ---------------------------------------------------------------------
+-- El Preceptor edita la asistencia de cualquier día hasta hoy y resuelve
+-- todas las justificaciones (las de antes del mes pasado las ve marcadas
+-- "fuera de término"). Los registros 'cerrada' vuelven a 'abierta'; los
+-- 'modificada' y 'anulada' se conservan.
+UPDATE registros_asistencia SET estado = 'abierta' WHERE estado = 'cerrada';
+
+-- Se quita la clave foránea, el índice y la columna que unían cada
+-- registro con su cierre. Cada paso se saltea si ya no existe.
+SET @existe := (SELECT COUNT(*) FROM information_schema.table_constraints
+                 WHERE table_schema = DATABASE() AND table_name = 'registros_asistencia'
+                   AND constraint_name = 'fk_ra_cierre' AND constraint_type = 'FOREIGN KEY');
+SET @sql := IF(@existe > 0, 'ALTER TABLE registros_asistencia DROP FOREIGN KEY fk_ra_cierre', 'DO 0');
+PREPARE paso FROM @sql;
+EXECUTE paso;
+DEALLOCATE PREPARE paso;
+
+SET @existe := (SELECT COUNT(*) FROM information_schema.statistics
+                 WHERE table_schema = DATABASE() AND table_name = 'registros_asistencia' AND index_name = 'idx_cierre_mensual');
+SET @sql := IF(@existe > 0, 'ALTER TABLE registros_asistencia DROP INDEX idx_cierre_mensual', 'DO 0');
+PREPARE paso FROM @sql;
+EXECUTE paso;
+DEALLOCATE PREPARE paso;
+
+SET @existe := (SELECT COUNT(*) FROM information_schema.columns
+                 WHERE table_schema = DATABASE() AND table_name = 'registros_asistencia' AND column_name = 'cierre_mensual_id');
+SET @sql := IF(@existe > 0, 'ALTER TABLE registros_asistencia DROP COLUMN cierre_mensual_id', 'DO 0');
+PREPARE paso FROM @sql;
+EXECUTE paso;
+DEALLOCATE PREPARE paso;
+
+SET @existe := (SELECT COUNT(*) FROM information_schema.columns
+                 WHERE table_schema = DATABASE() AND table_name = 'registros_asistencia' AND column_name = 'cerrado_en');
+SET @sql := IF(@existe > 0, 'ALTER TABLE registros_asistencia DROP COLUMN cerrado_en', 'DO 0');
+PREPARE paso FROM @sql;
+EXECUTE paso;
+DEALLOCATE PREPARE paso;
+
+-- El estado 'cerrada' deja de existir.
+ALTER TABLE registros_asistencia
+  MODIFY estado enum('abierta','modificada','anulada') NOT NULL DEFAULT 'abierta';
+
+DROP TABLE IF EXISTS cierres_mensuales;

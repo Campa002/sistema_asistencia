@@ -208,7 +208,7 @@ Una asistencia anulada permanece visible para auditoría, pero no suma faltas ni
 
 ## 16. Edición y cierre
 
-El Preceptor puede editar asistencias dentro del mes activo. Una vez cerrado el período, solo el Administrador puede realizar correcciones excepcionales.
+El Preceptor puede editar asistencias de cualquier mes: no hay cierre mensual (ver `reglas_del_sistema.md` §10).
 
 El Administrador puede modificar curso, materia, turno, bloque, fecha, preceptor, observaciones y estados de alumnos. Toda modificación cambia el registro a modificada, registra auditoría y recalcula el resumen diario.
 

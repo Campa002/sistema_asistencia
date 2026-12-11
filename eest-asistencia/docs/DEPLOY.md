@@ -64,7 +64,7 @@ mysql -u eest_user -p eest_asistencia < sql/limpiar_demo.sql
 1. `eest_asistencia.sql` carga la base completa.
 2. `limpiar_demo.sql` borra todo lo ficticio (alumnos, tutores, cuentas
    demo, asistencias, justificaciones, mensajes, notificaciones,
-   reemplazos, cierres de prueba, log y registro de backups) y conserva la
+   reemplazos, log y registro de backups) y conserva la
    institución, especialidades, bloques, cursos y turnos, materias, el
    horario, la configuración, los preceptores de la escuela con sus cursos
    y `admin@eest1.edu.ar`. Va en una transacción y se puede correr dos veces
@@ -96,6 +96,14 @@ reemplaza todas las tablas.
    `materias.abreviatura`, usuarios sin contraseña (`password_hash` NULL),
    tabla `solicitudes_password` ("¿Olvidaste tu clave?"). Por consola:
    `mysql -u root eest_asistencia < sql/actualizacion_2026_12.sql`.
+   Por último importar **`sql/actualizacion_2026_12b.sql`** (también se
+   puede correr varias veces): la alerta de 20 faltas pasa a ser un segundo
+   aviso a tutores, alumno y preceptores (actualiza las ya enviadas y borra
+   las copias de la Dirección), borra la tabla `actas_inasistencia`, pasa
+   los registros "cerrada" a "abierta", quita `registros_asistencia.cierre_mensual_id`
+   y `cerrado_en` y borra la tabla `cierres_mensuales` (no hay cierre
+   mensual: ningún mes queda bloqueado). Por consola:
+   `mysql -u root eest_asistencia < sql/actualizacion_2026_12b.sql`.
 3. Revisar las consultas de diagnóstico que muestra al final (no modifican
    nada): alumnos activos sin curso en el ciclo actual (asignarlos en
    Admin → Usuarios → Editar), registros "modificada" sin auditoría de un

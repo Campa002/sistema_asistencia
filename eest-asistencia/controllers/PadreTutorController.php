@@ -146,9 +146,9 @@ class PadreTutorController {
 
         // Ausencias reales del alumno que todavía se pueden justificar: estado
         // 'ausente', sin ninguna justificación pendiente/aprobada ya cargada
-        // para ese detalle puntual (evita duplicados) y de un mes que el
-        // Preceptor todavía puede editar (mes actual o anterior sin cierre;
-        // mismo criterio que Asistencia::editablePorPreceptor).
+        // para ese detalle puntual (evita duplicados) y dentro del plazo para
+        // justificar: mes actual o anterior
+        // (Asistencia::dentroDelPlazoDeJustificacion).
         $stmtAus = $db->prepare("SELECT da.id AS detalle_id, reg.fecha, m.nombre AS materia_nombre
                                   FROM detalles_asistencia da
                                   JOIN registros_asistencia reg ON reg.id = da.registro_id
@@ -163,7 +163,7 @@ class PadreTutorController {
         $stmtAus->execute([$alumnoId, date('Y-m-01', strtotime('first day of last month'))]);
         $ausenciasJustificables = array_slice(array_values(array_filter(
             $stmtAus->fetchAll(PDO::FETCH_ASSOC),
-            fn($a) => Asistencia::editablePorPreceptor($a['fecha'])
+            fn($a) => Asistencia::dentroDelPlazoDeJustificacion($a['fecha'])
         )), 0, 30);
 
         // Justificaciones ya enviadas por este tutor para este alumno (para
@@ -415,12 +415,11 @@ class PadreTutorController {
             echo json_encode(['ok' => false, 'error' => 'Esa clase fue anulada: no hay nada que justificar.']);
             return;
         }
-        // Mismo criterio que el Preceptor (mes actual o anterior, sin cierre
-        // mensual): si el mes ya está cerrado, nadie podría aprobarla.
-        if (!Asistencia::editablePorPreceptor($detalle['fecha'])) {
+        // Plazo para justificar desde el sistema: mes actual o anterior.
+        if (!Asistencia::dentroDelPlazoDeJustificacion($detalle['fecha'])) {
             http_response_code(422);
-            $mes = CierreMensual::nombreMes((int) date('n', strtotime($detalle['fecha']))) . ' ' . date('Y', strtotime($detalle['fecha']));
-            echo json_encode(['ok' => false, 'error' => "La ausencia del " . date('d/m/Y', strtotime($detalle['fecha'])) . " es de $mes, un mes ya cerrado: no se puede justificar desde el sistema. Comunicate con la escuela."]);
+            $mes = CalculadoraFaltas::nombreMes((int) date('n', strtotime($detalle['fecha']))) . ' de ' . date('Y', strtotime($detalle['fecha']));
+            echo json_encode(['ok' => false, 'error' => "La ausencia del " . date('d/m/Y', strtotime($detalle['fecha'])) . " es de $mes: el plazo para justificarla desde el sistema ya venció (mes actual y anterior). Comunicate con el preceptor del curso."]);
             return;
         }
 

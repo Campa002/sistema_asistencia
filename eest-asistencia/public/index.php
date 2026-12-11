@@ -18,7 +18,8 @@ if (!is_post() && ($page === 'logout' || (string) ($_GET['action'] ?? '') === 'l
     redirect_by_role();
 }
 
-// Admin → Asistencia se pasó al Directivo (Correcciones), Admin → Horarios
+// Admin → Asistencia ya no existe (la asistencia la corrigen los
+// preceptores, de cualquier mes), Admin → Horarios
 // al Alumno (cada alumno ve el de su curso) y Admin → Comunicados al
 // Directivo: las rutas viejas llevan al panel del usuario.
 if (in_array($page, ['admin/asistencias', 'admin/horarios', 'admin/comunicados'], true)) {
@@ -245,36 +246,6 @@ if ($page === 'directivo/marcar_realizado_reemplazo_ajax' && is_post()) {
     exit;
 }
 
-if ($page === 'directivo/correcciones_registros_ajax') {
-    require_once __DIR__ . '/../controllers/DirectivoController.php';
-    DirectivoController::correccionesRegistrosAjax();
-    exit;
-}
-
-if ($page === 'directivo/detalle_correccion_ajax') {
-    require_once __DIR__ . '/../controllers/DirectivoController.php';
-    DirectivoController::detalleCorreccionAjax();
-    exit;
-}
-
-if ($page === 'directivo/corregir_registro_ajax' && is_post()) {
-    require_once __DIR__ . '/../controllers/DirectivoController.php';
-    DirectivoController::corregirRegistroAjax();
-    exit;
-}
-
-if ($page === 'directivo/anular_registro_ajax' && is_post()) {
-    require_once __DIR__ . '/../controllers/DirectivoController.php';
-    DirectivoController::anularRegistroAjax();
-    exit;
-}
-
-if ($page === 'directivo/resolver_justificacion_ajax' && is_post()) {
-    require_once __DIR__ . '/../controllers/DirectivoController.php';
-    DirectivoController::resolverJustificacionAjax();
-    exit;
-}
-
 if ($page === 'directivo/buscar_alumno_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/DirectivoController.php';
     DirectivoController::buscarAlumnoAjax();
@@ -384,10 +355,10 @@ if (is_post()) {
         case 'anular_asistencia':
         case 'aprobar_justificacion':
         case 'rechazar_justificacion':
-            // Las correcciones de asistencia ya no son del Administrador: las
-            // hace el Directivo (Correcciones), con sus propios endpoints.
+            // Las ediciones de asistencia y las justificaciones las resuelven
+            // los preceptores desde su panel (no hay meses cerrados).
             http_response_code(403);
-            echo 'Esta acción ya no está disponible: las correcciones de asistencia las hace la Dirección.';
+            echo 'Esta acción ya no está disponible: la asistencia y las justificaciones las resuelven los preceptores desde su panel.';
             exit;
         case 'enviar_mensaje':
         case 'nueva_conversacion':
@@ -406,9 +377,6 @@ if (is_post()) {
             exit;
         case 'admin_actualizar_configuracion':
             AdminGestionTecnicaController::actualizarConfiguracion();
-            break;
-        case 'admin_cerrar_mes':
-            AdminGestionTecnicaController::cerrarMes();
             break;
         case 'admin_actualizar_perfil':
             AdminPerfilController::actualizarPerfil();

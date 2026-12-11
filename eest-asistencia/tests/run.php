@@ -7,7 +7,7 @@
  *
  * Prueba la lógica pura de models/CalculadoraFaltas.php, que es la que usa
  * Asistencia::calcularResumenDiario() para calcular las faltas, la regla de
- * 15 minutos, el cierre mensual y los umbrales de alertas.
+ * 15 minutos, la edición de registros (sin cierre mensual) y los umbrales de alertas.
  * Sale con código 0 si todo pasa y 1 si algo falla.
  */
 
@@ -194,17 +194,22 @@ foreach ([0 => 0.25, 15 => 0.25, 16 => 0.5, 60 => 0.5] as $min => $esperado) {
 }
 check('regla desactivada: 60 min sigue siendo llegada tarde', 'llegada_tarde', CalculadoraFaltas::estadoPorLlegada(60, false));
 
-echo "\nCierre mensual\n";
-// Hoy: diciembre 2026.
-check('preceptor: mes actual abierto → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 12, 2026, 12, false));
-check('preceptor: mes anterior sin cerrar → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 11, 2026, 12, false));
-check('preceptor: mes anterior cerrado → no editable', false, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 11, 2026, 12, true));
-check('preceptor: mes actual cerrado → no editable', false, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 12, 2026, 12, true));
-check('preceptor: dos meses atrás sin cerrar → no editable', false, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 10, 2026, 12, false));
-check('preceptor: diciembre visto desde enero → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2026, 12, 2027, 1, false));
-check('preceptor: mes futuro → no editable', false, CalculadoraFaltas::puedeEditarRegistro('preceptor', 2027, 1, 2026, 12, false));
-check('admin: mes cerrado → editable', true, CalculadoraFaltas::puedeEditarRegistro('admin', 2026, 5, 2026, 12, true));
-check('directivo: nunca edita', false, CalculadoraFaltas::puedeEditarRegistro('directivo', 2026, 12, 2026, 12, false));
+echo "\nEdición sin cierre mensual y plazo de justificación\n";
+// Hoy: 10 de diciembre de 2026. Ningún mes queda bloqueado.
+$hoyT = '2026-12-10';
+check('preceptor: hoy → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', '2026-12-10', $hoyT));
+check('preceptor: mes anterior → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', '2026-11-03', $hoyT));
+check('preceptor: marzo (meses atrás) → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', '2026-03-02', $hoyT));
+check('preceptor: año anterior → editable', true, CalculadoraFaltas::puedeEditarRegistro('preceptor', '2025-11-20', $hoyT));
+check('preceptor: mañana → no editable', false, CalculadoraFaltas::puedeEditarRegistro('preceptor', '2026-12-11', $hoyT));
+check('admin: cualquier fecha → editable', true, CalculadoraFaltas::puedeEditarRegistro('admin', '2026-05-04', $hoyT));
+check('directivo: nunca edita', false, CalculadoraFaltas::puedeEditarRegistro('directivo', '2026-12-10', $hoyT));
+check('plazo: ausencia del mes actual → dentro', true, CalculadoraFaltas::dentroDelPlazoDeJustificacion(2026, 12, 2026, 12));
+check('plazo: ausencia del mes anterior → dentro', true, CalculadoraFaltas::dentroDelPlazoDeJustificacion(2026, 11, 2026, 12));
+check('plazo: dos meses atrás → fuera de término', false, CalculadoraFaltas::dentroDelPlazoDeJustificacion(2026, 10, 2026, 12));
+check('plazo: diciembre visto desde enero → dentro', true, CalculadoraFaltas::dentroDelPlazoDeJustificacion(2026, 12, 2027, 1));
+check('plazo: mes futuro → fuera', false, CalculadoraFaltas::dentroDelPlazoDeJustificacion(2027, 1, 2026, 12));
+check('nombre del mes', 'octubre', CalculadoraFaltas::nombreMes(10));
 
 echo "\nAlertas 10 / 20 / 28\n";
 $umbrales = [10, 20, 28];
@@ -393,7 +398,7 @@ check('opción desconocida rechazada', null, GeneradorDemo::leerOpciones(['x', '
 echo "\nReportes: período anterior y variaciones\n";
 require_once __DIR__ . '/../models/Estadisticas.php';
 check('ciclo lectivo: sin período anterior', null, Estadisticas::periodoAnterior('ciclo', '2026-01-01', '2026-12-31'));
-check('mes cerrado: el mes previo completo', ['desde' => '2026-10-01', 'hasta' => '2026-10-31'], Estadisticas::periodoAnterior('mes_anterior', '2026-11-01', '2026-11-30'));
+check('mes completo: el mes previo completo', ['desde' => '2026-10-01', 'hasta' => '2026-10-31'], Estadisticas::periodoAnterior('mes_anterior', '2026-11-01', '2026-11-30'));
 check('marzo contra febrero (28 días)', ['desde' => '2026-02-01', 'hasta' => '2026-02-28'], Estadisticas::periodoAnterior('mes', '2026-03-01', '2026-03-31'));
 check('semana cerrada: la semana previa', ['desde' => '2026-11-16', 'hasta' => '2026-11-22'], Estadisticas::periodoAnterior('semana', '2026-11-23', '2026-11-29'));
 check('rango libre: los mismos días justo antes', ['desde' => '2026-10-30', 'hasta' => '2026-11-09'], Estadisticas::periodoAnterior('personalizado', '2026-11-10', '2026-11-20'));

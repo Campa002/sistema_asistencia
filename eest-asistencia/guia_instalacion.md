@@ -55,8 +55,9 @@ phpMyAdmin lo descomprime solo. También se puede importar por consola:
 
 > **¿Ya tenías una base con datos reales cargados?** No importes
 > `eest_asistencia.sql` (reemplaza todo). Hacé un backup (phpMyAdmin →
-> Exportar) e importá **solo** `sql/updates.sql` y después
-> `sql/actualizacion_2026_12.sql` sobre tu base actual. Al
+> Exportar) e importá **solo** `sql/updates.sql`, después
+> `sql/actualizacion_2026_12.sql` y por último
+> `sql/actualizacion_2026_12b.sql` sobre tu base actual. Al
 > final muestra consultas de diagnóstico que solo muestran datos para
 > revisar a mano (alumnos sin curso, registros "modificada" sin auditoría
 > de Admin, cursos con clases en tres turnos); no cambian nada. Después
@@ -145,9 +146,10 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
 
 ## Problemas comunes
 
-- **Hay que corregir una asistencia de un mes cerrado:** el Directivo corrige
-  meses cerrados y resuelve justificaciones fuera de término (panel del
-  Directivo → Correcciones). El Administrador solo hace el cierre mensual.
+- **Hay que corregir una asistencia de un mes anterior:** la corrige el
+  Preceptor desde Historial (no hay cierre mensual: ningún mes queda
+  bloqueado). Las justificaciones fuera de término también las resuelve el
+  Preceptor, en Justificaciones.
 - **Un usuario olvidó su contraseña:** usa "¿Olvidaste tu clave?" en el
   inicio de sesión. Al Administrador le llega el aviso en la campana del
   header; lo acepta desde Usuarios (la fila aparece en amarillo, botón

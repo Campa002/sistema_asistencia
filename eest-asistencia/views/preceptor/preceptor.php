@@ -339,7 +339,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       <div class="page-header">
         <div class="page-title">
           <h1>Justificaciones</h1>
-          <p>Ausencias justificadas por padres/tutores de tus cursos.</p>
+          <p>Ausencias justificadas por padres/tutores de tus cursos. Las de antes del mes pasado se marcan "fuera de término" y se resuelven igual.</p>
         </div>
       </div>
       <div id="justificaciones-list"></div>
@@ -508,7 +508,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
     </div>
     <div class="modal-body">
       <div id="detalle-solo-lectura-aviso" class="modal-aviso" style="display:none">
-        El mes de este registro está cerrado (o Administración ya lo corrigió). Se muestra solo para consulta.
+        Este registro está anulado (o es de una fecha futura). Se muestra solo para consulta.
       </div>
       <table class="attend-table data-table">
         <thead>
@@ -679,6 +679,9 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'enviadoPor' => $j['enviado_por_nombre'] . ' ' . $j['enviado_por_apellido'] . ' (' . ucfirst(str_replace('_', ' ', $j['enviado_por_rol'])) . ')',
       'creado' => $j['created_at'],
       'comentarioRevisor' => $j['comentario_revisor'],
+      // Pendiente de una ausencia de antes del mes pasado: se resuelve
+      // igual, pero se marca "fuera de término".
+      'fueraDeTermino' => $j['estado'] === 'pendiente' && !Asistencia::dentroDelPlazoDeJustificacion($j['fecha']),
     ], $portal['justificaciones']);
 
     $retirosJs = array_map(fn($r) => [
@@ -716,6 +719,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/preceptor.js?v=18"></script>
+<script src="../public/assets/js/preceptor.js?v=19"></script>
 
 </div>

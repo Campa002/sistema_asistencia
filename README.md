@@ -20,9 +20,9 @@ reportes.
 
 | Rol | Qué hace |
 |---|---|
-| **Administrador** | Usuarios (los crea sin contraseña, con los 5 roles), cursos, materias, cierre mensual, reportes (filtros en la URL, indicadores con variación contra el período anterior, gráficos, rankings de alumnos y cursos, detalle de cada alumno y exportación CSV/PDF con los filtros), configuración (ajustes, registro de actividad), mensajes institucionales. Ve los comunicados, pero no los publica. |
-| **Directivo** | Aprueba vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional, corrige meses cerrados y resuelve justificaciones fuera de término (Correcciones, con auditoría), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
-| **Preceptor** | Toma asistencia por materia (con regla de 15 minutos), edita dentro del mes abierto, registra retiros anticipados, aprueba/rechaza justificaciones, mensajes con tutores y Administración. |
+| **Administrador** | Usuarios (los crea sin contraseña, con los 5 roles), cursos, materias, reportes (filtros en la URL, indicadores con variación contra el período anterior, gráficos, rankings de alumnos y cursos, detalle de cada alumno y exportación CSV/PDF con los filtros), configuración (ajustes, registro de actividad), mensajes institucionales. Ve los comunicados, pero no los publica. |
+| **Directivo** | Aprueba vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional (por curso y fecha, alumno por alumno), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
+| **Preceptor** | Toma asistencia por materia (con regla de 15 minutos), edita registros de cualquier mes (no hay cierre mensual), registra retiros anticipados, aprueba/rechaza justificaciones (también las fuera de término), mensajes con tutores y Administración. |
 | **Alumno** | Consulta su asistencia (días con clase, faltas, porcentaje y faltas por materia), el detalle de cada día con clase, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |
 | **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados (los mismos números y el mismo detalle por día que ve el alumno), envía justificaciones y conversa con el preceptor. Crea su contraseña la primera vez que pone su email en el inicio de sesión. |
 
@@ -38,7 +38,7 @@ propio de esa pantalla.
 | Rol | Menú lateral |
 |---|---|
 | **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Configuración. Mi Perfil, desde el encabezado. |
-| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil. El Panel muestra la "Asistencia de hoy" de toda la escuela (presentes, ausentes, llegadas tarde y retiros anticipados, contando alumnos) y accesos rápidos: Asistencia de hoy, Buscar Alumno, Nuevo Reemplazo e Imprimir Reporte. |
+| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Comunicados, Notificaciones, Mensajes, Mi Perfil. El Panel muestra la "Asistencia de hoy" de toda la escuela (presentes, ausentes, llegadas tarde y retiros anticipados, contando alumnos) y accesos rápidos: Asistencia de hoy, Buscar Alumno, Nuevo Reemplazo e Imprimir Reporte. |
 | **Preceptor** | Panel, Asistencia, Historial, Alumnos, Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil. |
 | **Alumno** | Panel, Asistencia, Horarios, Notificaciones, Padre/Tutor, Mi Perfil. |
 | **Padre/Tutor** | Resumen, Registro, Mensajes, Justificaciones, Mi Perfil. Registro y Justificaciones aparecen cuando tiene un alumno vinculado. |
@@ -116,7 +116,7 @@ Detalle en [`docs/DEPLOY.md`](eest-asistencia/docs/DEPLOY.md).
 ### Actualizar una base existente con datos
 
 **No** importes `eest_asistencia.sql` (reemplaza todo). Hacé un backup y
-después importá solo `sql/updates.sql` y luego `sql/actualizacion_2026_12.sql`: son idempotentes (se puede correr más
+después importá solo `sql/updates.sql`, luego `sql/actualizacion_2026_12.sql` y por último `sql/actualizacion_2026_12b.sql` (las 20 faltas pasan a ser un segundo aviso, se borran las tablas `actas_inasistencia` y `cierres_mensuales` y los registros "cerrada" vuelven a "abierta"): son idempotentes (se puede correr más
 de una vez) y no borra datos. Al final muestra consultas de diagnóstico para
 revisar a mano. Después, recalculá los resúmenes del ciclo lectivo:
 
@@ -136,8 +136,8 @@ Si un usuario olvida su contraseña, usa "¿Olvidaste tu clave?" en el inicio de
 
 | Email | Nombre | Rol | Curso | Para probar |
 |---|---|---|---|---|
-| `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, materias, reportes, Configuración con cierre mensual). |
-| `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Vinculaciones de padres/tutores, reemplazos, comunicados, asistencia de hoy, correcciones de meses cerrados y justificaciones fuera de término, mensajes con Administración. |
+| `admin@eest1.edu.ar` | Admin Sistema | Administrador | — | Todo el panel de Administración (usuarios, cursos, materias, reportes, Configuración). |
+| `directivo@eest1.edu.ar` | Juan Acosta | Directivo | — | Vinculaciones de padres/tutores, reemplazos, comunicados, asistencia de hoy, asistencia institucional por curso, mensajes con Administración. |
 | `directivo.demo@eest1.edu.ar` | Gabriela Romero | Directivo | — | Otra directiva; tiene una conversación con Administración. |
 | `directivo2.demo@eest1.edu.ar` | Héctor Villalba | Directivo | — | Otro directivo (alertas y mensajes por usuario). |
 | `laura.directora@eest1.edu.ar` | Laura Gutiérrez | Directivo | — | Otra directiva. |
@@ -191,7 +191,7 @@ php eest-asistencia/tests/run.php
 
 En XAMPP: `C:\xampp\php\php.exe tests\run.php` desde la carpeta
 `eest-asistencia`. Prueban, sin base de datos, el cálculo de faltas, la
-regla de 15 minutos, el cierre mensual, los umbrales de alertas, los días
+regla de 15 minutos, la edición sin cierre mensual, los umbrales de alertas, los días
 con clase y el porcentaje, las faltas por materia, la advertencia del
 máximo de faltas y el armado del detalle de cada día. El
 checklist de pruebas manuales está en
@@ -203,7 +203,7 @@ checklist de pruebas manuales está en
 eest-asistencia/
 ├── public/            index.php (único punto de entrada y router), assets/ (incluye vendor/chart), PWA (manifest, service worker)
 ├── controllers/       un controller por rol y por sección del Admin
-├── models/            acceso a datos y reglas (Asistencia, CalculadoraFaltas, NotificacionFaltas, CierreMensual, ...)
+├── models/            acceso a datos y reglas (Asistencia, CalculadoraFaltas, NotificacionFaltas, AsistenciaDelDia, ...)
 ├── views/             auth/, admin/, directivo/, preceptor/, alumno/, padre_tutor/, layouts/, errors/
 ├── includes/          sesión, permisos y helpers (e(), csrf_token(), ...)
 ├── config/            base de datos y email (credenciales por variables de entorno o *.local.php)

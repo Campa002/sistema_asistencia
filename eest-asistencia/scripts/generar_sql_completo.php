@@ -78,7 +78,7 @@ const ENCABEZADO = <<<'SQL'
 --
 -- Datos FICTICIOS (demostración): alumnos, padres/tutores, cuentas demo,
 --   asistencias, justificaciones, retiros, mensajes, notificaciones,
---   reemplazos y cierres. No hay datos personales reales.
+--   y reemplazos. No hay datos personales reales.
 --   En producción, después de importar este archivo, correr
 --   sql/limpiar_demo.sql para borrar todo lo ficticio.
 --

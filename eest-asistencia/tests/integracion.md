@@ -79,32 +79,32 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] El tutor ve el aviso de llegada tarde en su campana.
 - [ ] Cargar (o editar) hoy una llegada tarde de una clase de hace más de
   una semana: el tutor también recibe el aviso.
-- [ ] Directivo → Correcciones → buscar el curso y la fecha: aparece el
-  registro (Reportes del Admin muestra hora de llegada, minutos y datos del
-  retiro).
+- [ ] Admin → Reportes → detalle del alumno: muestra hora de llegada,
+  minutos y datos del retiro.
 - [ ] Un alumno trasladado (matrícula "trasladado") o con usuario inactivo
   no aparece en la toma, pero sigue en los registros que ya tenía y en los
   reportes.
 
-## 5. Edición y cierre mensual
+## 5. Edición (sin cierre mensual)
 - [ ] Preceptor → Historial → Editar un registro del mes: sigue "Abierta".
-- [ ] Admin → Configuración → Cierre mensual → cerrar el mes actual.
-- [ ] El preceptor ya no puede editar ni tomar asistencia de ese mes.
-- [ ] Directivo → Correcciones → corregir un alumno de ese registro, con
-  motivo → queda "Modificada" y aparece en la auditoría con el usuario del
-  Directivo. Sin motivo no se puede.
-- [ ] Directivo → Correcciones → anular un registro con motivo → "Anulada".
+- [ ] Preceptor → Historial → Editar un registro de marzo (o de cualquier
+  mes viejo): se guarda igual. Ningún mes queda bloqueado.
+- [ ] Admin → Configuración no tiene "Cierre mensual" y el subtítulo dice
+  "Ajustes de la escuela y registro de actividad". Un POST con
+  `action=admin_cerrar_mes` no hace nada.
+- [ ] El Directivo no tiene "Correcciones" en el menú.
 - [ ] El Admin ya no tiene el menú Asistencia: `index.php?page=admin/asistencias`
-  lleva a su panel y las acciones de corrección le responden 403.
+  lleva a su panel y las acciones viejas de corrección le responden 403.
 
 ## 6. Justificaciones
 - [ ] Tutor justifica una ausencia → preceptor la aprueba → el registro
   queda "justificado" y la falta sigue sumando.
-- [ ] Ausencia de un mes cerrado: no aparece en "Ausencias sin justificar" del
-  tutor y, si se fuerza el envío, el sistema responde que el mes está cerrado.
-- [ ] Justificación pendiente de un mes que se cerró (fuera de término):
-  aparece en Directivo → Correcciones; al aprobarla, la ausencia queda
-  "justificado" y el registro "modificada" con su auditoría.
+- [ ] Ausencia de antes del mes pasado: no aparece en "Ausencias sin
+  justificar" del tutor y, si se fuerza el envío, el sistema responde que el
+  plazo para justificarla ya venció.
+- [ ] Justificación pendiente de antes del mes pasado: Preceptor →
+  Justificaciones la muestra con "Fuera de término"; al aprobarla, la
+  ausencia queda "justificado".
 
 ## 7. Alertas 10 / 20 / 28
 - [ ] Cargar ausencias hasta superar 10, 20 y 28 faltas (o bajar los
@@ -203,7 +203,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   Mensajes, Reportes, Configuración. Sin Horarios ni Asistencia:
   `index.php?page=admin/horarios` vuelve al Panel.
 - [ ] Menú del Directivo: Panel, Solicitudes, Vinculaciones, Reemplazos,
-  Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil.
+  Asistencia, Comunicados, Notificaciones, Mensajes, Mi Perfil.
 - [ ] Menú del Preceptor: Panel, Asistencia, Historial, Alumnos,
   Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil.
 - [ ] Menú del Alumno: Panel, Asistencia, Horarios, Notificaciones,
@@ -279,12 +279,9 @@ script borra y vuelve a generar todos los datos demo).
   justificaciones que la corrida completa hasta ayer. Correr
   `--continuar` otra vez agrega 0 días y no hay dos tomas de la misma
   clase (curso, materia, fecha y módulo).
-- [ ] Los meses de marzo a octubre quedan cerrados (Configuración →
-  Cierre mensual) y noviembre y diciembre abiertos.
 - [ ] Hay alumnos con 10, 20 y 28 o más faltas, retiros con motivo y
-  adulto que retira, justificaciones aprobadas, rechazadas y pendientes,
-  y la bandeja de Correcciones del Directivo tiene justificaciones de
-  meses cerrados.
+  adulto que retira, justificaciones aprobadas, rechazadas y pendientes
+  (algunas pendientes, fuera de término en Preceptor → Justificaciones).
 - [ ] Los comunicados tienen lecturas: Lucas, Carlos y Natalia Ferrari
   tienen leídos los anteriores y sin leer los más nuevos ("Credencial
   escolar obligatoria", publicado el último día generado para alumnos y

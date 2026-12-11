@@ -11,7 +11,6 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../models/Asistencia.php';
 require_once __DIR__ . '/../../models/AvisoAutomatico.php';
 require_once __DIR__ . '/../../models/CalculadoraFaltas.php';
-require_once __DIR__ . '/../../models/CierreMensual.php';
 require_once __DIR__ . '/../../models/Comunicado.php';
 require_once __DIR__ . '/../../models/ConfiguracionSistema.php';
 require_once __DIR__ . '/../../models/Matricula.php';
@@ -29,9 +28,7 @@ require_once __DIR__ . '/../../models/RetiroAnticipado.php';
  * (Asistencia::calcularResumenDiario), las alertas
  * (NotificacionFaltas::verificarYNotificar), los retiros
  * (actualizarDetallesPreceptor + RetiroAnticipado), las justificaciones,
- * los cierres de mes (CierreMensual::cerrar), las correcciones de la
- * Dirección (Asistencia::updateRegistro y
- * resolverJustificacionFueraDeTermino), la mensajería (Mensaje) y los
+ * la mensajería (Mensaje) y los
  * comunicados (Comunicado::create). Cada acción se guarda con la fecha y
  * hora simulada (SET timestamp de MySQL), así created_at, updated_at y
  * NOW() quedan en el día en que "pasó".
@@ -350,7 +347,7 @@ class GeneradorDemo {
         foreach (['notificaciones', 'notificaciones_leidas', 'mensajes', 'conversaciones', 'conversacion_participantes',
                   'justificaciones', 'retiros_anticipados', 'historial_cambios_asistencia', 'auditoria_asistencias',
                   'detalles_asistencia', 'registros_asistencia', 'resumen_asistencia_diaria',
-                  'reemplazos_preceptores', 'cierres_mensuales', 'vinculaciones', 'solicitudes_acceso', 'alumno_cursos',
+                  'reemplazos_preceptores', 'vinculaciones', 'solicitudes_acceso', 'alumno_cursos',
                   'log_actividad', 'backups_registro', 'preceptor_cursos'] as $tabla) {
             $this->db->exec("ALTER TABLE $tabla AUTO_INCREMENT = 1");
         }
@@ -569,11 +566,6 @@ class GeneradorDemo {
     // ------------------------------------------------------------------
 
     private function simularDia(string $fecha, string $anterior): void {
-        // Tareas que abren su propia transacción (cierre, correcciones).
-        $this->cierreDelDia($fecha);
-        $this->correccionesDireccion($fecha);
-        $this->justificacionesFueraDeTermino($fecha);
-
         $this->db->beginTransaction();
         try {
             $this->comunicados($fecha, $anterior);
@@ -784,11 +776,11 @@ class GeneradorDemo {
         return $envio ? $this->diaHabil($envio, $this->r->entero("resuelve|$alumnoId|$dia", 1, 5)) : null;
     }
 
-    /** ¿El preceptor (o la familia) todavía puede tocar ese día? Mes actual o anterior y sin cierre. */
+    /** ¿La ausencia de ese día sigue dentro del plazo para justificarla? Mes actual o anterior. */
     private static function editableEn(string $diaRegistro, string $hoy): bool {
         [$a, $m] = array_map('intval', explode('-', substr($diaRegistro, 0, 7)));
         [$ah, $mh] = array_map('intval', explode('-', substr($hoy, 0, 7)));
-        return CalculadoraFaltas::mesEditablePorPreceptor($a, $m, $ah, $mh, CierreMensual::estaCerrado($a, $m));
+        return CalculadoraFaltas::dentroDelPlazoDeJustificacion($a, $m, $ah, $mh);
     }
 
     /** La familia envía justificaciones (a la noche) de ausencias de días anteriores o del mismo día. */
@@ -868,85 +860,6 @@ class GeneradorDemo {
         }
     }
 
-    /** La Dirección resuelve parte de las justificaciones que quedaron pendientes en meses cerrados. */
-    private function justificacionesFueraDeTermino(string $fecha): void {
-        $pendientes = $this->db->query("SELECT j.id, j.alumno_id, reg.fecha FROM justificaciones j
-                                        JOIN detalles_asistencia da ON da.id = j.detalle_id
-                                        JOIN registros_asistencia reg ON reg.id = da.registro_id
-                                        WHERE j.estado = 'pendiente' AND reg.cierre_mensual_id IS NOT NULL AND reg.estado != 'anulada'
-                                        ORDER BY reg.fecha, j.alumno_id, j.id")->fetchAll(PDO::FETCH_ASSOC);
-        foreach ($pendientes as $j) {
-            $aid = (int) $j['alumno_id'];
-            $dia = $j['fecha'];
-            if (!$this->r->si("ft|$aid|$dia", 0.75)) continue;
-            $mes = (int) substr($dia, 5, 2);
-            $cierre = $this->diaDeCierre($mes);
-            $resuelve = $cierre ? $this->diaHabil($cierre, $this->r->entero("ft-dia|$aid|$dia", 3, 15)) : null;
-            if ($resuelve === null || $resuelve > $fecha) continue;
-            $aprobar = $this->r->si("ft-ok|$aid|$dia", 0.8);
-            $this->reloj($fecha, sprintf('12:%02d', $this->r->entero("ft-min|{$j['id']}", 0, 59)));
-            $r = Asistencia::resolverJustificacionFueraDeTermino((int) $j['id'], $aprobar, $this->u['directivo_demo'],
-                $aprobar ? 'Se aprueba fuera de término: el certificado se presentó en secretaría.' : 'Se presentó después del cierre del mes y sin certificado.');
-            if (!$r['ok']) throw new RuntimeException('Fuera de término: ' . ($r['error'] ?? ''));
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // Cierres y correcciones
-    // ------------------------------------------------------------------
-
-    /** El Admin cierra cada mes (marzo a octubre) el tercer día de clases del mes siguiente. */
-    private function diaDeCierre(int $mes): ?string {
-        if ($mes < 3 || $mes > 10) return null;
-        $desde = sprintf('%04d-%02d-01', $this->ciclo, $mes + 1);
-        $hasta = (new DateTimeImmutable($desde))->format('Y-m-t');
-        return $this->cal->diasDeClase($desde, $hasta)[2] ?? null;
-    }
-
-    private function cierreDelDia(string $fecha): void {
-        foreach (range(3, 10) as $mes) {
-            if ($this->diaDeCierre($mes) !== $fecha || CierreMensual::estaCerrado($this->ciclo, $mes)) continue;
-            $this->reloj($fecha, '10:' . sprintf('%02d', $this->r->entero("cierre-min|$mes", 5, 50)));
-            $nombre = mb_strtolower(CierreMensual::nombreMes($mes));
-            $r = CierreMensual::cerrar($this->ciclo, $mes, "Cierre de $nombre: tomas completas y justificaciones del mes revisadas por los preceptores.", $this->u['admin']);
-            if (!$r['ok']) throw new RuntimeException('Cierre: ' . $r['error']);
-        }
-    }
-
-    private const CORRECCIONES = [
-        ['ausente', 'presente', 'El alumno estuvo presente: rindió la evaluación integradora ese día (consta en el acta del docente).'],
-        ['ausente', 'presente', 'Error de carga: estaba en la salida educativa autorizada por la Dirección.'],
-        ['ausente', 'justificado', 'Certificado médico presentado en secretaría después del cierre del mes.'],
-        ['presente', 'ausente', 'Error de carga: el alumno no asistió ese día (lo confirmó el docente de la materia).'],
-        ['llegada_tarde', 'presente', 'La llegada tarde fue por la demora del transporte escolar: se corrige a presente.'],
-    ];
-
-    /** Fechas en que la Dirección corrige registros de meses cerrados. */
-    private const FECHAS_CORRECCIONES = ['2026-04-15', '2026-05-13', '2026-06-10', '2026-07-08', '2026-08-12',
-                                         '2026-09-09', '2026-10-14', '2026-11-12', '2026-11-18', '2026-11-25'];
-
-    private function correccionesDireccion(string $fecha): void {
-        if (!in_array($fecha, self::FECHAS_CORRECCIONES, true)) return;
-        for ($n = 0; $n < 2; $n++) {
-            [$de, $a, $motivo] = $this->r->elegir("correccion|$fecha|$n", self::CORRECCIONES);
-            $stmt = $this->db->prepare("SELECT da.registro_id, da.alumno_id FROM detalles_asistencia da
-                                        JOIN registros_asistencia reg ON reg.id = da.registro_id
-                                        WHERE reg.cierre_mensual_id IS NOT NULL AND reg.estado IN ('cerrada', 'modificada')
-                                          AND da.estado = ? AND reg.fecha >= ?
-                                          AND NOT EXISTS (SELECT 1 FROM justificaciones j WHERE j.detalle_id = da.id)
-                                        ORDER BY da.id");
-            $stmt->execute([$de, (new DateTimeImmutable($fecha))->modify('-75 days')->format('Y-m-d')]);
-            $candidatos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            if (!$candidatos) continue;
-            $c = $this->r->elegir("correccion-cual|$fecha|$n", $candidatos);
-            $this->reloj($fecha, sprintf('11:%02d', 10 + 20 * $n));
-            $directivo = $this->r->elegir("correccion-quien|$fecha|$n", [$this->u['directivo_demo'], $this->u['directora']]);
-            if (!Asistencia::updateRegistro((int) $c['registro_id'], ['alumnos' => [(int) $c['alumno_id'] => $a]], $directivo, $motivo)) {
-                throw new RuntimeException('No se pudo guardar la corrección.');
-            }
-        }
-    }
-
     // ------------------------------------------------------------------
     // Comunicados y reemplazos
     // ------------------------------------------------------------------
@@ -961,7 +874,7 @@ class GeneradorDemo {
         ['2026-07-06', 'Receso de invierno', 'El receso de invierno es del 20 al 31 de julio. Las clases vuelven el lunes 3 de agosto.', 'normal', 'todos', '2026-08-03'],
         ['2026-08-24', 'Feria de ciencias y proyectos técnicos', 'La feria de ciencias es el 17 de septiembre. Cada curso presenta un proyecto del taller.', 'normal', 'todos', '2026-09-17'],
         ['2026-09-28', 'Inscripción a mesas de examen', 'Hasta el 9 de octubre está abierta la inscripción a las mesas de examen de materias previas, en preceptoría.', 'alta', 'alumno,padre_tutor', '2026-10-09'],
-        ['2026-10-26', 'Cierre de octubre y justificaciones', 'Recordamos que las justificaciones de octubre se cargan antes del cierre del mes. Después las resuelve la Dirección.', 'normal', 'preceptor', '2026-11-06'],
+        ['2026-10-26', 'Justificaciones de octubre', 'Recordamos que las justificaciones de octubre conviene cargarlas en estos días: las que lleguen después quedan fuera de término.', 'normal', 'preceptor', '2026-11-06'],
         ['2026-11-16', 'Entrega de boletines del tercer trimestre', 'La entrega de boletines del tercer trimestre es el viernes 18 de diciembre en el horario de cada turno.', 'normal', 'alumno,padre_tutor', '2026-12-18'],
         ['2026-11-30', 'Acto de colación de 7° año', 'El acto de colación de 7° año es el martes 22 de diciembre a las 18 h. Las familias están invitadas.', 'alta', 'todos', '2026-12-22'],
         ['2026-12-01', 'Asistencia de diciembre', 'Las tomas de asistencia de diciembre se cargan hasta el último día de clases. Revisen las justificaciones pendientes de noviembre.', 'normal', 'preceptor,directivo', null],
@@ -1168,13 +1081,13 @@ class GeneradorDemo {
         $admin = $this->u['admin'];
         $dir = $this->r->elegir("ad|$fecha|quien", $this->u['directivos']);
         $conv = (int) Mensaje::crearConversacion([$admin, $dir]);
-        $mesAnterior = mb_strtolower(CierreMensual::nombreMes((int) date('n', strtotime("$fecha first day of last month"))));
-        $temas = (int) substr($fecha, 5, 2) >= 4 ? ['cierre', 'pendientes', 'backup', 'usuarios'] : ['pendientes', 'backup', 'usuarios'];
+        $mesAnterior = CalculadoraFaltas::nombreMes((int) date('n', strtotime("$fecha first day of last month")));
+        $temas = (int) substr($fecha, 5, 2) >= 4 ? ['justificaciones', 'pendientes', 'backup', 'usuarios'] : ['pendientes', 'backup', 'usuarios'];
         $tema = $this->r->elegir("ad|$fecha|tema", $temas);
         switch ($tema) {
-            case 'cierre':
-                $this->enviar($conv, $dir, $fecha, '09:10', "Hola, ¿cuándo cerramos $mesAnterior? Quiero revisar antes las justificaciones pendientes.");
-                $this->enviar($conv, $admin, $fecha, '10:00', 'Hola. Lo cierro en los primeros días del mes. Si después aparece algo, lo corrigen desde Correcciones.');
+            case 'justificaciones':
+                $this->enviar($conv, $dir, $fecha, '09:10', "Hola, ¿quedaron justificaciones de $mesAnterior sin resolver?");
+                $this->enviar($conv, $admin, $fecha, '10:00', 'Hola. Quedan algunas; los preceptores las resuelven desde Justificaciones, aunque ya estén fuera de término.');
                 break;
             case 'pendientes':
                 $this->enviar($conv, $dir, $fecha, '11:15', '¿Podés revisar si quedaron tomas sin cargar la semana pasada? Quiero ver bien el ausentismo por curso.');
@@ -1195,16 +1108,16 @@ class GeneradorDemo {
         $admin = $this->u['admin'];
         $pre = $this->r->elegir("ap|$fecha|quien", array_merge([$this->u['preceptor_demo'], $this->u['preceptor_demo']], $this->u['preceptores_demo']));
         $conv = (int) Mensaje::crearConversacion([$admin, $pre]);
-        $tema = $this->r->elegir("ap|$fecha|tema", ['clave', 'mes_cerrado', 'alumno_nuevo']);
+        $tema = $this->r->elegir("ap|$fecha|tema", ['clave', 'toma_vieja', 'alumno_nuevo']);
         switch ($tema) {
             case 'clave':
                 $this->enviar($conv, $pre, $fecha, '08:20', 'Hola, buen día. No me acuerdo la contraseña, ¿me la podés resetear?');
                 $this->enviar($conv, $admin, $fecha, '08:45', 'Listo, ya está. Al entrar te va a pedir una nueva.');
                 $this->enviar($conv, $pre, $fecha, '09:05', '¡Gracias! Ya pude entrar.');
                 break;
-            case 'mes_cerrado':
-                $this->enviar($conv, $pre, $fecha, '10:05', 'Buen día. Me equivoqué en una toma del mes pasado y ya no la puedo editar. ¿Qué hago?');
-                $this->enviar($conv, $admin, $fecha, '10:40', 'Buen día. Como el mes está cerrado, la corrige la Dirección desde Correcciones. Pasales el detalle.');
+            case 'toma_vieja':
+                $this->enviar($conv, $pre, $fecha, '10:05', 'Buen día. Me equivoqué en una toma del mes pasado. ¿Qué hago?');
+                $this->enviar($conv, $admin, $fecha, '10:40', 'Buen día. La corregís vos desde Historial: ningún mes queda bloqueado.');
                 break;
             default:
                 $this->enviar($conv, $pre, $fecha, '14:20', 'Hola, en la toma no me aparece un alumno que empezó esta semana. ¿Lo pueden matricular?');
@@ -1377,7 +1290,7 @@ class GeneradorDemo {
     /** Tablas con datos de la demo (para la huella y el tamaño). */
     public const TABLAS_DEMO = ['usuarios', 'alumno_cursos', 'vinculaciones', 'solicitudes_acceso', 'preceptor_cursos',
         'registros_asistencia', 'detalles_asistencia', 'resumen_asistencia_diaria', 'auditoria_asistencias',
-        'historial_cambios_asistencia', 'justificaciones', 'retiros_anticipados', 'cierres_mensuales',
+        'historial_cambios_asistencia', 'justificaciones', 'retiros_anticipados',
         'notificaciones', 'notificaciones_leidas', 'conversaciones', 'conversacion_participantes', 'mensajes',
         'reemplazos_preceptores', 'configuracion_sistema', 'log_actividad', 'backups_registro'];
 
@@ -1432,10 +1345,7 @@ class GeneradorDemo {
             'ausente_con_presente' => (int) $this->contar("SELECT COUNT(*) FROM detalles_asistencia WHERE estado = 'ausente_con_presente'"),
             'retiros' => (int) $this->contar("SELECT COUNT(*) FROM retiros_anticipados"),
             'justificaciones' => $this->db->query("SELECT estado, COUNT(*) FROM justificaciones GROUP BY estado ORDER BY estado")->fetchAll(PDO::FETCH_KEY_PAIR),
-            'justificaciones_mes_cerrado' => count(Asistencia::justificacionesPendientesMesCerrado(1000)),
             'alertas' => (int) $this->contar("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'alerta'"),
-            'cierres' => $this->db->query("SELECT mes FROM cierres_mensuales WHERE anio = $c ORDER BY mes")->fetchAll(PDO::FETCH_COLUMN),
-            'correcciones' => (int) $this->contar("SELECT COUNT(*) FROM registros_asistencia WHERE estado = 'modificada'"),
             'conversaciones' => (int) $this->contar("SELECT COUNT(*) FROM conversaciones"),
             'mensajes' => (int) $this->contar("SELECT COUNT(*) FROM mensajes"),
             'comunicados' => (int) $this->contar("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'comunicado'"),

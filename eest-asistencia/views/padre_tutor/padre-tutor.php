@@ -304,7 +304,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       <div class="tarjeta-comun">
         <h3 class="tarjeta-comun-titulo mb-16">Ausencias sin justificar</h3>
         <div id="ausencias-justificables-list"></div>
-        <p class="nota-gris">Se pueden justificar las ausencias del mes actual y del anterior mientras el mes no esté cerrado. Para meses cerrados, comunicate con la escuela.</p>
+        <p class="nota-gris">Se pueden justificar las ausencias del mes actual y del anterior. Para ausencias más viejas, comunicate con el preceptor del curso.</p>
       </div>
 
       <div class="tarjeta-comun">

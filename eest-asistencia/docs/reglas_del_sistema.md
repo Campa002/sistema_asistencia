@@ -48,7 +48,7 @@ Puede crear, editar, borrar, auditar, corregir y configurar.
 
 Es el único que crea usuarios (de los 5 roles). Puede gestionar usuarios, cursos, materias, horarios, reportes, parámetros técnicos y mantenimiento. Ve los comunicados globales, pero no los publica (los publica el Directivo).
 
-Hace el cierre mensual (Configuración). No corrige asistencias: las correcciones de meses cerrados las hace el Directivo.
+No hay cierre mensual: ningún mes queda bloqueado. El Administrador no corrige asistencias: las edita el Preceptor.
 
 ## Directivo
 
@@ -64,7 +64,7 @@ Puede ver alertas y notificaciones. En su Panel ve la **Asistencia de hoy** de t
 
 El Directivo publica los comunicados globales: los crea, los edita y los activa o desactiva (sección Comunicados).
 
-El Directivo corrige meses cerrados y resuelve justificaciones fuera de término (sección Correcciones): corrige el estado de un alumno en un registro de un mes que el Preceptor ya no puede editar, anula registros y aprueba o rechaza las justificaciones que quedaron pendientes cuando se cerró el mes. Siempre con motivo y queda en la auditoría.
+El Directivo no corrige asistencias ni resuelve justificaciones: ya no existe la sección Correcciones. Las ediciones y las justificaciones (también las fuera de término) las resuelve el Preceptor.
 
 No debe tener funciones técnicas como backups, configuración avanzada o mantenimiento interno.
 
@@ -76,9 +76,7 @@ El Preceptor toma asistencia.
 
 Puede registrar asistencia por materia.
 
-Puede modificar asistencias solo dentro del mes activo.
-
-Cuando el mes se cierra, el Preceptor ya no puede modificar esas asistencias: el cierre lo hace el Administrador y, desde ahí, las correcciones las hace el Directivo.
+Puede modificar asistencias de cualquier día hasta hoy (no las de fechas futuras ni las de clases anuladas). No hay cierre mensual: ningún mes queda bloqueado.
 
 Puede registrar retiros anticipados.
 
@@ -304,16 +302,16 @@ Pesos en día de doble turno:
 - Varias llegadas tarde en el mismo turno cuentan una sola vez (0.25)
 
 ## 9. Estados del registro general de asistencia
-- Abierto: preceptor inició pero no finalizó
-- Cerrado/finalizado: asistencia completada
-- Modificado/corregido: editado por administrador
-- Anulada: dado de baja (no suma faltas, visible para auditoría)
+- Abierta: la toma del preceptor (estado normal; se puede editar siempre)
+- Modificada: corregida por Administración en versiones anteriores; el preceptor la edita igual
+- Anulada: dada de baja (no suma faltas, visible para auditoría)
+
+Ya no existe el estado "cerrada": `actualizacion_2026_12b.sql` pasa esos registros a "abierta".
 
 ## 10. Edición y anulación de asistencias
-- Mes abierto (actual o anterior, sin cierre): el Preceptor edita sus registros; siguen "abiertos".
-- Mes cerrado: el Directivo corrige el estado de los alumnos con motivo obligatorio; el registro queda "modificada".
-- El Directivo puede anular registros (baja lógica, no física) con motivo obligatorio.
-- El Administrador hace el cierre mensual, pero no edita ni anula asistencias.
+- El Preceptor edita sus registros de cualquier día hasta hoy, de cualquier mes (no hay cierre mensual); siguen "abiertos".
+- Las fechas futuras no se editan; los registros anulados tampoco.
+- Ni el Directivo ni el Administrador editan ni anulan asistencias desde el sistema.
 - Toda edición o anulación queda registrada en auditoría con el usuario que la hizo.
 - Al editar, se recalculan automáticamente las faltas del alumno en ese día
 
@@ -351,7 +349,7 @@ El sistema debe permitir registrar retiros anticipados. Datos obligatorios:
 ## 14. Justificaciones
 El Padre/Tutor puede enviar justificaciones. El Preceptor aprueba/rechaza. El justificado suma falta pero queda marcado.
 
-Solo se pueden justificar ausencias de un mes que el Preceptor todavía puede editar (mes actual o anterior, sin cierre mensual). Las de meses cerrados no se le ofrecen al Padre/Tutor y el sistema las rechaza. Las justificaciones que quedaron pendientes cuando el mes se cerró (fuera de término) las ve y resuelve el Directivo (Correcciones → "Justificaciones fuera de término"); al aprobarlas, la corrección queda en la auditoría.
+El Padre/Tutor justifica desde el sistema las ausencias del mes actual y del anterior (plazo para justificar). Las más viejas no se le ofrecen y, si se fuerza el envío, el sistema responde que el plazo ya venció. Todas las justificaciones las resuelve el Preceptor en Justificaciones: las pendientes de una ausencia de antes del mes pasado se marcan **"Fuera de término"** y se aprueban o rechazan igual (no hay meses cerrados).
 
 ## 15. Reemplazos de preceptores
 Los reemplazos los asigna el Directivo. Registra quién cubrió a quién.
@@ -377,7 +375,7 @@ En todos los paneles, cada notificación tiene su botón "Marcar como leída" (t
 | Alumno | Comunicado de la Dirección | Al publicarlo o reactivarlo, si el Alumno está entre los destinatarios | Comunicados | Ya existía (sin estado de leído); ahora llega como notificación |
 | Alumno | Avisos de 10 y 20 y máximo de 28 faltas | Al alcanzar cada umbral; el de 28 dice que hay que pedir una extensión a los directivos | Asistencia | Ya existía; el texto del máximo es nuevo |
 | Alumno | Vinculación aprobada o rechazada (con el motivo) | Cuando la Dirección resuelve la solicitud del padre/tutor | Cuenta | Nueva |
-| Alumno | Justificación aprobada o rechazada (con el motivo) | Cuando el Preceptor, o la Dirección fuera de término, la resuelve | Asistencia | Nueva |
+| Alumno | Justificación aprobada o rechazada (con el motivo) | Cuando el Preceptor la resuelve (también las fuera de término) | Asistencia | Nueva |
 | Padre/Tutor | Comunicado de la Dirección | Igual que el Alumno | Comunicados | Ya existía (un solo "Aviso importante"); ahora llega como notificación |
 | Padre/Tutor | Llegada tarde (y ausente con presente) | Por cada una, de cada hijo | Asistencia | Ya existía |
 | Padre/Tutor | Avisos de 10 y 20 y máximo de 28 faltas | Por cada hijo; el de 28 menciona la extensión | Asistencia | Ya existía; el texto del máximo es nuevo |

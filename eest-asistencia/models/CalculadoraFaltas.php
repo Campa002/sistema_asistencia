@@ -175,13 +175,13 @@ class CalculadoraFaltas {
     }
 
     /**
-     * ¿Este rol puede editar un registro de (anioReg, mesReg)? El Admin
-     * siempre (correcciones excepcionales); el Preceptor según
-     * mesEditablePorPreceptor(); el resto nunca.
+     * ¿Este rol puede editar un registro de la fecha $fechaReg (AAAA-MM-DD)?
+     * El Admin siempre; el Preceptor según fechaEditablePorPreceptor(); el
+     * resto nunca.
      */
-    public static function puedeEditarRegistro(string $rol, int $anioReg, int $mesReg, int $anioHoy, int $mesHoy, bool $mesCerrado): bool {
+    public static function puedeEditarRegistro(string $rol, string $fechaReg, string $hoy): bool {
         if ($rol === 'admin') return true;
-        if ($rol === 'preceptor') return self::mesEditablePorPreceptor($anioReg, $mesReg, $anioHoy, $mesHoy, $mesCerrado);
+        if ($rol === 'preceptor') return self::fechaEditablePorPreceptor($fechaReg, $hoy);
         return false;
     }
 
@@ -217,16 +217,34 @@ class CalculadoraFaltas {
     }
 
     /**
-     * ¿El Preceptor puede editar un registro de (anioReg, mesReg)?
-     * Decisión 3.2: solo si ese mes NO tiene cierre en cierres_mensuales y
-     * es el mes calendario actual o el anterior. El Admin siempre puede
-     * (eso se resuelve aparte, no pasa por acá).
+     * ¿El Preceptor puede editar un registro de esta fecha? Sí, de
+     * cualquier día hasta hoy: no hay cierre mensual, ningún mes queda
+     * bloqueado. Las fechas futuras no se editan.
      */
-    public static function mesEditablePorPreceptor(int $anioReg, int $mesReg, int $anioHoy, int $mesHoy, bool $mesCerrado): bool {
-        if ($mesCerrado) return false;
+    public static function fechaEditablePorPreceptor(string $fechaReg, string $hoy): bool {
+        $fechaReg = substr($fechaReg, 0, 10);
+        return $fechaReg !== '' && $fechaReg <= substr($hoy, 0, 10);
+    }
+
+    /**
+     * ¿La ausencia de (anioReg, mesReg) está dentro del plazo para
+     * justificarla? El mes calendario actual o el anterior. El Padre/Tutor
+     * solo envía justificaciones dentro del plazo; una justificación que el
+     * Preceptor resuelve después del plazo se marca "fuera de término" (la
+     * resuelve igual, desde Justificaciones).
+     */
+    public static function dentroDelPlazoDeJustificacion(int $anioReg, int $mesReg, int $anioHoy, int $mesHoy): bool {
         $indiceReg = $anioReg * 12 + ($mesReg - 1);
         $indiceHoy = $anioHoy * 12 + ($mesHoy - 1);
         return $indiceReg === $indiceHoy || $indiceReg === $indiceHoy - 1;
+    }
+
+    private const MESES = [1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril', 5 => 'mayo', 6 => 'junio',
+                           7 => 'julio', 8 => 'agosto', 9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre'];
+
+    /** Nombre del mes en minúscula ("marzo"). */
+    public static function nombreMes(int $mes): string {
+        return self::MESES[$mes] ?? (string) $mes;
     }
 
     /**

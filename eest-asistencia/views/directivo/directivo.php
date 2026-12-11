@@ -177,44 +177,6 @@ header('Pragma: no-cache');
   </div>
 </div>
 
-<!-- Modal: corregir un registro (mes cerrado) -->
-<div class="modal" id="modal-correccion-overlay" style="display:none;">
-  <div class="modal-content" style="max-width:640px;">
-    <div class="modal-header">
-      <div class="modal-titulo" id="correccion-titulo">Corregir registro</div>
-      <button type="button" class="modal-close-btn" onclick="cerrarModalDirectivo('modal-correccion-overlay')" aria-label="Cerrar">&times;</button>
-    </div>
-    <div style="max-height:45vh; overflow-y:auto; margin-bottom:12px;" id="correccion-alumnos"></div>
-    <div class="form-group">
-      <label for="correccion-motivo">Motivo de la corrección (obligatorio)</label>
-      <textarea id="correccion-motivo" rows="3" placeholder="Por ejemplo: la preceptora informó que el alumno estaba presente."></textarea>
-    </div>
-    <div class="modal-actions">
-      <button class="btn-outline" onclick="cerrarModalDirectivo('modal-correccion-overlay')">Cancelar</button>
-      <button class="btn-primary-sm" id="btn-guardar-correccion" onclick="guardarCorreccion()">Guardar corrección</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: anular un registro -->
-<div class="modal" id="modal-anulacion-overlay" style="display:none;">
-  <div class="modal-content">
-    <div class="modal-header">
-      <div class="modal-titulo">Anular registro</div>
-      <button type="button" class="modal-close-btn" onclick="cerrarModalDirectivo('modal-anulacion-overlay')" aria-label="Cerrar">&times;</button>
-    </div>
-    <p style="font-size:13px; color:var(--gris-texto); margin:0 0 12px;">El registro deja de contar para las faltas. Queda en la auditoría con el motivo.</p>
-    <div class="form-group">
-      <label for="anulacion-motivo">Motivo (obligatorio)</label>
-      <textarea id="anulacion-motivo" rows="3" placeholder="Por ejemplo: se tomó en el curso equivocado."></textarea>
-    </div>
-    <div class="modal-actions">
-      <button class="btn-outline" onclick="cerrarModalDirectivo('modal-anulacion-overlay')">Cancelar</button>
-      <button class="btn-primary-sm" style="background:var(--rojo)" id="btn-confirmar-anulacion" onclick="confirmarAnulacion()">Anular</button>
-    </div>
-  </div>
-</div>
-
 <!-- Modal: editar perfil -->
 <div class="modal" id="modal-perfil-overlay" style="display:none;">
   <div class="modal-content">
@@ -305,7 +267,6 @@ $menu_lateral = [
     $opcionMenu('vinculaciones', 'vinculaciones', 'Vinculaciones', ['id' => 'nav-contador-vinculaciones', 'valor' => $portal['pendientesVinculacion'] ?? 0]),
     $opcionMenu('reemplazos', 'reemplazos', 'Reemplazos'),
     $opcionMenu('asistencia', 'asistencia', 'Asistencia'),
-    $opcionMenu('correcciones', 'correcciones', 'Correcciones', ['id' => 'nav-contador-correcciones', 'valor' => count($portal['justificacionesFueraDeTermino'])]),
     $opcionMenu('comunicados', 'comunicados', 'Comunicados'),
     $opcionMenu('notificaciones', 'notificaciones', 'Notificaciones', ['id' => 'nav-contador-notificaciones', 'valor' => $portal['notifNoLeidas'] ?? 0]),
     $opcionMenu('mensajes', 'mensajes', 'Mensajes', ['id' => 'nav-contador-mensajes', 'valor' => $portal['msgsNoLeidos'] ?? 0]),
@@ -814,73 +775,6 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
       </div>
     </section>
 
-    <!-- ===== CORRECCIONES (meses cerrados y justificaciones fuera de término) ===== -->
-    <section class="seccion" id="seccion-correcciones">
-      <div class="page-header">
-        <div class="page-title">
-          <h1>Correcciones de asistencia</h1>
-          <p>La Dirección corrige los registros de meses cerrados, anula registros mal tomados y resuelve las justificaciones fuera de término. Todo queda en la auditoría.</p>
-        </div>
-      </div>
-
-      <div class="data-table-container" style="padding:16px 20px; margin-bottom:20px;" id="bandeja-justificaciones-fuera-termino">
-        <div style="font-weight:700; margin-bottom:4px;">Justificaciones fuera de término</div>
-        <div style="font-size:12px; color:var(--gris-texto); margin-bottom:12px;">Quedaron pendientes cuando se cerró el mes de la ausencia: el preceptor ya no puede resolverlas. Al aprobar, la ausencia pasa a "justificado".</div>
-        <?php if (empty($portal['justificacionesFueraDeTermino'])): ?>
-          <div style="font-size:13px; color:var(--gris-texto);" id="justificaciones-ft-vacio">No hay justificaciones fuera de término.</div>
-        <?php else: ?>
-          <div class="data-table-scroll">
-            <table class="data-table">
-              <thead><tr><th>FECHA</th><th>ALUMNO</th><th>CURSO / MATERIA</th><th>MOTIVO</th><th>ENVIADA POR</th><th>ACCIONES</th></tr></thead>
-              <tbody>
-                <?php $tiposJust = ['medica' => 'Médica', 'personal' => 'Personal', 'academica' => 'Académica', 'otro' => 'Otro'];
-                foreach ($portal['justificacionesFueraDeTermino'] as $j): ?>
-                  <tr id="justificacion-ft-<?= (int) $j['id'] ?>">
-                    <td><?= e(date('d/m/Y', strtotime($j['fecha']))) ?></td>
-                    <td><?= e($j['alumno_apellido'] . ', ' . $j['alumno_nombre']) ?></td>
-                    <td><?= e($j['anio'] . '° ' . $j['division'] . '° – ' . $j['materia_nombre']) ?></td>
-                    <td><?= e($tiposJust[$j['tipo']] ?? (string) $j['tipo']) ?>: <?= e($j['motivo']) ?></td>
-                    <td><?= e($j['enviado_apellido'] . ', ' . $j['enviado_nombre']) ?></td>
-                    <td class="acciones-justificacion-ft" style="white-space:nowrap;">
-                      <button class="btn-primary-sm" style="padding:6px 12px;" onclick="resolverJustificacionFT(<?= (int) $j['id'] ?>, 'aprobar')">Aprobar</button>
-                      <button class="btn-outline" style="padding:6px 12px;" onclick="resolverJustificacionFT(<?= (int) $j['id'] ?>, 'rechazar')">Rechazar</button>
-                    </td>
-                  </tr>
-                <?php endforeach; ?>
-              </tbody>
-            </table>
-          </div>
-        <?php endif; ?>
-      </div>
-
-      <div class="data-table-container">
-        <div style="padding:16px 20px 0;">
-          <div style="font-weight:700; margin-bottom:4px;">Registros de asistencia</div>
-          <div style="font-size:12px; color:var(--gris-texto);">Elegí el curso y, si querés, la fecha. Los registros de meses abiertos los corrige el preceptor; acá se corrigen los de meses cerrados. Se puede anular cualquier registro.</div>
-        </div>
-        <div class="table-header barra-filtros">
-          <select class="filter-input" id="correcciones-curso">
-            <option value="">Elegí un curso</option>
-            <?php foreach ($portal['cursosTodos'] as $c): ?>
-              <option value="<?= (int) $c['id'] ?>"><?= e($c['anio'] . '° ' . $c['division'] . '°') ?></option>
-            <?php endforeach; ?>
-          </select>
-          <input type="date" class="filter-input" id="correcciones-fecha" style="padding-right: 12px; appearance: auto;">
-          <div class="barra-filtros__acciones-derecha">
-            <button class="btn-primary-sm" id="btn-buscar-correcciones" onclick="buscarRegistrosCorreccion()">BUSCAR</button>
-          </div>
-        </div>
-        <div class="data-table-scroll">
-          <table class="data-table">
-            <thead><tr><th>FECHA</th><th>MATERIA</th><th>PRECEPTOR</th><th>ESTADO</th><th>ACCIONES</th></tr></thead>
-            <tbody id="correcciones-tbody">
-              <tr><td colspan="5" style="text-align:center;color:var(--gris-texto)">Elegí un curso para ver sus registros.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
     <!-- ===== COMUNICADOS (los publica el Directivo) ===== -->
     <section class="seccion" id="seccion-comunicados">
       <div class="page-header">
@@ -1126,4 +1020,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=22"></script>
+<script src="../public/assets/js/directivo.js?v=23"></script>

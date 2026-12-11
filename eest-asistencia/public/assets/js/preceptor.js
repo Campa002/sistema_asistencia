@@ -1567,7 +1567,10 @@ function renderJustificaciones() {
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px">'
       + '<div><div class="student-name">' + esc(j.alumno) + '</div>'
       + '<div style="font-size:12px;color:var(--gray-500)">' + esc(j.curso + ' — ' + j.materia + ' — ' + j.fecha) + '</div></div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
+      + (j.fueraDeTermino ? '<span class="status-badge danger" id="just-ft-' + j.id + '" title="Ausencia de antes del mes pasado">Fuera de término</span>' : '')
       + '<span class="status-badge ' + estadoInfo[1] + '" id="just-badge-' + j.id + '">' + estadoInfo[0] + '</span>'
+      + '</div>'
       + '</div>'
       + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + esc(etiquetasTipo[j.tipo] || j.tipo) + ':</b> ' + esc(j.motivo) + '</div>'
       + '<div style="font-size:11px;color:var(--gray-400);margin-bottom:10px">Enviado por ' + esc(j.enviadoPor) + '</div>'
@@ -1671,7 +1674,7 @@ function accionRetiro(r) {
     return '<span class="status-badge info">Retirado' + (r.horaRetiro ? ' a las ' + esc(r.horaRetiro) : '') + '</span>';
   }
   if (!r.editable) {
-    return '<span style="font-size:12px;color:var(--gray-400)">Mes cerrado</span>';
+    return '<span style="font-size:12px;color:var(--gray-400)">Clase anulada</span>';
   }
   if (r.estado === 'ausente' || r.estado === 'ausente_con_presente' || r.estado === 'justificado') {
     return '<span style="font-size:12px;color:var(--gray-400)">No estaba presente</span>';
