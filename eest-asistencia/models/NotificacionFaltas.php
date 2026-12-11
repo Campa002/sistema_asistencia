@@ -11,8 +11,10 @@ require_once __DIR__ . '/Matricula.php';
  * Matriz (decisión 3.3):
  *  - Cada llegada tarde (o ausente con presente) → tutor(es) vinculado(s).
  *  - 10 faltas (alerta_faltas_aviso) → tutor(es), alumno y preceptores del curso.
- *  - 20 faltas (alerta_faltas_acta)  → los anteriores + Directivo ("acta formal").
- *  - 28 faltas (maximo_faltas)       → los anteriores + Admin.
+ *  - 20 faltas (alerta_faltas_acta)  → segundo aviso, a los mismos destinatarios
+ *    y con el mismo texto que el de 10 ("Aviso de inasistencias"). La clave
+ *    conserva su nombre histórico; ya no hay actas de inasistencia.
+ *  - 28 faltas (maximo_faltas)       → los anteriores + Directivo + Admin.
  *
  * Cada alerta se guarda en `notificaciones` dirigida a cada destinatario
  * (usuario_destino_id) con una clave de deduplicación (clave_dedup), así un
@@ -68,14 +70,14 @@ class NotificacionFaltas {
         return Reporte::faltasTotalesAlumnos($alumnoIds, $ciclo);
     }
 
-    /** [umbral => etiqueta] según configuración. */
+    /** [nivel => faltas] según configuración: aviso, segundo_aviso y maximo. */
     public static function umbrales(): array {
         $u = [];
         $aviso = (float) ConfiguracionSistema::getValor('alerta_faltas_aviso', 10);
-        $acta = (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20);
+        $segundoAviso = (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20);
         $maximo = (float) ConfiguracionSistema::getValor('maximo_faltas', 28);
         if ($aviso > 0) $u['aviso'] = $aviso;
-        if ($acta > 0) $u['acta'] = $acta;
+        if ($segundoAviso > 0) $u['segundo_aviso'] = $segundoAviso;
         if ($maximo > 0) $u['maximo'] = $maximo;
         return $u;
     }
@@ -83,11 +85,11 @@ class NotificacionFaltas {
     /**
      * Advertencia del máximo de faltas (§16) para el panel del Alumno y el
      * del Padre/Tutor: el máximo es maximo_faltas y se destaca desde el
-     * umbral del acta (alerta_faltas_acta). Null si el máximo está en 0.
+     * segundo aviso (alerta_faltas_acta). Null si el máximo está en 0.
      */
     public static function advertencia(float $faltas): ?array {
         $u = self::umbrales();
-        return CalculadoraFaltas::advertenciaFaltas($faltas, $u['maximo'] ?? 0.0, $u['acta'] ?? 0.0);
+        return CalculadoraFaltas::advertenciaFaltas($faltas, $u['maximo'] ?? 0.0, $u['segundo_aviso'] ?? 0.0);
     }
 
     private static function avisarUmbrales(PDO $db, array $alumno, int $creadoPor): void {
@@ -112,12 +114,10 @@ class NotificacionFaltas {
             $destinatarios = self::destinatariosUmbral($db, $alumnoId, $nivel, $ciclo);
             $nombre = trim($alumno['apellido'] . ', ' . $alumno['nombre'], ', ');
             [$titulo, $texto, $prioridad] = match ($nivel) {
-                'acta' => ["Alerta de inasistencias para acta formal: $nombre",
-                           "$nombre alcanzó " . self::num($umbral) . " faltas en el ciclo $ciclo (total: " . self::num($faltas) . "). Corresponde labrar el acta formal de inasistencias.",
-                           'alta'],
                 'maximo' => ["Máximo de faltas alcanzado: $nombre",
                              "$nombre alcanzó el máximo permitido de " . self::num($umbral) . " faltas en el ciclo $ciclo (total: " . self::num($faltas) . "). Para seguir cursando como alumno regular hay que pedir una extensión a los directivos.",
                              'urgente'],
+                // aviso (10) y segundo_aviso (20): mismo texto y destinatarios.
                 default => ["Aviso de inasistencias: $nombre",
                             "$nombre lleva " . self::num($faltas) . " faltas en el ciclo $ciclo (se alcanzó el aviso de " . self::num($umbral) . ").",
                             'normal'],
@@ -132,8 +132,9 @@ class NotificacionFaltas {
     }
 
     /**
-     * Destinatarios de un umbral. aviso: tutores + alumno + preceptores del
-     * curso; acta: + directivos; maximo: + admins. Solo usuarios activos.
+     * Destinatarios de un umbral. aviso y segundo_aviso: tutores + alumno +
+     * preceptores del curso; maximo: + directivos + admins. Solo usuarios
+     * activos.
      */
     private static function destinatariosUmbral(PDO $db, int $alumnoId, string $nivel, int $ciclo): array {
         $lista = [];
@@ -159,10 +160,8 @@ class NotificacionFaltas {
         $stmt->execute([$alumnoId, $ciclo]);
         $agregar($stmt->fetchAll(PDO::FETCH_ASSOC));
 
-        if ($nivel === 'acta' || $nivel === 'maximo') {
-            $agregar($db->query("SELECT id, rol, nombre, apellido, email FROM usuarios WHERE rol = 'directivo' AND estado = 'activo'")->fetchAll(PDO::FETCH_ASSOC));
-        }
         if ($nivel === 'maximo') {
+            $agregar($db->query("SELECT id, rol, nombre, apellido, email FROM usuarios WHERE rol = 'directivo' AND estado = 'activo'")->fetchAll(PDO::FETCH_ASSOC));
             $agregar($db->query("SELECT id, rol, nombre, apellido, email FROM usuarios WHERE rol = 'admin' AND estado = 'activo'")->fetchAll(PDO::FETCH_ASSOC));
         }
         return array_values($lista);

@@ -109,8 +109,13 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 ## 7. Alertas 10 / 20 / 28
 - [ ] Cargar ausencias hasta superar 10, 20 y 28 faltas (o bajar los
   umbrales en Configuración para probar rápido).
-- [ ] 10 → tutor, alumno y preceptor; 20 → también Directivo;
-  28 → también Admin (Dashboard).
+- [ ] 10 y 20 → tutor, alumno y preceptor, con el texto "Aviso de
+  inasistencias: <alumno>" / "<alumno> lleva X faltas en el ciclo <año>
+  (se alcanzó el aviso de N)." y prioridad normal; al Directivo no le
+  llega el de 20. 28 → también Directivo y Admin (Dashboard).
+- [ ] En ninguna pantalla aparece "acta" (advertencias del Alumno y del
+  Padre/Tutor, Reportes del Admin, CSV y PDF). Admin → Configuración
+  muestra "Faltas para el segundo aviso de inasistencias".
 - [ ] Panel del Directivo → "Asistencia de hoy": Presentes, Ausentes,
   Llegadas tarde y Retiros anticipados de toda la escuela, contando cada
   alumno una vez (un alumno ausente en una materia y presente en otra

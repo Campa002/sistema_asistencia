@@ -240,7 +240,7 @@ Matriz prevista:
 
 - cada llegada tarde: aviso al Padre/Tutor;
 - 10 faltas: advertencia;
-- 20 faltas: alerta para acta formal;
+- 20 faltas: segundo aviso de inasistencias (los mismos destinatarios que el de 10);
 - 28 faltas: notificación de máximo permitido.
 
 Se actualizan mediante polling simple.

@@ -37,7 +37,7 @@ $nombres_tabla = ['usuarios' => 'Usuarios', 'registros_asistencia' => 'Asistenci
     'notificaciones' => 'Comunicados', 'mensajes' => 'Mensajes', 'conversaciones' => 'Mensajes', 'configuracion_sistema' => 'Ajustes',
     'backups_registro' => 'Copias de seguridad', 'cierres_mensuales' => 'Cierre mensual', 'resumen_asistencia_diaria' => 'Asistencia',
     'alumno_cursos' => 'Inscripciones', 'vinculaciones' => 'Familias', 'solicitudes_acceso' => 'Solicitudes',
-    'reemplazos_preceptores' => 'Reemplazos', 'retiros_anticipados' => 'Retiros', 'actas_inasistencia' => 'Actas'];
+    'reemplazos_preceptores' => 'Reemplazos', 'retiros_anticipados' => 'Retiros'];
 $nombre_accion = fn(string $a) => ucfirst(mb_strtolower(str_replace('_', ' ', $a)));
 
 /** Un campo de ajuste (etiqueta, control y ayuda). */

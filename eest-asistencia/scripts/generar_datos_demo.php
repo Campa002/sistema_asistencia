@@ -3,7 +3,7 @@
  * Genera los datos de demostración de todo el ciclo lectivo: alumnos y
  * familias ficticios en todos los cursos, y la asistencia día por día
  * desde el inicio de clases hasta ayer, con justificaciones, retiros,
- * alertas, actas, cierres de mes, correcciones de la Dirección, mensajes,
+ * alertas, cierres de mes, correcciones de la Dirección, mensajes,
  * comunicados y reemplazos.
  *
  * Uso (desde la carpeta eest-asistencia):
@@ -131,7 +131,7 @@ echo "Llegadas tarde / aus. c/pres.:   {$fmt($r['tardes'])} / {$fmt($r['ausente_
 echo "Retiros anticipados:             {$fmt($r['retiros'])}\n";
 echo "Justificaciones:                 {$lista($r['justificaciones'])}\n";
 echo "  pendientes de meses cerrados:  {$r['justificaciones_mes_cerrado']}\n";
-echo "Alertas / actas:                 {$fmt($r['alertas'])} / {$r['actas']}\n";
+echo "Alertas:                         {$fmt($r['alertas'])}\n";
 echo "Meses cerrados:                  " . ($r['cierres'] ? implode(', ', $r['cierres']) : '-') . "\n";
 echo "Registros corregidos:            {$r['correcciones']}\n";
 echo "Conversaciones / mensajes:       {$r['conversaciones']} / {$r['mensajes']}\n";

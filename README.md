@@ -158,12 +158,12 @@ Con la base recién importada (datos hasta el 3/12/2026):
 
 | Para mostrar | Usuario | Qué se ve |
 |---|---|---|
-| Alumno con más de 28 faltas | `tomas.ferreyra@alumnos.eest1.edu.ar` (2° 2ª, Ciclo Básico) | 35,25 faltas: aviso de máximo alcanzado, alertas de 10, 20 y 28 y acta labrada. Es el primero del ranking de Reportes. |
-| Alumno con 20 faltas | `ciro.benitez@alumnos.eest1.edu.ar` (4° 3ª, Electrónica, turno tarde) | Exactamente 20 faltas: advertencia de faltas y acta de 20. |
+| Alumno con más de 28 faltas | `tomas.ferreyra@alumnos.eest1.edu.ar` (2° 2ª, Ciclo Básico) | 35,25 faltas: aviso de máximo alcanzado, alertas de 10, 20 y 28. Es el primero del ranking de Reportes. |
+| Alumno con 20 faltas | `ciro.benitez@alumnos.eest1.edu.ar` (4° 3ª, Electrónica, turno tarde) | Exactamente 20 faltas: advertencia de faltas y segundo aviso. |
 | Tutor con dos hijos | `leonardo.ramos@familias.eest1.edu.ar` | Dylan (1° 1ª) y Gonzalo Ramos (3° 1ª): elige el hijo en su panel. |
 | Tutor de un alumno con muchas faltas | `ines.nunez@familias.eest1.edu.ar` | Madre de Tomás Ferreyra: ve el aviso de máximo y las justificaciones enviadas. |
 | Curso con más ausentismo | Admin → Reportes → Ciclo lectivo | 2° 2ª Ciclo Básico (5,8 % de ausentismo) encabeza el ranking de cursos. |
-| Alertas y actas | `directivo@eest1.edu.ar` | Alumnos con 10, 20 y 28 faltas del ciclo y las actas labradas. |
+| Alertas | `preceptor@eest1.edu.ar` | Avisos de 10 y 20 faltas y del máximo de 28 de los alumnos de sus cursos. |
 | Comunicados sin leer | `lucas.alumno@eest1.edu.ar`, `carlos.padre@eest1.edu.ar` y `preceptor.demo@eest1.edu.ar` | Contador de la campana con avisos sin leer y la tarjeta "Avisos recientes" en el Inicio ("Credencial escolar obligatoria" para el alumno y el tutor, "Asistencia de diciembre" para el preceptor). Al abrir un aviso (o tocar "Marcar como leída") baja el contador y la notificación deja de verse en la lista por defecto (No leídas); "Ver todos" lleva a Notificaciones con el filtro Comunicados. |
 
 Los números cambian si la demo se actualiza hasta otra fecha (ver abajo).

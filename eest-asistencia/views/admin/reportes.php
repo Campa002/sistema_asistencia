@@ -344,7 +344,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                                 <th class="th-tabla num" data-tipo="numero" aria-sort="descending"><button type="button">Ausentismo ▼</button></th>
                                 <th class="th-tabla num" data-tipo="numero"><button type="button">Tardes</button></th>
                                 <th class="th-tabla num" data-tipo="numero"><button type="button">Retiros</button></th>
-                                <th class="th-tabla num" data-tipo="numero"><button type="button">Con <?= e($n($ind['umbrales']['acta']['umbral'] ?? 20)) ?>+</button></th>
+                                <th class="th-tabla num" data-tipo="numero"><button type="button">Con <?= e($n($ind['umbrales']['segundo_aviso']['umbral'] ?? 20)) ?>+</button></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -359,7 +359,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                                     <td class="num" data-valor="<?= $c['porcentaje_ausentismo'] ?>"><strong><?= e($n($c['porcentaje_ausentismo'])) ?>%</strong></td>
                                     <td class="num" data-valor="<?= $c['tardes'] ?>"><?= $c['tardes'] ?></td>
                                     <td class="num" data-valor="<?= $c['retiros'] ?>"><?= $c['retiros'] ?></td>
-                                    <td class="num" data-valor="<?= $c['alumnos_acta'] ?>"><?= $c['alumnos_acta'] ?></td>
+                                    <td class="num" data-valor="<?= $c['alumnos_segundo_aviso'] ?>"><?= $c['alumnos_segundo_aviso'] ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

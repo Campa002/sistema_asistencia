@@ -10,8 +10,8 @@ class ConfiguracionSistema {
     public const AJUSTES = [
         'ciclo_lectivo_actual' => ['etiqueta' => 'Año lectivo en curso', 'ayuda' => 'El año que usan la toma de asistencia, las inscripciones y los reportes. Cambialo solo cuando empieza un nuevo año escolar.'],
         'alerta_faltas_aviso'  => ['etiqueta' => 'Faltas para el primer aviso', 'ayuda' => 'Al llegar a esta cantidad de faltas en el año, el sistema avisa al alumno, a su familia y a los preceptores del curso.'],
-        'alerta_faltas_acta'   => ['etiqueta' => 'Faltas para labrar acta', 'ayuda' => 'Además de los anteriores, se avisa a la Dirección para que labre el acta.'],
-        'maximo_faltas'        => ['etiqueta' => 'Máximo de faltas por año', 'ayuda' => 'Al llegar a este número también se avisa a Administración.'],
+        'alerta_faltas_acta'   => ['etiqueta' => 'Faltas para el segundo aviso de inasistencias', 'ayuda' => 'Al llegar a esta cantidad de faltas en el año, el sistema vuelve a avisar al alumno, a su familia y a los preceptores del curso.'],
+        'maximo_faltas'        => ['etiqueta' => 'Máximo de faltas por año', 'ayuda' => 'Al llegar a este número también se avisa a la Dirección y a Administración.'],
         'regla_15_minutos'     => ['etiqueta' => 'Regla de los 15 minutos', 'ayuda' => 'Si está activada, el alumno que llega más de 15 minutos tarde queda como ausente con presente.'],
         'mantenimiento_modo'   => ['etiqueta' => 'Modo mantenimiento', 'ayuda' => 'Mientras está activado, solo Administración puede entrar; el resto ve un aviso de mantenimiento.'],
         'mysqldump_path'       => ['etiqueta' => 'Programa mysqldump (opcional)', 'ayuda' => 'Dejalo vacío: el sistema lo encuentra solo. Completalo solo si el soporte técnico te indica la ubicación (lo usa el script que genera el SQL completo).', 'avanzado' => true],

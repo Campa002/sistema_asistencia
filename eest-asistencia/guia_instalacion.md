@@ -109,8 +109,8 @@ Casos para mostrar (datos hasta el 3/12/2026):
 
 | Para mostrar | Email | Qué se ve |
 |---|---|---|
-| Alumno con más de 28 faltas | `tomas.ferreyra@alumnos.eest1.edu.ar` | 35,25 faltas en 2° 2ª: aviso de máximo y acta. |
-| Alumno con 20 faltas | `ciro.benitez@alumnos.eest1.edu.ar` | 20 faltas en 4° 3ª: advertencia y acta de 20. |
+| Alumno con más de 28 faltas | `tomas.ferreyra@alumnos.eest1.edu.ar` | 35,25 faltas en 2° 2ª: aviso de máximo. |
+| Alumno con 20 faltas | `ciro.benitez@alumnos.eest1.edu.ar` | 20 faltas en 4° 3ª: advertencia y segundo aviso. |
 | Tutor con dos hijos | `leonardo.ramos@familias.eest1.edu.ar` | Dylan (1° 1ª) y Gonzalo Ramos (3° 1ª). |
 | Curso con más ausentismo | Admin → Reportes | 2° 2ª Ciclo Básico encabeza el ranking de cursos. |
 
@@ -161,7 +161,7 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
 - **MySQL no inicia:** el puerto 3306 está ocupado.
 - **Página en blanco o error de base:** revisar que la base se llame
   `eest_asistencia` y que se haya importado `sql/eest_asistencia.sql`.
-- **"Table ... doesn't exist" (retiros_anticipados, actas_inasistencia):**
+- **"Table ... doesn't exist" (retiros_anticipados):**
   la base es de una versión anterior: importar `sql/updates.sql`.
 - **CSS o JS viejos:** recargar con `Ctrl + F5`.
 - Si después de actualizar el sistema se ve igual que antes: F12 → Application → Clear site data, y recargar con Ctrl+F5.

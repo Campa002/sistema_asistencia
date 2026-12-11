@@ -182,10 +182,10 @@ class AdminReportesController {
 
         $fila([]);
         $fila(['Ranking de cursos']);
-        $fila(['Curso', 'Especialidad', 'Turno', 'Días con clase', 'Alumnos', 'Faltas', 'Asistencia %', 'Ausentismo %', 'Llegadas tarde', 'Retiros', 'Alumnos con acta']);
+        $fila(['Curso', 'Especialidad', 'Turno', 'Días con clase', 'Alumnos', 'Faltas', 'Asistencia %', 'Ausentismo %', 'Llegadas tarde', 'Retiros', 'Alumnos con ' . self::num(NotificacionFaltas::umbrales()['segundo_aviso'] ?? 20) . '+ faltas']);
         foreach ($t['ranking_cursos'] as $c) {
             $fila([$c['division'] . '°', $c['especialidad'] ?? '-', ucfirst((string) $c['turno']), $c['dias_con_clase'], $c['alumnos'],
-                   $n($c['faltas']), $n($c['porcentaje']), $n($c['porcentaje_ausentismo']), $c['tardes'], $c['retiros'], $c['alumnos_acta']]);
+                   $n($c['faltas']), $n($c['porcentaje']), $n($c['porcentaje_ausentismo']), $c['tardes'], $c['retiros'], $c['alumnos_segundo_aviso']]);
         }
 
         $g = $t['graficos'];
@@ -245,8 +245,8 @@ class AdminReportesController {
         foreach ($d['retiros'] as $re) $fila([self::fecha($re['fecha']), substr((string) $re['hora_retiro'], 0, 5), $re['materia'] ?? '-', $re['motivo'], self::quienRetiro($re)]);
         $fila([]);
         $fila(['Alertas de faltas del ciclo']);
-        $fila(['Umbral', 'Aviso', 'Acta']);
-        foreach ($d['alertas'] as $al) $fila([self::num($al['umbral']) . ' faltas', $al['avisado'] ? self::fecha($al['avisado']) : '-', self::textoActa($al['acta'])]);
+        $fila(['Umbral', 'Aviso']);
+        foreach ($d['alertas'] as $al) $fila([self::num($al['umbral']) . ' faltas', self::fecha($al['avisado'])]);
         $fila([]);
         $fila(['Asistencia día por día']);
         $fila(['Fecha', 'Estado']);
@@ -374,12 +374,12 @@ class AdminReportesController {
         // Ranking de cursos
         $html .= '<h2>Ranking de cursos (de mayor a menor ausentismo)</h2><table><thead><tr><th>Curso</th><th>Especialidad</th><th>Turno</th>'
             . '<th class="num">Días</th><th class="num">Alumnos</th><th class="num">Faltas</th><th class="num">Asist. %</th><th class="num">Ausent. %</th>'
-            . '<th class="num">Tardes</th><th class="num">Retiros</th><th class="num">Con acta</th></tr></thead><tbody>';
+            . '<th class="num">Tardes</th><th class="num">Retiros</th><th class="num">Con ' . $h(self::num(NotificacionFaltas::umbrales()['segundo_aviso'] ?? 20)) . '+</th></tr></thead><tbody>';
         foreach ($t['ranking_cursos'] as $c) {
             $html .= '<tr><td>' . $h($c['division'] . '°') . '</td><td>' . $h($c['especialidad'] ?? '-') . '</td><td>' . $h(ucfirst((string) $c['turno'])) . '</td>'
                 . '<td class="num">' . $c['dias_con_clase'] . '</td><td class="num">' . $c['alumnos'] . '</td><td class="num">' . $h(self::num($c['faltas'])) . '</td>'
                 . '<td class="num">' . $h(self::num($c['porcentaje'])) . '</td><td class="num">' . $h(self::num($c['porcentaje_ausentismo'])) . '</td>'
-                . '<td class="num">' . $c['tardes'] . '</td><td class="num">' . $c['retiros'] . '</td><td class="num">' . $c['alumnos_acta'] . '</td></tr>';
+                . '<td class="num">' . $c['tardes'] . '</td><td class="num">' . $c['retiros'] . '</td><td class="num">' . $c['alumnos_segundo_aviso'] . '</td></tr>';
         }
         if (!$t['ranking_cursos']) $html .= '<tr><td colspan="11" class="vacio">Sin tomas en el período.</td></tr>';
         $html .= '</tbody></table>';
@@ -418,9 +418,9 @@ class AdminReportesController {
 
         $html .= '<h2>Alertas de faltas del ciclo</h2>';
         if ($d['alertas']) {
-            $html .= '<table><thead><tr><th>Umbral</th><th>Aviso a la familia</th><th>Acta</th></tr></thead><tbody>';
+            $html .= '<table><thead><tr><th>Umbral</th><th>Aviso a la familia</th></tr></thead><tbody>';
             foreach ($d['alertas'] as $al) {
-                $html .= '<tr><td>' . $h(self::num($al['umbral'])) . ' faltas</td><td>' . $h($al['avisado'] ? self::fecha($al['avisado']) : '-') . '</td><td>' . $h(self::textoActa($al['acta'])) . '</td></tr>';
+                $html .= '<tr><td>' . $h(self::num($al['umbral'])) . ' faltas</td><td>' . $h(self::fecha($al['avisado'])) . '</td></tr>';
             }
             $html .= '</tbody></table>';
         } else {
@@ -683,11 +683,6 @@ class AdminReportesController {
         if ((int) ($r['es_mayor_edad'] ?? 0) === 1) return 'Se retiró solo (mayor de edad)';
         $nombre = trim(($r['adulto_nombre'] ?? '') . ' ' . ($r['adulto_apellido'] ?? ''));
         return $nombre !== '' ? $nombre . (!empty($r['adulto_dni']) ? ' (DNI ' . $r['adulto_dni'] . ')' : '') : '-';
-    }
-
-    public static function textoActa(?array $acta): string {
-        if (!$acta) return '-';
-        return 'Labrada el ' . self::fecha($acta['realizada_en']) . (trim(($acta['nombre'] ?? '') . ($acta['apellido'] ?? '')) !== '' ? ' por ' . trim($acta['nombre'] . ' ' . $acta['apellido']) : '');
     }
 
     private static function enPeriodo(string $fecha, ?array $periodo): bool {

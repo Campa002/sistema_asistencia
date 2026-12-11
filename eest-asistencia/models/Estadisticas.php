@@ -345,14 +345,14 @@ class Estadisticas {
         $conteos = self::conteosAgrupados($f, 'reg.curso_id');
         $porCurso = Reporte::faltasPorCursoYAlumno($f);
         $umbrales = NotificacionFaltas::umbrales();
-        $acta = (float) ($umbrales['acta'] ?? 20);
+        $segundoAviso = (float) ($umbrales['segundo_aviso'] ?? 20);
         $filas = [];
         foreach (Reporte::asistenciaPorCurso($f) as $c) {
             $id = $c['curso_id'];
             $filas[] = $c + [
                 'tardes' => $conteos[$id]['tardes'] ?? 0,
                 'retiros' => $conteos[$id]['retiros'] ?? 0,
-                'alumnos_acta' => count(array_filter($porCurso[$id] ?? [], fn($a) => $a['faltas'] >= $acta)),
+                'alumnos_segundo_aviso' => count(array_filter($porCurso[$id] ?? [], fn($a) => $a['faltas'] >= $segundoAviso)),
             ];
         }
         usort($filas, fn($a, $b) => [$b['porcentaje_ausentismo'], $a['division']] <=> [$a['porcentaje_ausentismo'], $b['division']]);
@@ -434,7 +434,7 @@ class Estadisticas {
         ];
     }
 
-    /** Umbrales de faltas alcanzados en el ciclo, cuándo se avisó y si hay acta. */
+    /** Umbrales de faltas avisados en el ciclo y cuándo se avisó. */
     private static function alertasAlumno(int $alumnoId, int $ciclo): array {
         $db = Database::getConnection();
         $stmt = $db->prepare("SELECT clave_dedup, MIN(created_at) AS fecha FROM notificaciones
@@ -445,18 +445,11 @@ class Estadisticas {
             $umbral = (float) substr($r['clave_dedup'], strrpos($r['clave_dedup'], ':') + 1);
             $avisos[(string) $umbral] = $r['fecha'];
         }
-        $stmt = $db->prepare("SELECT a.umbral, a.realizada_en, a.observaciones, u.nombre, u.apellido
-                              FROM actas_inasistencia a LEFT JOIN usuarios u ON u.id = a.realizada_por
-                              WHERE a.alumno_id = ? AND a.ciclo_lectivo = ?");
-        $stmt->execute([$alumnoId, $ciclo]);
-        $actas = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $a) $actas[(string) (float) $a['umbral']] = $a;
-
         $lista = [];
         foreach (NotificacionFaltas::umbrales() as $nivel => $valor) {
             $k = (string) (float) $valor;
-            if (!isset($avisos[$k]) && !isset($actas[$k])) continue;
-            $lista[] = ['nivel' => $nivel, 'umbral' => (float) $valor, 'avisado' => $avisos[$k] ?? null, 'acta' => $actas[$k] ?? null];
+            if (!isset($avisos[$k])) continue;
+            $lista[] = ['nivel' => $nivel, 'umbral' => (float) $valor, 'avisado' => $avisos[$k]];
         }
         return $lista;
     }

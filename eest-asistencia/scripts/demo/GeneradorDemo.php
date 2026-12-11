@@ -349,7 +349,7 @@ class GeneradorDemo {
 
         foreach (['notificaciones', 'notificaciones_leidas', 'mensajes', 'conversaciones', 'conversacion_participantes',
                   'justificaciones', 'retiros_anticipados', 'historial_cambios_asistencia', 'auditoria_asistencias',
-                  'detalles_asistencia', 'registros_asistencia', 'resumen_asistencia_diaria', 'actas_inasistencia',
+                  'detalles_asistencia', 'registros_asistencia', 'resumen_asistencia_diaria',
                   'reemplazos_preceptores', 'cierres_mensuales', 'vinculaciones', 'solicitudes_acceso', 'alumno_cursos',
                   'log_actividad', 'backups_registro', 'preceptor_cursos'] as $tabla) {
             $this->db->exec("ALTER TABLE $tabla AUTO_INCREMENT = 1");
@@ -583,7 +583,6 @@ class GeneradorDemo {
             }
             $this->resolverJustificaciones($fecha);
             $this->enviarJustificaciones($fecha);
-            $this->actas($fecha);
             $this->mensajes($fecha);
             $this->lecturas($fecha);
             $this->cerrarReemplazos($fecha);
@@ -893,7 +892,7 @@ class GeneradorDemo {
     }
 
     // ------------------------------------------------------------------
-    // Cierres, correcciones y actas
+    // Cierres y correcciones
     // ------------------------------------------------------------------
 
     /** El Admin cierra cada mes (marzo a octubre) el tercer día de clases del mes siguiente. */
@@ -945,33 +944,6 @@ class GeneradorDemo {
             if (!Asistencia::updateRegistro((int) $c['registro_id'], ['alumnos' => [(int) $c['alumno_id'] => $a]], $directivo, $motivo)) {
                 throw new RuntimeException('No se pudo guardar la corrección.');
             }
-        }
-    }
-
-    private const OBSERVACIONES_ACTA = [
-        'Se citó a la familia y se firmó el acta en Dirección.',
-        'Asistió la madre. Se acordó un seguimiento semanal con preceptoría.',
-        'Asistió el padre. Se informó el régimen de asistencia y se firmó el acta.',
-        'Se firmó el acta con el tutor. El alumno se compromete a regularizar la asistencia.',
-        null,
-    ];
-
-    private function actas(string $fecha): void {
-        $stmt = $this->db->prepare("SELECT n.alumno_id, MIN(n.created_at) AS creada FROM notificaciones n
-                                    WHERE n.clave_dedup LIKE ? AND n.alumno_id IS NOT NULL
-                                      AND NOT EXISTS (SELECT 1 FROM actas_inasistencia a WHERE a.alumno_id = n.alumno_id AND a.ciclo_lectivo = ?)
-                                    GROUP BY n.alumno_id ORDER BY n.alumno_id");
-        $umbral = (float) ConfiguracionSistema::getValor('alerta_faltas_acta', 20);
-        $stmt->execute(['faltas:%:' . $this->ciclo . ':' . (int) $umbral, $this->ciclo]);
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $f) {
-            $aid = (int) $f['alumno_id'];
-            if (!$this->r->si("acta|$aid", 0.65)) continue;
-            $dia = $this->diaHabil(substr($f['creada'], 0, 10), $this->r->entero("acta-dia|$aid", 2, 8));
-            if ($dia === null || $dia > $fecha) continue;
-            $this->reloj($fecha, sprintf('11:%02d', $this->r->entero("acta-min|$aid", 0, 59)));
-            $this->db->prepare("INSERT INTO actas_inasistencia (alumno_id, ciclo_lectivo, umbral, realizada_por, observaciones) VALUES (?, ?, ?, ?, ?)")
-                ->execute([$aid, $this->ciclo, $umbral, $this->r->elegir("acta-quien|$aid", [$this->u['directivo_demo'], $this->u['directora']]),
-                           $this->r->elegir("acta-obs|$aid", self::OBSERVACIONES_ACTA)]);
         }
     }
 
@@ -1405,7 +1377,7 @@ class GeneradorDemo {
     /** Tablas con datos de la demo (para la huella y el tamaño). */
     public const TABLAS_DEMO = ['usuarios', 'alumno_cursos', 'vinculaciones', 'solicitudes_acceso', 'preceptor_cursos',
         'registros_asistencia', 'detalles_asistencia', 'resumen_asistencia_diaria', 'auditoria_asistencias',
-        'historial_cambios_asistencia', 'justificaciones', 'retiros_anticipados', 'actas_inasistencia', 'cierres_mensuales',
+        'historial_cambios_asistencia', 'justificaciones', 'retiros_anticipados', 'cierres_mensuales',
         'notificaciones', 'notificaciones_leidas', 'conversaciones', 'conversacion_participantes', 'mensajes',
         'reemplazos_preceptores', 'configuracion_sistema', 'log_actividad', 'backups_registro'];
 
@@ -1462,7 +1434,6 @@ class GeneradorDemo {
             'justificaciones' => $this->db->query("SELECT estado, COUNT(*) FROM justificaciones GROUP BY estado ORDER BY estado")->fetchAll(PDO::FETCH_KEY_PAIR),
             'justificaciones_mes_cerrado' => count(Asistencia::justificacionesPendientesMesCerrado(1000)),
             'alertas' => (int) $this->contar("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'alerta'"),
-            'actas' => (int) $this->contar("SELECT COUNT(*) FROM actas_inasistencia"),
             'cierres' => $this->db->query("SELECT mes FROM cierres_mensuales WHERE anio = $c ORDER BY mes")->fetchAll(PDO::FETCH_COLUMN),
             'correcciones' => (int) $this->contar("SELECT COUNT(*) FROM registros_asistencia WHERE estado = 'modificada'"),
             'conversaciones' => (int) $this->contar("SELECT COUNT(*) FROM conversaciones"),

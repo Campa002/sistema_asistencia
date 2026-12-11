@@ -120,7 +120,7 @@ reemplaza todas las tablas.
 | Tabla `retiros_anticipados` | Motivo, mayor/menor de edad, adulto que retira (nombre, apellido, DNI), observaciones y quién registró cada retiro. |
 | `notificaciones.usuario_destino_id`, `alumno_id`, `clave_dedup` (+ índice único) | Alertas dirigidas a un usuario puntual y sin repetir. |
 | Claves `alerta_faltas_aviso` (10) y `alerta_faltas_acta` (20) | Umbrales de alerta editables en Admin → Configuración (28 sigue siendo `maximo_faltas`). |
-| Tabla `actas_inasistencia` | El Directivo registra que labró el acta de la alerta de 20 faltas. |
+| Tabla `actas_inasistencia` | Registraba el acta de la alerta de 20 faltas. La borra `actualizacion_2026_12b.sql`: las 20 faltas son un segundo aviso. |
 | Clave `mysqldump_path` | Ruta de mysqldump si `scripts/generar_sql_completo.php` no lo encuentra solo. |
 | Borra la clave `maximo_tardanzas` | Contradecía la regla de 0,25 por llegada tarde; no se usaba. |
 | Clave `alertas_tarde_desde` (uso interno) | Fecha y hora desde la que se avisan llegadas tarde: al aplicar `updates.sql` queda en "ahora menos 7 días", así no se avisa el historial viejo; después se avisa cada llegada tarde nueva aunque se cargue días más tarde. No se toca si ya existe. |

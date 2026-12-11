@@ -113,13 +113,12 @@ $d = $data['detalle'];
                 <?php if ($d['alertas']): ?>
                 <div class="data-table-scroll">
                     <table class="data-table tabla-compacta" id="tabla-alertas-alumno">
-                        <thead><tr><th class="th-tabla">Umbral</th><th class="th-tabla">Aviso a la familia</th><th class="th-tabla">Acta</th></tr></thead>
+                        <thead><tr><th class="th-tabla">Umbral</th><th class="th-tabla">Aviso a la familia</th></tr></thead>
                         <tbody>
                             <?php foreach ($d['alertas'] as $al): ?>
                                 <tr>
-                                    <td><span class="status-badge <?= $al['nivel'] === 'aviso' ? 'pending' : 'danger' ?>"><?= e($n($al['umbral'])) ?> faltas</span></td>
-                                    <td><?= e($al['avisado'] ? $R::fecha($al['avisado']) : '-') ?></td>
-                                    <td><?= e($R::textoActa($al['acta'])) ?></td>
+                                    <td><span class="status-badge <?= $al['nivel'] === 'maximo' ? 'danger' : 'pending' ?>"><?= e($n($al['umbral'])) ?> faltas</span></td>
+                                    <td><?= e($R::fecha($al['avisado'])) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
