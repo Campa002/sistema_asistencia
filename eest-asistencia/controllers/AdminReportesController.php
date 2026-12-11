@@ -80,7 +80,6 @@ class AdminReportesController {
                 'cursos' => Reporte::asistenciaPorCurso($f),
                 'dias_semana' => Estadisticas::faltasPorDiaSemana($f),
                 'materias' => Estadisticas::faltasPorMateria($f),
-                'turnos' => Estadisticas::principalVsContraturno($f),
                 'tramos' => Estadisticas::tramos($f),
             ],
             'ranking_cursos' => Estadisticas::rankingCursos($f),
@@ -201,11 +200,6 @@ class AdminReportesController {
         $fila(['Faltas por materia']);
         $fila(['Materia', 'Clases', 'Faltas', 'Asistencia %']);
         foreach ($g['materias'] as $m) $fila([$m['materia'], $m['clases'], $n($m['faltas']), $n($m['porcentaje'])]);
-        $fila([]);
-        $fila(['Turno principal y contraturno']);
-        $fila(['Turno', 'Faltas', 'Jornadas con toma']);
-        $fila(['Turno principal', $n($g['turnos']['principal']['faltas']), $g['turnos']['principal']['jornadas']]);
-        $fila(['Contraturno', $n($g['turnos']['contraturno']['faltas']), $g['turnos']['contraturno']['jornadas']]);
         $fila([]);
         $fila(['Alumnos por tramo de faltas']);
         $fila(['Tramo', 'Alumnos']);
@@ -358,10 +352,6 @@ class AdminReportesController {
             . '<div class="nota">La barra muestra las faltas de cada período; el texto, el % de asistencia y las faltas.</div></td>'
             . '<td class="col"><h2>Alumnos por tramo de faltas</h2>' . self::pdfBarras(
             array_map(fn($tr) => [$tr['tramo'] . ' faltas', $tr['alumnos'], (string) $tr['alumnos']], $g['tramos']), null, true)
-            . '<h2>Turno principal y contraturno</h2>' . self::pdfBarras([
-                ['Turno principal', $g['turnos']['principal']['faltas'], self::num($g['turnos']['principal']['faltas']) . ' faltas'],
-                ['Contraturno', $g['turnos']['contraturno']['faltas'], self::num($g['turnos']['contraturno']['faltas']) . ' faltas'],
-            ], null, true)
             . '<h2>Faltas por día de la semana</h2>' . self::pdfBarras(
             array_map(fn($d) => [$d['dia'], $d['promedio'], self::num($d['promedio']) . ' por día'], $g['dias_semana']), null, true)
             . '</td></tr></table>';

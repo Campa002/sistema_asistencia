@@ -254,23 +254,6 @@ class Estadisticas {
     }
 
     /**
-     * Faltas en el turno principal del curso y en el contraturno, con la
-     * cantidad de jornadas (alumno y día) con toma de cada uno.
-     */
-    public static function principalVsContraturno(array $f): array {
-        $filas = Reporte::agregarDias($f,
-            '(x.turno = c.turno) AS principal, COALESCE(SUM(x.faltas), 0) AS faltas, COUNT(*) AS jornadas',
-            '(x.turno = c.turno)', 'JOIN cursos c ON c.id = x.curso_id');
-        $res = ['principal' => ['faltas' => 0.0, 'jornadas' => 0], 'contraturno' => ['faltas' => 0.0, 'jornadas' => 0]];
-        foreach ($filas as $r) {
-            if ($r['principal'] === null) continue;
-            $k = (int) $r['principal'] === 1 ? 'principal' : 'contraturno';
-            $res[$k] = ['faltas' => round((float) $r['faltas'], 2), 'jornadas' => (int) $r['jornadas']];
-        }
-        return $res;
-    }
-
-    /**
      * Alumnos por tramo de faltas en el período (0–9, 10–19, 20–27, 28 o
      * más, según los umbrales configurados).
      * @return list<array{tramo: string, desde: float, alumnos: int}>

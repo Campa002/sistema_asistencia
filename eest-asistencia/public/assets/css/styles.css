@@ -2307,7 +2307,7 @@ textarea.form-control { resize: vertical; }
 .reportes-graficos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
 .reportes-grafico { margin: 0; padding: 22px; min-width: 0; grid-column: span 2; }
 .reportes-grafico--ancho { grid-column: 1 / -1; }
-#grafico-cursos, #grafico-materias { grid-column: span 3; }
+#grafico-cursos, #grafico-materias, #grafico-dias, #grafico-tramos { grid-column: span 3; }
 .reportes-grafico figcaption { margin-bottom: 12px; }
 .reportes-lienzo { position: relative; height: 260px; }
 .reportes-lienzo--cursos { height: 520px; }
@@ -2335,7 +2335,7 @@ textarea.form-control { resize: vertical; }
 .reportes-vacio-tabla { padding: 18px 24px; color: var(--support-gray); margin: 0; }
 @media (max-width: 1100px) {
   .reportes-graficos, .reportes-alumno-grilla { grid-template-columns: minmax(0, 1fr); }
-  .reportes-grafico, #grafico-cursos, #grafico-materias { grid-column: 1 / -1; }
+  .reportes-grafico, #grafico-cursos, #grafico-materias, #grafico-dias, #grafico-tramos { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
   .reportes-filtros { padding: 16px; }

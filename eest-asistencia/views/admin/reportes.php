@@ -235,10 +235,6 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     ['id' => 'dias', 'titulo' => 'Faltas por día de la semana',
                      'filas' => array_map(fn($d) => [$d['dia'], $n($d['promedio']), $n($d['faltas']), (string) $d['dias']], $g['dias_semana']),
                      'columnas' => ['Día', 'Promedio por día', 'Faltas', 'Días con clase']],
-                    ['id' => 'turnos', 'titulo' => 'Turno principal y contraturno',
-                     'filas' => [['Turno principal', $n($g['turnos']['principal']['faltas']), (string) $g['turnos']['principal']['jornadas']],
-                                 ['Contraturno', $n($g['turnos']['contraturno']['faltas']), (string) $g['turnos']['contraturno']['jornadas']]],
-                     'columnas' => ['Turno', 'Faltas', 'Jornadas con toma']],
                     ['id' => 'tramos', 'titulo' => 'Alumnos por tramo de faltas',
                      'filas' => array_map(fn($t) => [$t['tramo'] . ' faltas', (string) $t['alumnos']], $g['tramos']),
                      'columnas' => ['Tramo', 'Alumnos']],
@@ -378,7 +374,6 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     'cursos' => array_map(fn($c) => ['etiqueta' => $c['division'] . '°', 'especialidad' => $c['especialidad'], 'ausentismo' => $c['porcentaje_ausentismo']], $g['cursos']),
                     'materias' => $g['materias'],
                     'dias' => $g['dias_semana'],
-                    'turnos' => $g['turnos'],
                     'tramos' => $g['tramos'],
                 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
             </script>
@@ -389,4 +384,4 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
 <script src="<?= url('assets/js/detalle-dia.js?v=3') ?>"></script>
-<script src="<?= url('assets/js/reportes.js?v=1') ?>"></script>
+<script src="<?= url('assets/js/reportes.js?v=2') ?>"></script>

@@ -141,16 +141,6 @@
         }
       });
 
-    barras('chart-turnos',
-      ['Turno principal', 'Contraturno'],
-      [d.turnos.principal.faltas, d.turnos.contraturno.faltas],
-      {
-        tooltip: function (ctx) {
-          const t = ctx.dataIndex === 0 ? d.turnos.principal : d.turnos.contraturno;
-          return [fmt(t.faltas) + ' faltas', fmt(t.jornadas) + ' jornadas con toma'];
-        }
-      });
-
     barras('chart-tramos',
       d.tramos.map(function (t) { return t.tramo + ' faltas'; }),
       d.tramos.map(function (t) { return t.alumnos; }),

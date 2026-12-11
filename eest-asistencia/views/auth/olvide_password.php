@@ -5,7 +5,7 @@
  * AuthController::olvidePassword y models/SolicitudPassword.php). Con
  * ?enviada=1 muestra la confirmación.
  */
-$css_path = url('assets/css/styles.css?v=13');
+$css_path = url('assets/css/styles.css?v=14');
 $enviada = (string) ($_GET['enviada'] ?? '') === '1';
 ?>
 <!DOCTYPE html>

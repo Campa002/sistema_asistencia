@@ -373,8 +373,9 @@ Con `sql/eest_asistencia.sql` recién importado (todo el ciclo lectivo):
 - [ ] Las tarjetas muestran la variación contra el período anterior
   (este mes: el mismo tramo del mes pasado); con el ciclo lectivo, sin
   variación.
-- [ ] Los seis gráficos cargan sin errores y cada uno tiene "Ver datos"
-  con la tabla de los mismos números.
+- [ ] Los cinco gráficos cargan sin errores y cada uno tiene "Ver datos"
+  con la tabla de los mismos números. Ya no está el gráfico "Turno
+  principal y contraturno" (tampoco en el CSV ni en el PDF).
 - [ ] El ranking de alumnos se ordena por cada columna y pagina de a 25;
   el ranking de cursos se ordena tocando el encabezado. La suma de las
   faltas de los cursos es igual a la tarjeta "Faltas".
