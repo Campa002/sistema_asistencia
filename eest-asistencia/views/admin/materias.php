@@ -121,7 +121,7 @@ $filters = $data['filters'];
                                 <tr>
                                     <td style="padding: 16px 24px; font-size: 16px; font-weight: 700; color: #071D3A;"><?= e($materia['nombre']) ?></td>
                                     <td style="padding: 16px 24px; font-size: 14px; color: #6C757D;"><?= e($materia['abreviatura'] ?? '—') ?></td>
-                                    <td style="padding: 16px 24px; font-size: 14px; color: #6C757D;"><?= e($materia['especialidad_nombre'] ?? 'General') ?></td>
+                                    <td style="padding: 16px 24px; font-size: 14px; color: #6C757D;"><?= e(AdminMateriasController::textoEspecialidad($materia)) ?></td>
                                     <td style="padding: 16px 24px; font-size: 14px; color: #071D3A;"><?= $materia['anio_correspondiente'] ? e($materia['anio_correspondiente']) . '°' : '—' ?></td>
                                     <td class="celda">
                                         <span class="status-badge <?= $materia['activo'] == 1 ? 'active' : 'inactive' ?>">
@@ -180,7 +180,7 @@ $filters = $data['filters'];
                     </div>
                     <div>
                         <label class="form-label">Año correspondiente</label>
-                        <select name="anio_correspondiente" class="filter-input form-control">
+                        <select name="anio_correspondiente" id="create_anio_correspondiente" class="filter-input form-control" onchange="filtrarEspecialidadesMateria('create')">
                             <option value="">Sin especificar</option>
                             <?php for ($a = 1; $a <= 7; $a++): ?>
                                 <option value="<?= e($a) ?>"><?= e($a) ?>°</option>
@@ -190,10 +190,10 @@ $filters = $data['filters'];
                 </div>
                 <div class="mb-24">
                     <label class="form-label">Especialidad</label>
-                    <select name="especialidad_id" class="filter-input form-control">
+                    <select name="especialidad_id" id="create_especialidad_id" class="filter-input form-control">
                         <option value="">General (todas las especialidades)</option>
                         <?php foreach ($especialidades as $esp): ?>
-                            <option value="<?= e($esp['id']) ?>"><?= e($esp['nombre']) ?></option>
+                            <option value="<?= e($esp['id']) ?>" data-basico="<?= Curso::esCicloBasico($esp) ? '1' : '0' ?>"><?= e($esp['nombre']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -227,7 +227,7 @@ $filters = $data['filters'];
                     </div>
                     <div>
                         <label class="form-label">Año correspondiente</label>
-                        <select name="anio_correspondiente" id="edit_anio_correspondiente" class="filter-input form-control">
+                        <select name="anio_correspondiente" id="edit_anio_correspondiente" class="filter-input form-control" onchange="filtrarEspecialidadesMateria('edit')">
                             <option value="">Sin especificar</option>
                             <?php for ($a = 1; $a <= 7; $a++): ?>
                                 <option value="<?= e($a) ?>"><?= e($a) ?>°</option>
@@ -240,7 +240,7 @@ $filters = $data['filters'];
                     <select name="especialidad_id" id="edit_especialidad_id" class="filter-input form-control">
                         <option value="">General (todas las especialidades)</option>
                         <?php foreach ($especialidades as $esp): ?>
-                            <option value="<?= e($esp['id']) ?>"><?= e($esp['nombre']) ?></option>
+                            <option value="<?= e($esp['id']) ?>" data-basico="<?= Curso::esCicloBasico($esp) ? '1' : '0' ?>"><?= e($esp['nombre']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -268,6 +268,32 @@ function openEditModal(materia) {
     document.getElementById('edit_abreviatura').value = materia.abreviatura || '';
     document.getElementById('edit_anio_correspondiente').value = materia.anio_correspondiente || '';
     document.getElementById('edit_especialidad_id').value = materia.especialidad_id || '';
+    filtrarEspecialidadesMateria('edit');
     openModal('editModal');
+}
+
+// De 1° a 3° año solo Ciclo Básico (se elige solo). De 4° a 7°: Electrónica,
+// Programación o "Ambas especialidades" (sin especialidad), nunca Ciclo Básico.
+function filtrarEspecialidadesMateria(pref) {
+    const anio = parseInt(document.getElementById(pref + '_anio_correspondiente').value, 10) || 0;
+    const select = document.getElementById(pref + '_especialidad_id');
+    const opciones = Array.from(select.options);
+    opciones.forEach(function (op) {
+        let permitida = true;
+        if (anio >= 1 && anio <= 3) permitida = op.value !== '' && op.dataset.basico === '1';
+        else if (anio >= 4) permitida = op.value === '' || op.dataset.basico !== '1';
+        op.disabled = !permitida;
+        op.hidden = !permitida;
+    });
+    const ninguna = opciones.find(function (op) { return op.value === ''; });
+    if (ninguna) {
+        const nombres = opciones.filter(function (op) { return op.value && op.dataset.basico !== '1'; }).map(function (op) { return op.text; });
+        ninguna.text = anio >= 4 ? 'Ambas especialidades (' + nombres.join(' y ') + ')' : 'General (todas las especialidades)';
+    }
+    const elegida = select.options[select.selectedIndex];
+    if (elegida && elegida.disabled) select.value = '';
+    const validas = opciones.filter(function (op) { return !op.disabled; });
+    if (anio >= 1 && anio <= 3 && validas.length === 1) select.value = validas[0].value;
+    if (select.options[select.selectedIndex] && select.options[select.selectedIndex].disabled) select.value = validas.length ? validas[0].value : '';
 }
 </script>

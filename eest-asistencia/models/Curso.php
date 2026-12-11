@@ -54,6 +54,12 @@ class Curso {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    /** ¿La especialidad es el Ciclo Básico (1° a 3° año)? */
+    public static function esCicloBasico(array $especialidad): bool {
+        $nombre = mb_strtolower(trim((string) $especialidad['nombre']));
+        return strtr($nombre, ['á' => 'a']) === 'ciclo basico';
+    }
+
     public static function getEspecialidades() {
         $db = Database::getConnection();
         $stmt = $db->prepare("SELECT * FROM especialidades WHERE activo = 1 ORDER BY nombre");

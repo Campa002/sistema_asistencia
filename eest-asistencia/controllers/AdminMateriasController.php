@@ -7,6 +7,34 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/helpers.php';
 
 class AdminMateriasController {
+    /**
+     * Año y especialidad de una materia: de 1° a 3° solo Ciclo Básico; de
+     * 4° a 7° Electrónica, Programación o ninguna (= ambas especialidades),
+     * nunca Ciclo Básico. Sin año, cualquiera.
+     */
+    private static function erroresEspecialidad(?int $anio, ?int $especialidadId): array {
+        $especialidad = null;
+        if ($especialidadId !== null) {
+            foreach (Curso::getEspecialidades() as $esp) {
+                if ((int) $esp['id'] === $especialidadId) $especialidad = $esp;
+            }
+            if (!$especialidad) return ['Elegí una especialidad válida'];
+        }
+        if ($anio !== null && $anio >= 1 && $anio <= 3 && !($especialidad && Curso::esCicloBasico($especialidad))) {
+            return ['De 1° a 3° año la especialidad es Ciclo Básico'];
+        }
+        if ($anio !== null && $anio >= 4 && $especialidad && Curso::esCicloBasico($especialidad)) {
+            return ['De 4° a 7° año no se puede elegir Ciclo Básico'];
+        }
+        return [];
+    }
+
+    /** Texto de la especialidad en la tabla: sin especialidad, de 4° en adelante es de ambas. */
+    public static function textoEspecialidad(array $materia): string {
+        if (!empty($materia['especialidad_nombre'])) return $materia['especialidad_nombre'];
+        return (int) ($materia['anio_correspondiente'] ?? 0) >= 4 ? 'Ambas especialidades' : 'General';
+    }
+
     public static function index() {
         require_role('admin');
         $filters = [
@@ -58,6 +86,8 @@ class AdminMateriasController {
         }
         if ($data['anio_correspondiente'] !== null && ($data['anio_correspondiente'] < 1 || $data['anio_correspondiente'] > 7)) {
             $errors[] = 'El año correspondiente debe estar entre 1 y 7';
+        } else {
+            $errors = array_merge($errors, self::erroresEspecialidad($data['anio_correspondiente'], $data['especialidad_id']));
         }
 
         if (!empty($errors)) {
@@ -131,6 +161,12 @@ class AdminMateriasController {
             'especialidad_id' => input('especialidad_id', '') !== '' ? (int) input('especialidad_id') : null,
             'anio_correspondiente' => $anio !== '' ? (int) $anio : null,
         ];
+        $errores = self::erroresEspecialidad($data['anio_correspondiente'], $data['especialidad_id']);
+        if ($errores) {
+            flash('errors', $errores);
+            redirect('index.php?page=admin/materias');
+            return;
+        }
 
         try {
             Materia::update($id, $data);
