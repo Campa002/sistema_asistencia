@@ -48,7 +48,7 @@ $encabezado_perfil = ['onclick' => "mostrarPantalla('pantalla-perfil')"];
 // Insignias del estado de las solicitudes de Padre/Tutor.
 $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechazado' => 'danger'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=20">
+<link rel="stylesheet" href="../public/assets/css/alumnos.css?v=21">
 <div id="toast-container" class="toast-container"></div>
 
 <div id="alumno-portal-root">
@@ -115,7 +115,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
               </div>
               <div class="resumen-item">
                 <span class="resumen-etiqueta">Presentes</span>
-                <span class="resumen-valor texto-verde"><?= e((string) $portal['presentes']) ?></span>
+                <span class="resumen-valor texto-verde"><?= e(formato_numero((float) $portal['presentes'])) ?></span>
               </div>
               <div class="resumen-item">
                 <span class="resumen-etiqueta">Faltas</span>
@@ -218,7 +218,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
           </div>
         </div>
 
-        <div class="stats-grid stats-grid--ocho">
+        <div class="stats-grid stats-grid--ocho stats-grid--siete">
           <div class="stat-card">
             <div class="stat-label">Días con clase</div>
             <div class="stat-value texto-oscuro"><?= e((string) $portal['diasConClase']) ?></div>
@@ -226,23 +226,18 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
           </div>
           <div class="stat-card">
             <div class="stat-label">Presentes</div>
-            <div class="stat-value texto-verde" id="historial-presentes"><?= e((string) $portal['presentes']) ?></div>
-            <div class="stat-desc">Días que viniste (con tarde o retiro)</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Ausentes</div>
-            <div class="stat-value texto-rojo"><?= e((string) $portal['diasAusente']) ?></div>
-            <div class="stat-desc">Días que faltaste todo el día</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Asistencia total</div>
-            <div class="stat-value texto-verde" id="historial-porcentaje"><?= $portal['porcentajeAsistencia'] !== null ? e(formato_numero($portal['porcentajeAsistencia'], 1)) . '%' : '—' ?></div>
-            <div class="stat-desc">Según las faltas del ciclo</div>
+            <div class="stat-value texto-verde" id="historial-presentes"><?= e(formato_numero((float) $portal['presentes'])) ?></div>
+            <div class="stat-desc">Días con clase menos las faltas</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Faltas</div>
             <div class="stat-value texto-rojo"><?= e(formato_numero($portal['faltasTotales'])) ?></div>
             <div class="stat-desc">Ausente 1 · retiro ½ · tarde ¼<?= $portal['bloquesSinToma'] > 0 ? ' · ' . e((string) $portal['bloquesSinToma']) . ' bloque(s) sin toma' : '' ?></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Asistencia total</div>
+            <div class="stat-value texto-verde" id="historial-porcentaje"><?= $portal['porcentajeAsistencia'] !== null ? e(formato_numero($portal['porcentajeAsistencia'], 1)) . '%' : '—' ?></div>
+            <div class="stat-desc">Según las faltas del ciclo</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Justificados</div>
@@ -347,11 +342,7 @@ $insigniaSolicitud = ['pendiente' => 'pending', 'aprobado' => 'active', 'rechaza
               </div>
               <div class="dato-fila">
                 <span>Presentes</span>
-                <strong class="texto-verde"><?= e((int) $portal['presentes']) ?></strong>
-              </div>
-              <div class="dato-fila">
-                <span>Ausentes (días)</span>
-                <strong class="texto-rojo"><?= e((int) $portal['diasAusente']) ?></strong>
+                <strong class="texto-verde"><?= e(formato_numero((float) $portal['presentes'])) ?></strong>
               </div>
               <div class="dato-fila">
                 <span>Tarde</span>

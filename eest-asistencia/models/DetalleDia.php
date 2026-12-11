@@ -3,7 +3,7 @@ require_once __DIR__ . '/CalculadoraFaltas.php';
 
 /**
  * Detalle de un día de asistencia de un alumno, clase por clase: horario,
- * turno (principal o contraturno), materia, estado y la falta que sumó
+ * turno (principal u otro turno), materia, estado y la falta que sumó
  * cada bloque. Es la única función que arma ese detalle: la usan el
  * calendario del Alumno (alumno/detalle_dia_ajax), los "Registros
  * recientes" del Alumno, el Registro del Padre/Tutor y el detalle del
@@ -148,20 +148,20 @@ class DetalleDia {
         // Clases con toma, ordenadas por horario, con su texto de estado.
         usort($clases, fn($a, $b) => strcmp($a['horario'], $b['horario']));
         foreach ($clases as &$c) {
-            $c['bloque'] = $c['turno'] === $turnoPrincipal ? 'principal' : 'contraturno';
+            $c['bloque'] = $c['turno'] === $turnoPrincipal ? 'principal' : 'otro_turno';
             $c['turno_texto'] = self::TURNOS[$c['turno']] ?? ucfirst((string) $c['turno']);
             $c['estado_texto'] = self::etiquetaEstado($c['estado'], $c['hora_llegada'] ?? null, $c['hora_retiro'] ?? null);
             $c['linea'] = self::lineaClase($c);
         }
         unset($c);
 
-        // Bloques: turno principal y contraturno, con la falta que sumó cada uno.
-        $faltaPorBloque = ['principal' => 0.0, 'contraturno' => 0.0];
+        // Bloques: turno principal y otro turno, con la falta que sumó cada uno.
+        $faltaPorBloque = ['principal' => 0.0, 'otro_turno' => 0.0];
         foreach ($resumen as $r) {
-            $faltaPorBloque[$r['turno'] === $turnoPrincipal ? 'principal' : 'contraturno'] += (float) $r['faltas'];
+            $faltaPorBloque[$r['turno'] === $turnoPrincipal ? 'principal' : 'otro_turno'] += (float) $r['faltas'];
         }
         $bloques = [];
-        foreach (['principal', 'contraturno'] as $clave) {
+        foreach (['principal', 'otro_turno'] as $clave) {
             $delBloque = array_values(array_filter($clases, fn($c) => $c['bloque'] === $clave));
             $turnosBloque = array_values(array_unique(array_merge(
                 array_column($delBloque, 'turno'),
@@ -171,8 +171,7 @@ class DetalleDia {
             $sinToma = !$delBloque;
             $bloques[] = [
                 'clave' => $clave,
-                'titulo' => ($clave === 'principal' ? 'Turno principal' : 'Contraturno') . ' · '
-                    . implode(' y ', array_map(fn($t) => self::TURNOS[$t] ?? $t, $turnosBloque)),
+                'titulo' => 'Turno ' . mb_strtolower(implode(' y ', array_map(fn($t) => self::TURNOS[$t] ?? $t, $turnosBloque)), 'UTF-8'),
                 'falta' => round($faltaPorBloque[$clave], 2),
                 'falta_texto' => self::numero($faltaPorBloque[$clave]),
                 'sin_toma' => $sinToma,

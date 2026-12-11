@@ -1268,8 +1268,7 @@ function renderAlumnos() {
           <td>${esc(student.dni || '—')}</td>
           <td>${esc(student.course)}</td>
           <td class="al-centro">${esc(student.diasConClase)}</td>
-          <td class="al-centro">${esc(student.presentes)}</td>
-          <td class="al-centro">${esc(student.ausentes)}</td>
+          <td class="al-centro">${esc(numeroAR(student.presentes))}</td>
           <td class="al-centro">${esc(numeroAR(student.faltas))}</td>
           <td class="al-centro${student.asistencia !== null && student.asistencia < 75 ? ' texto-rojo' : ''}">
             ${student.asistencia === null ? '—' : esc(numeroAR(student.asistencia)) + '%'}
@@ -1786,13 +1785,16 @@ function renderJustificaciones() {
       + '<span class="status-badge ' + estadoInfo[1] + '" id="just-badge-' + j.id + '">' + estadoInfo[0] + '</span>'
       + '</div>'
       + '</div>'
-      + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + esc(etiquetasTipo[j.tipo] || j.tipo) + ':</b> '
-      + (j.archivoUrl
-          ? '<a class="just-archivo" href="' + esc(j.archivoUrl) + '" target="_blank" rel="noopener">'
-            + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>'
-            + esc(j.archivoNombre || 'Ver archivo') + '</a>'
-          : esc(j.motivo))
+      + '<div style="font-size:13px;color:var(--gray-700);margin-bottom:6px"><b>' + esc(etiquetasTipo[j.tipo] || j.tipo) + '</b>'
+      + (j.archivoUrl ? '' : ': ' + esc(j.motivo))
       + '</div>'
+      // Archivo que adjuntó la familia (PDF o imagen): se abre en otra pestaña.
+      + (j.archivoUrl
+          ? '<a class="just-ver-archivo" href="' + esc(j.archivoUrl) + '" target="_blank" rel="noopener">'
+            + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+            + '<span>' + (j.archivoTipo === 'pdf' ? 'Ver PDF' : 'Ver imagen') + '</span>'
+            + '<span class="just-ver-archivo__nombre">' + esc(j.archivoNombre || '') + '</span></a>'
+          : '')
       + '<div style="font-size:11px;color:var(--gray-400);margin-bottom:10px">Enviado por ' + esc(j.enviadoPor) + '</div>'
       + '<div id="just-acciones-' + j.id + '">' + acciones + '</div>'
       + '</div>';

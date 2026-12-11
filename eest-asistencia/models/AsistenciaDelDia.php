@@ -183,7 +183,7 @@ class AsistenciaDelDia {
                 'clases' => $clasesAlumno,
                 'faltas' => (float) ($faltas[$id] ?? 0.0),
                 'faltas_nivel' => self::nivelFaltas((float) ($faltas[$id] ?? 0.0), $umbrales),
-                'presentes' => (int) ($presentes[$id]['presentes'] ?? 0),
+                'presentes' => (float) ($presentes[$id]['presentes'] ?? 0),
             ];
         }
         return $filas;
@@ -293,7 +293,7 @@ class AsistenciaDelDia {
                 'curso' => $curso,
                 'faltas' => (float) ($faltas[$id] ?? 0.0),
                 'faltas_nivel' => self::nivelFaltas((float) ($faltas[$id] ?? 0.0), $umbrales),
-                'presentes' => (int) ($presentes[$id]['presentes'] ?? 0),
+                'presentes' => (float) ($presentes[$id]['presentes'] ?? 0),
                 'ciclo' => $ciclo,
                 'tutores' => $tutores[$id] ?? [],
             ];

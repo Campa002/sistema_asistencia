@@ -170,5 +170,7 @@ hr.div { border: none; border-top: 1px solid #E9ECEF; margin: 16px 0; }
 }
 
 /* Archivo adjunto de una justificación. */
-.just-archivo { color: var(--blue-accent, #0077B6); font-weight: 600; word-break: break-all; text-decoration: none; }
-.just-archivo:hover { text-decoration: underline; }
+.just-ver-archivo { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin: 2px 0 10px; padding: 8px 12px; border: 1px solid #BFD9EA; border-radius: 8px; background: #EEF6FB; color: var(--blue-accent, #0077B6); font-size: 13px; font-weight: 600; text-decoration: none; }
+.just-ver-archivo:hover { background: #E0EFF8; border-color: var(--blue-accent, #0077B6); }
+.just-ver-archivo svg { flex-shrink: 0; }
+.just-ver-archivo__nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--gray-500, #6C757D); }

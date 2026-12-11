@@ -119,7 +119,7 @@ reemplaza todas las tablas.
    Admin → Usuarios → Editar), registros "modificada" sin auditoría de un
    administrador y cursos con clases en los tres turnos el mismo día.
 4. **Recalcular los resúmenes de todo el ciclo lectivo actual** (obligatorio:
-   cambió la forma de calcular las faltas por turno principal y contraturno
+   cambió la forma de calcular las faltas por turno principal y otro turno
    y se agregó la marca de bloques "sin toma"), por consola:
    ```bash
    php scripts/recalcular_resumenes.php            # todo el ciclo lectivo actual
@@ -142,7 +142,7 @@ reemplaza todas las tablas.
 | Clave `mysqldump_path` | Ruta de mysqldump si `scripts/generar_sql_completo.php` no lo encuentra solo. |
 | Borra la clave `maximo_tardanzas` | Contradecía la regla de 0,25 por llegada tarde; no se usaba. |
 | Clave `alertas_tarde_desde` (uso interno) | Fecha y hora desde la que se avisan llegadas tarde: al aplicar `updates.sql` queda en "ahora menos 7 días", así no se avisa el historial viejo; después se avisa cada llegada tarde nueva aunque se cargue días más tarde. No se toca si ya existe. |
-| `resumen_asistencia_diaria.sin_toma` | Marca el turno principal o contraturno con clases pero sin asistencia tomada ("Sin toma"). |
+| `resumen_asistencia_diaria.sin_toma` | Marca el turno principal u otro turno con clases pero sin asistencia tomada ("Sin toma"). |
 
 ## 5. Servidor web
 

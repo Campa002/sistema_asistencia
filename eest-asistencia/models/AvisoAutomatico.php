@@ -225,6 +225,43 @@ class AvisoAutomatico {
         } catch (Throwable $e) { /* best effort */ }
     }
 
+    /**
+     * Directivos: un preceptor indicó que falta y quedaron pedidos de
+     * reemplazo sin asignar. Un aviso por preceptor y día a cada directivo
+     * activo; si vuelve a indicar el mismo día, se actualiza el mismo aviso.
+     */
+    public static function pedidoReemplazo(int $preceptorId, string $fecha): void {
+        try {
+            $db = Database::getConnection();
+            $stmt = $db->prepare("SELECT rp.motivo, c.anio, c.division
+                                  FROM reemplazos_preceptores rp
+                                  JOIN cursos c ON c.id = rp.curso_id
+                                  WHERE rp.preceptor_titular_id = ? AND rp.fecha = ? AND rp.estado = 'sin_asignar'
+                                  ORDER BY c.anio, c.division, rp.id");
+            $stmt->execute([$preceptorId, $fecha]);
+            $pedidos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $preceptor = self::usuario($preceptorId);
+            if (!$pedidos || !$preceptor) return;
+
+            $cursos = array_values(array_unique(array_map(fn($p) => $p['anio'] . '° ' . $p['division'] . '°', $pedidos)));
+            $ultimo = array_pop($cursos);
+            $listaCursos = $cursos ? implode(', ', $cursos) . ' y ' . $ultimo : $ultimo;
+            $nombre = trim($preceptor['nombre'] . ' ' . $preceptor['apellido']);
+            $fechaTexto = date('d/m/Y', strtotime($fecha));
+            $n = count($pedidos);
+            $motivo = (string) ($pedidos[0]['motivo'] ?? '');
+            $texto = "$nombre avisó que falta el $fechaTexto. Quedan $n " . ($n === 1 ? 'clase' : 'clases')
+                . " sin preceptor en $listaCursos. Asigná quién la" . ($n === 1 ? '' : 's') . " cubre desde Reemplazos."
+                . ($motivo !== '' && $motivo !== 'Ausencia de preceptor' ? "\nMotivo: $motivo" : '');
+
+            $directivos = $db->query("SELECT id FROM usuarios WHERE rol = 'directivo' AND estado = 'activo'")->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($directivos as $directivoId) {
+                self::avisarOActualizar((int) $directivoId, 'directivo', "reemplazo_pedido:$preceptorId:$fecha",
+                    "Pedido de reemplazo: $nombre, $fechaTexto", $texto, 'alta', null, $preceptorId);
+            }
+        } catch (Throwable $e) { /* best effort */ }
+    }
+
     private static function justificacion(int $id): ?array {
         $stmt = Database::getConnection()->prepare("SELECT j.id, j.estado, j.alumno_id, reg.fecha, reg.curso_id, u.nombre, u.apellido
                                                     FROM justificaciones j

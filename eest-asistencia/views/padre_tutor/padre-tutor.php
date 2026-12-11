@@ -46,7 +46,7 @@ $encabezado_acciones = '<button type="button" class="header-icon-btn" onclick="s
     . '</button>';
 $encabezado_perfil = ['onclick' => "showView('perfil')"];
 ?>
-<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=12">
+<link rel="stylesheet" href="../public/assets/css/padretutor.css?v=13">
 <div id="toast-container" class="toast-container"></div>
 <div id="pt-portal-root">
 <div class="dashboard-wrapper">
@@ -137,7 +137,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         <div class="stat-card">
           <div class="stat-label">Días con clase</div>
           <div class="stat-value texto-oscuro" data-dato="dias-con-clase"><?= e((string) $portal['diasConClase']) ?></div>
-          <div class="stat-desc"><?= e((string) $portal['presentes']) ?> presentes · <?= e((string) $portal['diasAusente']) ?> ausentes</div>
+          <div class="stat-desc"><?= e(formato_numero((float) $portal['presentes'])) ?> presentes</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Faltas</div>
@@ -186,7 +186,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         </div>
       </div>
 
-      <div class="stats-grid stats-grid--ocho">
+      <div class="stats-grid stats-grid--ocho stats-grid--siete">
         <div class="stat-card">
           <div class="stat-label">Días con clase</div>
           <div class="stat-value texto-oscuro"><?= e((string) $portal['diasConClase']) ?></div>
@@ -194,23 +194,18 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
         </div>
         <div class="stat-card">
           <div class="stat-label">Presentes</div>
-          <div class="stat-value texto-verde"><?= e((string) $portal['presentes']) ?></div>
-          <div class="stat-desc">Días que vino (con tarde o retiro)</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Ausentes</div>
-          <div class="stat-value texto-rojo"><?= e((string) $portal['diasAusente']) ?></div>
-          <div class="stat-desc">Días que faltó todo el día</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Asistencia total</div>
-          <div class="stat-value texto-verde"><?= $pct !== null ? e(formato_numero($pct, 1)) . '%' : '—' ?></div>
-          <div class="stat-desc">Según las faltas del ciclo</div>
+          <div class="stat-value texto-verde"><?= e(formato_numero((float) $portal['presentes'])) ?></div>
+          <div class="stat-desc">Días con clase menos las faltas</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Faltas</div>
           <div class="stat-value texto-rojo"><?= e(formato_numero($portal['faltasTotales'])) ?></div>
           <div class="stat-desc">Ausente 1 · retiro ½ · tarde ¼</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Asistencia total</div>
+          <div class="stat-value texto-verde"><?= $pct !== null ? e(formato_numero($pct, 1)) . '%' : '—' ?></div>
+          <div class="stat-desc">Según las faltas del ciclo</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Justificados</div>

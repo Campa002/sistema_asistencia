@@ -30,6 +30,13 @@ class DirectivoController {
         // (días con clase, presentes, ausentes y llegadas tarde).
         $ciclo = Matricula::cicloLectivoActual();
         $totalesCiclo = Estadisticas::totalesAsistencia(Reporte::filtrosCiclo($ciclo));
+        // Presentes, ausentes y llegadas tarde del ciclo como PROMEDIO POR
+        // DÍA de toda la escuela (la suma de los días de cada alumno daba
+        // números como 47.666 que no se pueden leer).
+        $diasCiclo = (int) $totalesCiclo['dias_con_clase'];
+        foreach (['presentes', 'ausentes', 'llegadas_tarde'] as $k) {
+            $totalesCiclo[$k] = $diasCiclo > 0 ? (int) round($totalesCiclo[$k] / $diasCiclo) : 0;
+        }
 
         // Asistencia de hoy de toda la escuela, por alumno (tarjeta
         // "Asistencia de hoy" y las tarjetas de Asistencia Institucional
@@ -160,23 +167,27 @@ class DirectivoController {
 
     /**
      * Presentes y ausentes del ciclo lectivo por curso, para el gráfico
-     * "Asistencia por Curso" del Panel. Se cuentan por día, igual que las
-     * tarjetas de arriba (Reporte::presentesPorCursoYAlumno): un alumno que
-     * estuvo en las cuatro materias del día suma un presente, no cuatro.
-     * Cada curso va en la pestaña de su turno principal; la suma de todos
-     * los cursos es igual a las tarjetas Presentes y Ausentes.
+     * "Asistencia por Curso" del Panel, como promedio por día del curso:
+     * (suma de los presentes de sus alumnos) / días con clase del curso,
+     * con la misma regla de las tarjetas (Reporte::presentesPorCursoYAlumno:
+     * presentes = días con clase − faltas). Cada curso va en la pestaña de
+     * su turno principal.
      */
     private static function presentesAusentesPorCurso(array $turnos): array {
-        $mapa = Reporte::presentesPorCursoYAlumno(Reporte::filtrosCiclo(Matricula::cicloLectivoActual()));
+        $filtros = Reporte::filtrosCiclo(Matricula::cicloLectivoActual());
+        $mapa = Reporte::presentesPorCursoYAlumno($filtros);
+        $cursos = Matricula::cursosActivos();
+        $dias = Reporte::diasConClasePorCurso(array_column($cursos, 'id'), $filtros);
         $resultado = array_fill_keys($turnos, []);
-        foreach (Matricula::cursosActivos() as $curso) {
+        foreach ($cursos as $curso) {
             if (!isset($resultado[$curso['turno']])) continue;
             $alumnos = $mapa[(int) $curso['id']] ?? [];
+            $d = (int) ($dias[(int) $curso['id']] ?? 0);
             $resultado[$curso['turno']][] = [
                 'division' => $curso['anio'] . '° ' . $curso['division'] . 'ª',
                 'curso' => $curso['etiqueta'],
-                'presentes' => array_sum(array_column($alumnos, 'presentes')),
-                'ausentes' => array_sum(array_column($alumnos, 'ausentes')),
+                'presentes' => $d > 0 ? round(array_sum(array_column($alumnos, 'presentes')) / $d, 1) : 0,
+                'ausentes' => $d > 0 ? round(array_sum(array_column($alumnos, 'ausentes')) / $d, 1) : 0,
             ];
         }
         return $resultado;

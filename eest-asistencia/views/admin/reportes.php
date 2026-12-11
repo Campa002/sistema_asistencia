@@ -125,14 +125,6 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                         </select>
                     </label>
                     <label class="reportes-campo">
-                        <span>Turno</span>
-                        <select name="turno_tipo" class="filter-input">
-                            <option value="">Principal y contraturno</option>
-                            <option value="principal" <?= $filtros['turno_tipo'] === 'principal' ? 'selected' : '' ?>>Solo turno principal</option>
-                            <option value="contraturno" <?= $filtros['turno_tipo'] === 'contraturno' ? 'selected' : '' ?>>Solo contraturno</option>
-                        </select>
-                    </label>
-                    <label class="reportes-campo">
                         <span>Materia</span>
                         <select name="materia_id" class="filter-input">
                             <option value="">Todas</option>
@@ -163,7 +155,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                     <?php if ($data['filtros_legibles']): ?>
                         <div class="reportes-chips" aria-label="Filtros aplicados">
                             <?php
-                            $claves = array_values(array_filter(['anio', 'especialidad_id', 'curso_id', 'turno_tipo', 'materia_id', 'preceptor_id', 'alumno_id'], fn($k) => $filtros[$k] !== ''));
+                            $claves = array_values(array_filter(['anio', 'especialidad_id', 'curso_id', 'materia_id', 'preceptor_id', 'alumno_id'], fn($k) => $filtros[$k] !== ''));
                             foreach ($data['filtros_legibles'] as $i => $texto): ?>
                                 <a class="reportes-chip" href="<?= e($sinFiltro($claves[$i])) ?>" title="Quitar este filtro"><?= e($texto) ?> <span aria-hidden="true">×</span></a>
                             <?php endforeach; ?>
@@ -292,7 +284,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                                     <td><a class="reportes-link" href="<?= e($urlCon(['alumno_id' => $a['alumno_id'], 'pag' => null])) ?>"><?= e($a['alumno']) ?></a></td>
                                     <td><span class="badge-curso"><?= e($a['curso']) ?></span> <span class="texto-gris"><?= e($a['especialidad'] ?? '') ?></span></td>
                                     <td class="num"><?= e((string) $a['dias']) ?></td>
-                                    <td class="num"><?= e((string) $a['presentes']) ?></td>
+                                    <td class="num"><?= e($n($a['presentes'])) ?></td>
                                     <td class="num"><strong class="<?= $a['faltas'] >= ($ind['umbrales']['maximo']['umbral'] ?? 28) ? 'texto-rojo' : '' ?>"><?= e($n($a['faltas'])) ?></strong></td>
                                     <td class="num"><?= e($n($a['porcentaje'])) ?>%</td>
                                     <td class="num"><?= e($n($a['justificadas'])) ?></td>
@@ -353,7 +345,7 @@ $thOrden = function (string $clave, string $texto, string $clase = '') use ($fil
                                     <td><?= e(ucfirst((string) $c['turno'])) ?></td>
                                     <td class="num" data-valor="<?= $c['dias_con_clase'] ?>"><?= $c['dias_con_clase'] ?></td>
                                     <td class="num" data-valor="<?= $c['alumnos'] ?>"><?= $c['alumnos'] ?></td>
-                                    <td class="num" data-valor="<?= $c['presentes'] ?>"><?= $c['presentes'] ?></td>
+                                    <td class="num" data-valor="<?= $c['presentes'] ?>"><?= e($n($c['presentes'])) ?></td>
                                     <td class="num" data-valor="<?= $c['faltas'] ?>"><?= e($n($c['faltas'])) ?></td>
                                     <td class="num" data-valor="<?= $c['porcentaje'] ?>"><?= e($n($c['porcentaje'])) ?>%</td>
                                     <td class="num" data-valor="<?= $c['porcentaje_ausentismo'] ?>"><strong><?= e($n($c['porcentaje_ausentismo'])) ?>%</strong></td>

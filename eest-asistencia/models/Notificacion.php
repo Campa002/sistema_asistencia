@@ -38,6 +38,7 @@ class Notificacion {
         'vinc' => 'vinculacion',
         'msg' => 'mensaje',
         'reemplazo' => 'reemplazo',
+        'reemplazo_pedido' => 'reemplazo',
         'pwd' => 'password',
     ];
     /** Subtipos del filtro "Asistencia" (el resto que no es comunicado va a "Cuenta"). */

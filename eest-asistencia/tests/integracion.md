@@ -97,6 +97,11 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   futura responde 422.
 - [ ] "Indicar ausencia" (Mi Perfil): el calendario arranca en hoy y no
   deja elegir días anteriores.
+- [ ] Después de "Indicar ausencia" con clases sin cubrir, cada directivo
+  recibe la notificación "Pedido de reemplazo: <preceptor>, <fecha>" (tipo
+  Reemplazo, con los cursos, la cantidad de clases y el motivo) y un botón
+  "Ir a Reemplazos". En el menú del Directivo, Reemplazos muestra la
+  cantidad de pedidos sin asignar; baja al asignar o cancelar uno.
 - [ ] Cargar (o editar) hoy una llegada tarde de una clase de hace más de
   una semana: el tutor también recibe el aviso.
 - [ ] Admin → Reportes → detalle del alumno: muestra hora de llegada,
@@ -120,7 +125,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   Fecha y Materia se combinan y buscan en todo el ciclo lectivo (no solo
   en los registros cargados). "Mostrando N de M registros" se actualiza,
   "Ver más registros" trae los siguientes 30 y "Limpiar filtros" vuelve al
-  total. El turno de cada tarjeta es el de la clase (un contraturno a la
+  total. El turno de cada tarjeta es el de la clase (otro turno a la
   tarde dice "Tarde"). "Ver / Editar" del Panel abre el Historial con ese
   curso elegido. Pedir `preceptor/historial_ajax` con un curso ajeno
   responde 403.
@@ -140,8 +145,10 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   que no es PDF/JPG/PNG por contenido (aunque se llame `.pdf`) o más grande
   que el máximo se rechaza. Con un PDF se envía y aparece en
   "Justificaciones enviadas" con el nombre del archivo como enlace.
-- [ ] El Preceptor del curso ve el enlace del archivo en Justificaciones y
-  lo abre. Otro tutor u otro preceptor que pidan
+- [ ] El Preceptor del curso ve en cada justificación el botón "Ver PDF"
+  (o "Ver imagen") con el nombre del archivo y lo abre en otra pestaña. Con
+  la base de instalación, las justificaciones de prueba traen un archivo de
+  ejemplo (certificado-medico.pdf las médicas y constancia.pdf el resto). Otro tutor u otro preceptor que pidan
   `index.php?page=justificacion_archivo&id=N` reciben "Archivo no
   encontrado"; sin sesión, va al inicio de sesión.
 - [ ] `uploads/` no se sirve por URL (Apache con `uploads/.htaccess` o
@@ -163,17 +170,15 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   cuenta como ausente). Presentes incluye las llegadas tarde y los retiros:
   Presentes + Ausentes = alumnos con toma hoy. Sin tomas hoy: "Todavía no
   se tomó asistencia hoy".
-- [ ] Tarjetas de arriba del Panel del Directivo: DÍAS CON CLASE,
-  PRESENTES, AUSENTES y LLEGADAS TARDE con los totales del ciclo lectivo
-  (dicen "Ciclo lectivo 2026"), VINCULACIONES pendientes y REEMPLAZOS por
-  asignar. Presentes + Ausentes = días con toma de todos los alumnos (cada
-  alumno suma un presente por día en que asistió). Ya no está la tarjeta
-  "Estado del Sistema".
+- [ ] Tarjetas de arriba del Panel del Directivo: DÍAS CON CLASE ("Ciclo
+  lectivo 2026"); PRESENTES, AUSENTES y LLEGADAS TARDE como promedio por
+  día ("Promedio por día"): con la base de instalación, 274, 11 y 6 (274 +
+  11 ≈ 285 alumnos); VINCULACIONES pendientes y REEMPLAZOS por asignar. Ya
+  no está la tarjeta "Estado del Sistema".
 - [ ] Gráfico "Asistencia por Curso" del Panel del Directivo: pestañas
   Mañana, Tarde y Vespertino (cada curso en la de su turno principal).
-  Las barras son días, no materias: un alumno presente en las cuatro
-  materias del día suma 1. La suma de todos los cursos de las tres
-  pestañas es igual a las tarjetas PRESENTES y AUSENTES.
+  Cada barra es el promedio de alumnos presentes y ausentes por día del
+  curso (del orden de 10 a 12), con el eje desde 0.
 - [ ] Accesos rápidos del Panel del Directivo (los cuatro con manito):
   "Asistencia de hoy" abre Asistencia Institucional con la fecha de hoy;
   "Buscar Alumno" abre un buscador (nombre, apellido o DNI, desde 2 letras)
@@ -183,13 +188,11 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   "Imprimir Reporte" abre en otra pestaña la asistencia de hoy por curso y
   el diálogo de impresión. Un Preceptor que llama a
   `directivo/buscar_alumno_ajax` recibe 403; sin token CSRF, 403.
-- [ ] Campo **Presentes** (días que asistió: presente, tarde o retiro; un
-  día ausente, justificado o no, no cuenta). Un alumno con 20 días con clase
-  y 5 días ausente muestra 15, aunque tenga llegadas tarde. Aparece con el
+- [ ] Campo **Presentes** = días con clase − faltas (Lucas Morales: 172 −
+  7,25 = 164,75). Aparece con el
   mismo número en: panel del Alumno, panel del Padre/Tutor (por hijo),
-  Preceptor (columnas PRESENTES y AUSENTES de Alumnos, en días: para un
-  alumno inscripto todo el ciclo suman los DÍAS CON CLASE; FALTAS sigue
-  siendo la suma fraccionaria; detalle del alumno, historial de
+  Preceptor (columna PRESENTES de Alumnos, al lado de FALTAS; ya no hay
+  columna AUSENTES; detalle del alumno, historial de
   tomas), Directivo (Asistencia Institucional por alumno, Buscar Alumno) y
   Reportes del Admin (indicadores, tablas de alumnos y cursos, ficha del
   alumno, CSV y PDF). Para un curso es la suma de sus alumnos.
@@ -320,13 +323,12 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   Asistencia del alumno, el Resumen y el Registro del tutor, el directorio
   del Preceptor, la Asistencia por curso del Directivo y los Reportes del
   Admin (pantalla, CSV y PDF).
-- [ ] Alumno → Asistencia y Padre/Tutor → Registro (de cada hijo): ocho
-  tarjetas grandes en dos filas de cuatro (dos columnas en celular, sin
-  desplazarse de costado): DÍAS CON CLASE, PRESENTES, AUSENTES, ASISTENCIA
-  TOTAL / FALTAS, JUSTIFICADOS, LLEGADAS TARDE y RETIRO ANTICIPADO.
-  Presentes + Ausentes = Días con clase. Lucas Morales (carlos.padre@):
-  172 días, 167 presentes, 5 ausentes, 3 justificados, 7,25 faltas.
-  Tomás Ferreyra: 172 días, 141 presentes, 31 ausentes.
+- [ ] Alumno → Asistencia y Padre/Tutor → Registro (de cada hijo): siete
+  tarjetas grandes, cuatro arriba y tres abajo (dos columnas en celular,
+  sin desplazarse de costado): DÍAS CON CLASE, PRESENTES, FALTAS,
+  ASISTENCIA TOTAL / JUSTIFICADOS, LLEGADAS TARDE y RETIRO ANTICIPADO.
+  Presentes + Faltas = Días con clase. Lucas Morales (carlos.padre@):
+  172 días, 164,75 presentes, 7,25 faltas, 3 justificados.
 - [ ] Advertencia de faltas: con pocas faltas aparece junto a la
   asistencia; con 20 o más, arriba de todo; con 28, "Llegaste a 28
   faltas…" (alumno) y "Lucas llegó a 28 faltas…" (tutor).
@@ -401,7 +403,7 @@ Con `sql/eest_asistencia.sql` recién importado (todo el ciclo lectivo):
   fecha de Desde/Hasta y aplicar, el período pasa a ser un rango libre.
 - [ ] Hoy, sin tomas: aparece "No hay tomas de asistencia en este
   período" con el enlace al último día con tomas.
-- [ ] Año, especialidad, curso, turno (principal / contraturno),
+- [ ] Año, especialidad, curso, turno (principal / otro turno),
   materia y preceptor filtran tarjetas, gráficos y rankings; cada filtro
   aplicado aparece como una etiqueta que se puede quitar. Copiar la URL
   en otra pestaña muestra el mismo reporte.
@@ -412,7 +414,7 @@ Con `sql/eest_asistencia.sql` recién importado (todo el ciclo lectivo):
   variación.
 - [ ] Los cinco gráficos cargan sin errores y cada uno tiene "Ver datos"
   con la tabla de los mismos números. Ya no está el gráfico "Turno
-  principal y contraturno" (tampoco en el CSV ni en el PDF).
+  principal y otro turno" (tampoco en el CSV ni en el PDF).
 - [ ] El ranking de alumnos se ordena por cada columna y pagina de a 25;
   el ranking de cursos se ordena tocando el encabezado. La suma de las
   faltas de los cursos es igual a la tarjeta "Faltas".

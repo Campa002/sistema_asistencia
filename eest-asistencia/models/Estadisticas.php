@@ -17,7 +17,7 @@ require_once __DIR__ . '/Matricula.php';
  * su panel.
  *
  * Filtros (todos opcionales): fecha_desde, fecha_hasta, anio,
- * especialidad_id, curso_id, turno_tipo (principal | contraturno),
+ * especialidad_id, curso_id, turno_tipo (principal | otro turno),
  * materia_id, preceptor_id, alumno_id.
  */
 class Estadisticas {

@@ -265,7 +265,7 @@ $opcionMenu = fn(string $id, string $icono, string $texto, ?array $contador = nu
 $menu_lateral = [
     $opcionMenu('dashboard', 'panel', 'Panel'),
     $opcionMenu('vinculaciones', 'vinculaciones', 'Vinculaciones', ['id' => 'nav-contador-vinculaciones', 'valor' => $portal['pendientesVinculacion'] ?? 0]),
-    $opcionMenu('reemplazos', 'reemplazos', 'Reemplazos'),
+    $opcionMenu('reemplazos', 'reemplazos', 'Reemplazos', ['id' => 'nav-contador-reemplazos', 'valor' => $portal['reemplazosSinAsignar'] ?? 0]),
     $opcionMenu('asistencia', 'asistencia', 'Asistencia'),
     $opcionMenu('comunicados', 'comunicados', 'Comunicados'),
     $opcionMenu('notificaciones', 'notificaciones', 'Notificaciones', ['id' => 'nav-contador-notificaciones', 'valor' => $portal['notifNoLeidas'] ?? 0]),
@@ -293,10 +293,10 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
         </div>
       </div>
 
-      <!-- Totales del ciclo lectivo. Presentes y ausentes se cuentan por
-           día: cada alumno suma un presente por día con clase en que asistió
-           (Reporte::presentesPorCursoYAlumno). -->
-      <?php $tot = $portal['totalesCiclo']; $textoCiclo = 'Ciclo lectivo ' . (int) $portal['cicloLectivo']; ?>
+      <!-- Ciclo lectivo: días con clase de la escuela y, como promedio por
+           día, alumnos presentes, ausentes y llegadas tarde (presentes =
+           días con clase − faltas, Reporte::presentesPorCursoYAlumno). -->
+      <?php $tot = $portal['totalesCiclo']; $textoCiclo = 'Ciclo lectivo ' . (int) $portal['cicloLectivo']; $textoPromedio = 'Promedio por día'; ?>
       <div class="cuadricula-estadisticas cuadricula-estadisticas--6col" id="tarjetas-ciclo">
         <div class="stat-card">
           <div class="stat-label">DÍAS CON CLASE</div>
@@ -306,17 +306,17 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
         <div class="stat-card">
           <div class="stat-label">PRESENTES</div>
           <div class="stat-value texto-verde"><?= e(formato_numero((float) $tot['presentes'])) ?></div>
-          <div class="stat-desc"><?= e($textoCiclo) ?></div>
+          <div class="stat-desc"><?= e($textoPromedio) ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">AUSENTES</div>
           <div class="stat-value texto-rojo"><?= e(formato_numero((float) $tot['ausentes'])) ?></div>
-          <div class="stat-desc"><?= e($textoCiclo) ?></div>
+          <div class="stat-desc"><?= e($textoPromedio) ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">LLEGADAS TARDE</div>
           <div class="stat-value texto-naranja"><?= e(formato_numero((float) $tot['llegadas_tarde'])) ?></div>
-          <div class="stat-desc"><?= e($textoCiclo) ?></div>
+          <div class="stat-desc"><?= e($textoPromedio) ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">VINCULACIONES</div>
@@ -368,7 +368,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
           </div>
           <div class="tarjeta-cuerpo">
             <canvas id="grafico-asistencia" height="200"></canvas>
-            <p class="asistencia-hoy__nota">Ciclo lectivo <?= e((string) date('Y')) ?>. Cada alumno suma un presente o un ausente por día con clase, no por materia.</p>
+            <p class="asistencia-hoy__nota">Ciclo lectivo <?= e((string) date('Y')) ?>. Promedio de alumnos presentes y ausentes por día con clase en cada curso.</p>
           </div>
         </div>
 
@@ -587,7 +587,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
                   $estadoClase = ['sin_asignar' => 'sin-asignar', 'asignado' => 'asignado', 'realizado' => 'completo', 'cancelado' => 'sin-asignar'][$r['estado']] ?? 'sin-asignar';
                   $estadoLabel = ['sin_asignar' => 'Sin Asignar', 'asignado' => 'Asignado', 'realizado' => 'Realizado', 'cancelado' => 'Cancelado'][$r['estado']] ?? ucfirst($r['estado']);
               ?>
-                <tr id="reemplazo-row-<?= (int) $r['id'] ?>" data-turno="<?= e($r['turno']) ?>">
+                <tr id="reemplazo-row-<?= (int) $r['id'] ?>" data-turno="<?= e($r['turno']) ?>" data-estado="<?= e($r['estado']) ?>">
                   <td>
                     <div style="display:flex; align-items:center; gap:10px;">
                       <div class="avatar-iniciales"><?= e($iniciales) ?></div>
@@ -739,7 +739,7 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
 
       <div class="data-table-container" style="margin-top:20px; padding:16px 20px;">
         <div style="font-weight:700; margin-bottom:6px;">Turnos sin toma de asistencia (últimos 30 días)</div>
-        <div style="font-size:12px; color:var(--gris-texto); margin-bottom:10px;">Bloques (turno principal o contraturno) con clases según el horario pero sin asistencia tomada. Se muestran como "Sin toma", no como presentes ni como 0 faltas.</div>
+        <div style="font-size:12px; color:var(--gris-texto); margin-bottom:10px;">Turnos con clases según el horario pero sin asistencia tomada. Se muestran como "Sin toma", no como presentes ni como 0 faltas.</div>
         <?php if (empty($portal['bloquesSinToma'])): ?>
           <div style="font-size:13px; color:var(--gris-texto);">No hay turnos sin toma.</div>
         <?php else: ?>
@@ -848,6 +848,9 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
                 'aviso' => ['clase' => 'asistencia', 'label' => 'Aviso', 'icono' => 'gris'],
                 'recordatorio' => ['clase' => 'reemplazo', 'label' => 'Recordatorio', 'icono' => 'gris'],
               ][$n['tipo']] ?? ['clase' => 'sistema', 'label' => ucfirst($n['tipo']), 'icono' => 'gris'];
+              // Un preceptor indicó que falta: lleva a Reemplazos.
+              $esPedidoReemplazo = str_starts_with((string) ($n['clave_dedup'] ?? ''), 'reemplazo_pedido:');
+              if ($esPedidoReemplazo) $tipoInfo = ['clase' => 'reemplazo', 'label' => 'Reemplazo', 'icono' => 'gris'];
           ?>
             <div class="item-notificacion<?= $leida ? ' item-notificacion--leida' : '' ?>" data-notificacion-id="<?= (int) $n['id'] ?>">
               <div class="item-notificacion__punto-lectura <?= $leida ? 'item-notificacion__punto-lectura--leida' : 'item-notificacion__punto-lectura--no-leida' ?>"></div>
@@ -863,6 +866,9 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
                 <div class="item-notificacion__tiempo"><?= e(format_date_short_argentina($n['created_at'])) ?></div>
                 <?php if (!$leida): ?>
                   <button type="button" class="item-notificacion__marcar" onclick="marcarNotificacionLeida(<?= (int) $n['id'] ?>, this.closest('.item-notificacion'))">Marcar como leída</button>
+                <?php endif; ?>
+                <?php if ($esPedidoReemplazo): ?>
+                  <button type="button" class="item-notificacion__marcar" onclick="mostrarSeccion('reemplazos')">Ir a Reemplazos</button>
                 <?php endif; ?>
               </div>
             </div>
@@ -997,4 +1003,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=25"></script>
+<script src="../public/assets/js/directivo.js?v=27"></script>

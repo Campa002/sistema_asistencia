@@ -42,7 +42,7 @@ class AlumnoController {
         // registros recientes.
         $calendario = DetalleDia::calendarioAlumno($alumnoId);
 
-        // Bloques sin toma del ciclo (turno principal o contraturno con
+        // Bloques sin toma del ciclo (turno principal u otro turno con
         // clases pero sin asistencia tomada).
         $bloquesSinToma = Reporte::bloquesSinTomaAlumno($alumnoId, "$cicloActual-01-01", "$cicloActual-12-31");
 

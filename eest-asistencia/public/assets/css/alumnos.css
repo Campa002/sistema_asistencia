@@ -82,6 +82,13 @@
 #alumno-portal-root .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* Ocho tarjetas (días arriba, detalle abajo): dos filas de cuatro. */
 #alumno-portal-root .stats-grid--ocho { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Siete tarjetas: cuatro arriba y tres parejas abajo (en pantallas
+   chicas quedan de a dos, como el resto). */
+@media (min-width: 1201px) {
+  #alumno-portal-root .stats-grid--siete { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  #alumno-portal-root .stats-grid--siete > .stat-card { grid-column: span 3; }
+  #alumno-portal-root .stats-grid--siete > .stat-card:nth-child(n+5) { grid-column: span 4; }
+}
 .fila-historial { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .columna-historial { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 

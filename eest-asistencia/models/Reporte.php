@@ -330,9 +330,9 @@ class Reporte {
             'dias_con_clase' => (int) $fila['dias_con_clase'],
             'faltas' => (float) $fila['faltas_total'],
             'porcentaje' => CalculadoraFaltas::porcentajeAsistencia((int) $fila['dias_con_clase'], (float) $fila['faltas_total']),
-            // Días que asistió (presente, tarde o retiro) y días ausente.
-            'presentes' => (int) $fila['presentes'],
-            'dias_ausente' => (int) $fila['dias_ausente'],
+            // Presentes = días con clase − faltas; dias_ausente = faltas.
+            'presentes' => (float) $fila['presentes'],
+            'dias_ausente' => (float) $fila['dias_ausente'],
             // De esos días ausente, los que tienen todas sus clases justificadas.
             'dias_justificado' => (int) ($fila['dias_justificado'] ?? 0),
             // Clases (tomas) ausente.
@@ -372,8 +372,8 @@ class Reporte {
      *   alumno_id, curso_id, fecha, turno, faltas, justificada.
      * Las faltas salen de resumen_asistencia_diaria (la misma tabla que usa
      * el panel del alumno) y se toma el día completo (turno principal y
-     * contraturno), así un día con tomas de tarde y vespertino no pierde
-     * la falta del contraturno.
+     * otro turno), así un día con tomas de tarde y vespertino no pierde
+     * la falta del otro turno.
      *
      * @return array{0: string, 1: array} [SQL de la tabla derivada, parámetros]
      */
@@ -407,10 +407,6 @@ class Reporte {
         if (!empty($filters['turno'])) {
             $turno = " AND res.turno = ?";
             $params[] = $filters['turno'];
-        }
-        $tipo = $filters['turno_tipo'] ?? '';
-        if ($tipo === 'principal' || $tipo === 'contraturno') {
-            $turno .= " AND res.turno " . ($tipo === 'principal' ? '=' : '<>') . " (SELECT c2.turno FROM cursos c2 WHERE c2.id = dias.curso_id)";
         }
         $sql = "SELECT dias.alumno_id, dias.curso_id, dias.fecha, res.turno,
                        COALESCE(res.faltas_total, 0) AS faltas, COALESCE(res.tiene_justificacion, 0) AS justificada
@@ -459,13 +455,14 @@ class Reporte {
 
     /**
      * PRESENTES (único lugar donde se calculan): para cada curso y alumno,
-     * los días con toma en los que asistió (al menos una toma presente,
-     * llegada tarde o retiro anticipado, CalculadoraFaltas::ESTADOS_ASISTIO)
-     * y los días que estuvo ausente todo el día (justificado o no). Es un
-     * conteo de días, independiente de las faltas fraccionarias. Para un
-     * curso o la escuela se suman los de cada alumno.
+     * presentes = días con clase del curso − faltas, y ausentes = faltas
+     * (las mismas faltas fraccionarias del resumen diario: ausente 1, retiro
+     * ½, tarde ¼, máximo 1 por día). Así Presentes + Ausentes = Días con
+     * clase, igual que el porcentaje de asistencia. 'justificados' son los
+     * días ausente con todas sus clases justificadas. Para un curso o la
+     * escuela se suman los de cada alumno.
      *
-     * @return array<int, array<int, array{presentes: int, ausentes: int}>> curso_id => alumno_id => días
+     * @return array<int, array<int, array{presentes: float, ausentes: float, justificados: int}>> curso_id => alumno_id => días
      */
     public static function presentesPorCursoYAlumno(array $filters): array {
         // El estado de la toma filtra tomas, no días: no se aplica acá.
@@ -474,9 +471,7 @@ class Reporte {
         $filters['fecha_hasta'] = min($filters['fecha_hasta'] ?? $hoy, $hoy);
         return self::memo('presentes', $filters, function () use ($filters) {
             $params = [];
-            $asistio = implode(',', array_map(fn($e) => "'$e'", CalculadoraFaltas::ESTADOS_ASISTIO));
-            $dias = "SELECT reg.curso_id, det.alumno_id, reg.fecha, MAX(det.estado IN ($asistio)) AS asistio,
-                            MIN(det.estado = 'justificado') AS justificado
+            $dias = "SELECT reg.curso_id, det.alumno_id, reg.fecha, MIN(det.estado = 'justificado') AS justificado
                      FROM detalles_asistencia det
                      JOIN registros_asistencia reg ON det.registro_id = reg.id"
                      . self::joinsDeFiltros($filters) . "
@@ -484,14 +479,20 @@ class Reporte {
             $dias = self::aplicarFiltrosComunes($dias, $filters, $params, false);
             $dias .= " GROUP BY reg.curso_id, det.alumno_id, reg.fecha";
             $stmt = Database::getConnection()->prepare(
-                "SELECT d.curso_id, d.alumno_id, SUM(d.asistio) AS presentes, SUM(1 - d.asistio) AS ausentes,
-                        SUM(d.justificado) AS justificados
+                "SELECT d.curso_id, d.alumno_id, SUM(d.justificado) AS justificados
                  FROM ($dias) d GROUP BY d.curso_id, d.alumno_id");
             $stmt->execute($params);
+            $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $diasPorCurso = self::diasConClasePorCurso(array_column($filas, 'curso_id'), $filters);
+            $faltas = self::faltasPorCursoYAlumno($filters);
             $mapa = [];
-            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
-                $mapa[(int) $r['curso_id']][(int) $r['alumno_id']] = [
-                    'presentes' => (int) $r['presentes'], 'ausentes' => (int) $r['ausentes'],
+            foreach ($filas as $r) {
+                $c = (int) $r['curso_id'];
+                $a = (int) $r['alumno_id'];
+                $dias = (int) ($diasPorCurso[$c] ?? 0);
+                $presentes = CalculadoraFaltas::presentes($dias, (float) ($faltas[$c][$a]['faltas'] ?? 0.0));
+                $mapa[$c][$a] = [
+                    'presentes' => $presentes, 'ausentes' => round($dias - $presentes, 2),
                     'justificados' => (int) $r['justificados'],
                 ];
             }
@@ -504,8 +505,8 @@ class Reporte {
         $mapa = [];
         foreach (self::presentesPorCursoYAlumno($filters) as $alumnos) {
             foreach ($alumnos as $alumnoId => $d) {
-                $mapa[$alumnoId]['presentes'] = ($mapa[$alumnoId]['presentes'] ?? 0) + $d['presentes'];
-                $mapa[$alumnoId]['ausentes'] = ($mapa[$alumnoId]['ausentes'] ?? 0) + $d['ausentes'];
+                $mapa[$alumnoId]['presentes'] = round(($mapa[$alumnoId]['presentes'] ?? 0) + $d['presentes'], 2);
+                $mapa[$alumnoId]['ausentes'] = round(($mapa[$alumnoId]['ausentes'] ?? 0) + $d['ausentes'], 2);
                 $mapa[$alumnoId]['justificados'] = ($mapa[$alumnoId]['justificados'] ?? 0) + $d['justificados'];
             }
         }
@@ -514,17 +515,17 @@ class Reporte {
 
     /** Presentes y días ausente de toda la población filtrada (suma de los alumnos). */
     public static function presentesTotales(array $filters): array {
-        $tot = ['presentes' => 0, 'ausentes' => 0];
+        $tot = ['presentes' => 0.0, 'ausentes' => 0.0];
         foreach (self::presentesPorCursoYAlumno($filters) as $alumnos) {
             $tot['presentes'] += array_sum(array_column($alumnos, 'presentes'));
             $tot['ausentes'] += array_sum(array_column($alumnos, 'ausentes'));
         }
-        return $tot;
+        return ['presentes' => round($tot['presentes'], 2), 'ausentes' => round($tot['ausentes'], 2)];
     }
 
     /** ¿Algún filtro necesita la tabla cursos (cur)? */
     private static function usaCurso(array $filters): bool {
-        foreach (['division', 'especialidad_id', 'anio', 'turno_tipo'] as $k) {
+        foreach (['division', 'especialidad_id', 'anio'] as $k) {
             if (!empty($filters[$k])) return true;
         }
         return false;
@@ -569,10 +570,6 @@ class Reporte {
         if (!empty($filters['anio'])) {
             $sql .= " AND cur.anio = ?";
             $params[] = $filters['anio'];
-        }
-        $tipo = $filters['turno_tipo'] ?? '';
-        if ($tipo === 'principal' || $tipo === 'contraturno') {
-            $sql .= $tipo === 'principal' ? " AND res.turno = cur.turno" : " AND res.turno <> cur.turno";
         }
         return $sql;
     }
@@ -697,11 +694,6 @@ class Reporte {
         if (!empty($filters['anio'])) {
             $sql .= " AND cur.anio = ?";
             $params[] = $filters['anio'];
-        }
-        // Turno principal del curso (cursos.turno) o contraturno.
-        $tipo = $filters['turno_tipo'] ?? '';
-        if ($tipo === 'principal' || $tipo === 'contraturno') {
-            $sql .= $tipo === 'principal' ? " AND reg.turno = cur.turno" : " AND reg.turno <> cur.turno";
         }
         if (empty($filters['incluir_anuladas']) || $filters['incluir_anuladas'] !== 'si') {
             $sql .= " AND reg.estado != 'anulada'";
@@ -874,7 +866,7 @@ class Reporte {
     // ------------------------------------------------------------------
     // Asistencia e inasistencias con UN solo criterio (el del resto del
     // sistema): las faltas salen de resumen_asistencia_diaria (turno
-    // principal y contraturno, tope 1 por día) y la base son los días con
+    // principal y otro turno, tope 1 por día) y la base son los días con
     // clase (diasConClasePorCurso). Para un alumno:
     //   Asistencia % = (días con clase − faltas) / días con clase.
     // Para un curso o la escuela se suman los de cada alumno: la base es
@@ -1061,7 +1053,7 @@ class Reporte {
 
     /**
      * Bloques "sin toma" de un alumno entre dos fechas: turno principal o
-     * contraturno con clases según el horario pero sin toma de asistencia
+     * otro turno con clases según el horario pero sin toma de asistencia
      * (resumen_asistencia_diaria.sin_toma = 1). No son presentes ni 0 faltas:
      * los paneles los muestran como "Sin toma".
      * @return array<int, array{fecha: string, turno: string}>

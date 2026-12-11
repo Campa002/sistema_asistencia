@@ -781,6 +781,16 @@ class GeneradorDemo {
         return CalculadoraFaltas::dentroDelPlazoDeJustificacion($a, $m, $ah, $mh);
     }
 
+    /**
+     * Archivos ficticios de ejemplo (uploads/justificaciones/, en el
+     * repositorio) que adjuntan las justificaciones de demostración: un
+     * certificado médico para las médicas y una constancia para el resto.
+     */
+    private const ARCHIVOS_JUSTIFICACION = [
+        'medica' => ['justificaciones/6150d50a82fa76bf1999ffa0dce22e0c.pdf', 'certificado-medico.pdf'],
+        'otro' => ['justificaciones/de7775698cce4f3ad6245307d7acbd73.pdf', 'constancia.pdf'],
+    ];
+
     /** La familia envía justificaciones (a la noche) de ausencias de días anteriores o del mismo día. */
     private function enviarJustificaciones(string $fecha): void {
         $pos = $this->posDia[$fecha];
@@ -789,7 +799,8 @@ class GeneradorDemo {
                                        WHERE da.alumno_id = ? AND reg.fecha = ? AND da.estado = 'ausente' AND reg.estado != 'anulada'
                                        ORDER BY reg.hora_inicio, da.id");
         $stmtDup = $this->db->prepare("SELECT id FROM justificaciones WHERE detalle_id = ? AND estado IN ('pendiente', 'aprobada') LIMIT 1");
-        $stmtIns = $this->db->prepare("INSERT INTO justificaciones (alumno_id, detalle_id, enviado_por, tipo, motivo, estado) VALUES (?, ?, ?, ?, ?, 'pendiente')");
+        $stmtIns = $this->db->prepare("INSERT INTO justificaciones (alumno_id, detalle_id, enviado_por, tipo, motivo, archivo_path, archivo_nombre, archivo_tipo, estado)
+                                       VALUES (?, ?, ?, ?, ?, ?, ?, 'pdf', 'pendiente')");
         foreach ($this->alumnos as $aid => $alumno) {
             if (!$alumno['tutor']) continue;
             $p = self::PERFILES[$this->perfil($aid)];
@@ -809,7 +820,8 @@ class GeneradorDemo {
                 foreach ($detalles as $detalleId) {
                     $stmtDup->execute([$detalleId]);
                     if ($stmtDup->fetchColumn()) continue;
-                    $stmtIns->execute([$aid, $detalleId, $alumno['tutor']['id'], $tipo, $motivo]);
+                    [$archivoPath, $archivoNombre] = self::ARCHIVOS_JUSTIFICACION[$tipo === 'medica' ? 'medica' : 'otro'];
+                    $stmtIns->execute([$aid, $detalleId, $alumno['tutor']['id'], $tipo, $motivo, $archivoPath, $archivoNombre]);
                     $ultima = (int) $this->db->lastInsertId();
                 }
                 // Un aviso por alumno y día a los preceptores del curso.
@@ -865,7 +877,7 @@ class GeneradorDemo {
     /** [fecha, título, texto, prioridad, destinatarios, vence] */
     private const COMUNICADOS = [
         ['2026-03-02', 'Bienvenida al ciclo lectivo 2026', 'Les damos la bienvenida a un nuevo ciclo lectivo. Recuerden revisar el horario de cada curso en el sistema y mantener actualizados los datos de contacto.', 'normal', 'todos', '2026-03-20'],
-        ['2026-03-16', 'Horarios de contraturno', 'Desde esta semana empiezan las clases de taller en contraturno. Los horarios de cada curso están publicados en el sistema.', 'alta', 'alumno,padre_tutor', '2026-03-31'],
+        ['2026-03-16', 'Horarios de taller', 'Desde esta semana empiezan las clases de taller. Los horarios de cada curso están publicados en el sistema.', 'alta', 'alumno,padre_tutor', '2026-03-31'],
         ['2026-04-20', 'Reunión de familias de 1° año', 'El jueves 30 de abril a las 18 h es la reunión de familias de 1° año en el SUM de la escuela.', 'normal', 'padre_tutor', '2026-04-30'],
         ['2026-05-11', 'Jornada institucional: viernes 15 de mayo sin clases', 'El viernes 15 de mayo no hay clases por jornada institucional docente.', 'alta', 'todos', '2026-05-15'],
         ['2026-06-08', 'Campaña de vacunación antigripal', 'El hospital zonal vacuna en la escuela el 16 y 17 de junio. Las familias que quieran sumarse tienen que firmar la autorización.', 'normal', 'alumno,padre_tutor', '2026-06-17'],

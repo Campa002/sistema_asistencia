@@ -19,6 +19,12 @@ eest-asistencia/backups/*
 eest-asistencia/uploads/*
 !eest-asistencia/uploads/.gitkeep
 !eest-asistencia/uploads/.htaccess
+# ...salvo los dos archivos ficticios de ejemplo que usan las
+# justificaciones de los datos de demostración (certificado y constancia).
+!eest-asistencia/uploads/justificaciones/
+eest-asistencia/uploads/justificaciones/*
+!eest-asistencia/uploads/justificaciones/6150d50a82fa76bf1999ffa0dce22e0c.pdf
+!eest-asistencia/uploads/justificaciones/de7775698cce4f3ad6245307d7acbd73.pdf
 
 # Logs y temporales
 *.log

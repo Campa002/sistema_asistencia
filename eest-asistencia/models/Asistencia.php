@@ -613,14 +613,14 @@ class Asistencia {
      * Recalcula resumen_asistencia_diaria de un curso en una fecha.
      *
      * Regla (reglas_del_sistema.md §8): el día se divide en TURNO PRINCIPAL y
-     * CONTRATURNO, según el horario de ese día (asignaciones_materias del día
+     * OTRO TURNO, según el horario de ese día (asignaciones_materias del día
      * de la semana, ciclo lectivo del curso, activo = 1), no según
      * curso_turnos. Si ese día hay clases de los dos, es día de doble turno
      * (tope 0,5 por bloque); si no, turno único (tope 1). La agrupación y el
      * cálculo son puros (CalculadoraFaltas::armarBloquesDia / calcularDia).
      *
      * Se guarda una fila por bloque: el principal con su turno y el
-     * contraturno con el primer turno horario que ocupa. Las filas de ese
+     * otro turno con el primer turno horario que ocupa. Las filas de ese
      * curso y fecha en otros turnos (de cálculos anteriores) se borran.
      */
     public static function calcularResumenDiario($cursoId, $fecha) {
@@ -677,7 +677,7 @@ class Asistencia {
                 foreach ($bloque['estados'] as $hora => $lista) {
                     $partes[] = "$hora: " . implode(', ', $lista);
                 }
-                $detalle = ($clave === 'principal' ? 'Turno principal' : 'Contraturno') . " ({$bloque['turno']})"
+                $detalle = ($clave === 'principal' ? 'Turno principal' : 'Otro turno') . " ({$bloque['turno']})"
                     . ($armado['doble'] ? ', doble turno' : ', turno único')
                     . ($partes ? ' — ' . implode(' | ', $partes) : ' — sin tomas');
                 $r = $dia['porTurno'][$clave];
@@ -687,7 +687,7 @@ class Asistencia {
         }
 
         // Borrar filas de este curso y fecha en turnos que ya no corresponden
-        // (por ejemplo, el "vespertino" de un contraturno que ahora se guarda
+        // (por ejemplo, el "vespertino" de otro turno que ahora se guarda
         // junto con la "tarde").
         if ($turnosGuardados) {
             $tg = array_keys($turnosGuardados);

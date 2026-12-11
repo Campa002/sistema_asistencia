@@ -93,7 +93,7 @@ class CalculadoraFaltas {
     }
 
     /**
-     * Agrupa las clases de un día en TURNO PRINCIPAL y CONTRATURNO
+     * Agrupa las clases de un día en TURNO PRINCIPAL y OTRO TURNO
      * (reglas_del_sistema.md §8, "Doble turno").
      *
      * - $turnoPrincipal: turno principal del curso (curso_turnos o cursos.turno).
@@ -103,25 +103,25 @@ class CalculadoraFaltas {
      *   ['turno' => ..., 'bloque_horario' => 'primera_hora'|'segunda_hora',
      *    'hora_inicio' => 'HH:MM:SS', 'estado' => ...].
      *
-     * El contraturno son todas las clases fuera del turno principal, aunque
+     * El otro turno son todas las clases fuera del turno principal, aunque
      * ocupen dos turnos horarios: cuentan como un solo bloque. Si esas clases
      * están en un solo turno horario se respeta su 1ra/2da hora; si están
-     * repartidas, la primera clase del contraturno es su "1ra hora" y las
+     * repartidas, la primera clase del otro turno es su "1ra hora" y las
      * demás su "2da hora" (para el caso especial "presente y después ausente").
      *
-     * Día de doble turno = tiene clases de principal y de contraturno
+     * Día de doble turno = tiene clases de principal y del otro turno
      * (tope 0,5 por bloque y 1 en total); si no, turno único (tope 1).
      *
      * @return array{doble: bool, bloques: array<string, array{turno: string, estados: array}>}
-     *   bloques['principal'] y/o bloques['contraturno']; 'turno' es el turno
+     *   bloques['principal'] y/o bloques['otro_turno']; 'turno' es el turno
      *   horario donde se guarda el resumen (el del principal, o el primero
-     *   del contraturno).
+     *   del otro turno).
      */
     public static function armarBloquesDia(string $turnoPrincipal, array $turnosHorario, array $registros): array {
         $turnosDia = array_values(array_unique(array_merge($turnosHorario, array_column($registros, 'turno'))));
-        $turnosContra = array_values(array_filter(self::TURNOS, fn($t) => $t !== $turnoPrincipal && in_array($t, $turnosDia, true)));
+        $turnosOtro = array_values(array_filter(self::TURNOS, fn($t) => $t !== $turnoPrincipal && in_array($t, $turnosDia, true)));
         $hayPrincipal = in_array($turnoPrincipal, $turnosDia, true);
-        $hayContra = count($turnosContra) > 0;
+        $hayOtro = count($turnosOtro) > 0;
 
         $bloques = [];
         if ($hayPrincipal) {
@@ -132,25 +132,25 @@ class CalculadoraFaltas {
             }
             $bloques['principal'] = ['turno' => $turnoPrincipal, 'estados' => $estados];
         }
-        if ($hayContra) {
-            $regsContra = array_values(array_filter($registros, fn($r) => $r['turno'] !== $turnoPrincipal));
-            usort($regsContra, fn($a, $b) => strcmp((string) ($a['hora_inicio'] ?? ''), (string) ($b['hora_inicio'] ?? '')));
-            $variosTurnos = count(array_unique(array_column($regsContra, 'turno'))) > 1;
+        if ($hayOtro) {
+            $regsOtro = array_values(array_filter($registros, fn($r) => $r['turno'] !== $turnoPrincipal));
+            usort($regsOtro, fn($a, $b) => strcmp((string) ($a['hora_inicio'] ?? ''), (string) ($b['hora_inicio'] ?? '')));
+            $variosTurnos = count(array_unique(array_column($regsOtro, 'turno'))) > 1;
             $estados = [];
-            foreach ($regsContra as $i => $r) {
+            foreach ($regsOtro as $i => $r) {
                 $bloque = $variosTurnos ? ($i === 0 ? 'primera_hora' : 'segunda_hora') : ($r['bloque_horario'] ?? 'primera_hora');
                 $estados[$bloque][] = $r['estado'];
             }
-            $bloques['contraturno'] = ['turno' => $turnosContra[0], 'estados' => $estados];
+            $bloques['otro_turno'] = ['turno' => $turnosOtro[0], 'estados' => $estados];
         }
 
-        return ['doble' => $hayPrincipal && $hayContra, 'bloques' => $bloques];
+        return ['doble' => $hayPrincipal && $hayOtro, 'bloques' => $bloques];
     }
 
     /**
-     * Falta del día: suma de los bloques (principal y contraturno), nunca
+     * Falta del día: suma de los bloques (principal y otro turno), nunca
      * más de 1.
-     * $turnos: ['principal' => estadosPorBloque, 'contraturno' => estadosPorBloque]
+     * $turnos: ['principal' => estadosPorBloque, 'otro_turno' => estadosPorBloque]
      * (cualquier clave sirve; los bloques sin datos se pasan vacíos o se omiten).
      *
      * @return array{total: float, porTurno: array<string, array{faltas: float, justificado: bool}>}
@@ -311,29 +311,22 @@ class CalculadoraFaltas {
     }
 
     /**
-     * Estados de una toma en los que el alumno estuvo en la escuela ese día
-     * (para contar los PRESENTES). Ausente y justificado no cuentan.
+     * Estados de una toma en los que el alumno estuvo en la escuela (para
+     * contar los presentes de una toma o de un día). Ausente y justificado
+     * no cuentan.
      */
     public const ESTADOS_ASISTIO = ['presente', 'llegada_tarde', 'retirado_anticipado'];
 
     /**
-     * ¿El alumno asistió ese día? Sí, si al menos una de sus tomas del día
-     * (de cualquier materia o turno) es presente, llegada tarde o retiro
-     * anticipado. Un día ausente, justificado o no, no cuenta.
+     * PRESENTES de un alumno en el ciclo: días con clase − faltas (las
+     * fraccionarias del resumen diario). 173 días y 7 faltas = 166; con
+     * 7,25 faltas, 165,75. Las faltas nunca pasan de los días.
      */
-    public static function asistioElDia(array $estados): bool {
-        foreach ($estados as $e) {
-            if (in_array($e, self::ESTADOS_ASISTIO, true)) return true;
-        }
-        return false;
+    public static function presentes(int $diasConClase, float $faltas): float {
+        $dias = max(0, $diasConClase);
+        return round($dias - min(max(0.0, $faltas), (float) $dias), 2);
     }
 
-    /**
-     * PRESENTES de un alumno: días con clase en los que asistió. Se cuentan
-     * por día, no por toma, y no dependen de las faltas fraccionarias: 20
-     * días con clase y 5 días ausente = 15 presentes.
-     * $estadosPorDia: ['2026-03-02' => ['presente', 'ausente'], ...]
-     */
     /**
      * Presentes de UNA toma (o de un día de un curso), a partir de
      * [estado => cantidad]: los que asistieron (ESTADOS_ASISTIO).
@@ -341,14 +334,6 @@ class CalculadoraFaltas {
     public static function asistieronDeConteo(array $porEstado): int {
         $n = 0;
         foreach (self::ESTADOS_ASISTIO as $e) $n += (int) ($porEstado[$e] ?? 0);
-        return $n;
-    }
-
-    public static function contarPresentes(array $estadosPorDia): int {
-        $n = 0;
-        foreach ($estadosPorDia as $estados) {
-            if (self::asistioElDia((array) $estados)) $n++;
-        }
         return $n;
     }
 

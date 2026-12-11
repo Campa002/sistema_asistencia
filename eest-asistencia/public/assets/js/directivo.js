@@ -77,7 +77,7 @@ var ctxGrafico = document
   .getElementById('grafico-asistencia')
   .getContext('2d');
 
-// Presentes y ausentes del ciclo por curso (contados por día), por turno
+// Presentes y ausentes del ciclo por curso (promedio por día), por turno
 // principal del curso: { 'mañana': [{division, curso, presentes, ausentes}], ... }.
 var SD = window.SERVER_DATA || { graficoTurnos: {} };
 var graficoTurnos = SD.graficoTurnos || {};
@@ -133,7 +133,7 @@ var grafico = typeof Chart === 'undefined' ? null : new Chart(ctxGrafico, {
             var clave = turno ? turno.getAttribute('onclick').match(/'([^']+)'/)[1] : 'mañana';
             return datosGrafico(clave).cursos[items[0].dataIndex] || items[0].label;
           },
-          label: function (ctx) { return ctx.dataset.label + ': ' + ctx.raw.toLocaleString('es-AR') + ' días'; }
+          label: function (ctx) { return ctx.dataset.label + ': ' + ctx.raw.toLocaleString('es-AR') + ' alumnos por día (promedio)'; }
         }
       }
     },
@@ -155,6 +155,7 @@ var grafico = typeof Chart === 'undefined' ? null : new Chart(ctxGrafico, {
 
       y: {
         stacked: true,
+        beginAtZero: true,
 
         grid: {
           color: '#f0f0f0'
@@ -471,6 +472,18 @@ function actualizarFilaReemplazoEnDOM(reemplazoId, estado, textoAcciones) {
   }
   var celdaAcciones = document.getElementById('reemplazo-acciones-' + reemplazoId);
   if (celdaAcciones) celdaAcciones.innerHTML = textoAcciones;
+  // Contador del menú: pedidos sin asignar.
+  var fila = document.getElementById('reemplazo-row-' + reemplazoId);
+  if (fila) {
+    var antes = fila.getAttribute('data-estado');
+    fila.setAttribute('data-estado', estado);
+    var contador = document.getElementById('nav-contador-reemplazos');
+    if (contador && antes === 'sin_asignar' && estado !== 'sin_asignar') {
+      var n = Math.max(0, (parseInt(contador.textContent, 10) || 0) - 1);
+      contador.textContent = n;
+      contador.style.display = n > 0 ? '' : 'none';
+    }
+  }
 }
 
 var reemplazoAsignarActual = null;
@@ -991,7 +1004,7 @@ function tarjetaAlumnoBuscado(a) {
       (a.dni ? ' <span class="buscar-alumno__dni">DNI ' + esc(a.dni) + '</span>' : '') + '</div>' +
     '<div class="buscar-alumno__fila"><span>Curso</span><div>' +
       (a.curso ? esc(a.curso) : '<span class="buscar-alumno__sin-dato">Sin curso en el ciclo ' + a.ciclo + '</span>') + '</div></div>' +
-    '<div class="buscar-alumno__fila"><span>Presentes en el ciclo ' + a.ciclo + '</span><div>' + (a.presentes || 0) + ' días</div></div>' +
+    '<div class="buscar-alumno__fila"><span>Presentes en el ciclo ' + a.ciclo + '</span><div>' + String(a.presentes || 0).replace('.', ',') + ' días</div></div>' +
     '<div class="buscar-alumno__fila"><span>Faltas del ciclo ' + a.ciclo + '</span><div>' +
       '<span class="faltas-ciclo' + (a.faltas_nivel ? ' faltas-ciclo--' + a.faltas_nivel : '') + '">' + formatoFaltas(a.faltas) + '</span></div></div>' +
     '<div class="buscar-alumno__fila"><span>Tutores</span><div>' + tutores + '</div></div>' +

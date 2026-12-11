@@ -140,7 +140,7 @@ $linkReportes = $periodoDesde
                     <div class="kpi-label" style="color: #DC3545;">Inasistencias Hoy</div>
                     <?php if ($asistenciaHoy): ?>
                         <div class="kpi-value" style="color: #DC3545;"><?= e($formatoFaltas($asistenciaHoy['faltas'])) ?></div>
-                        <div class="kpi-sub">faltas (turno principal y contraturno)</div>
+                        <div class="kpi-sub">faltas del día</div>
                     <?php else: ?>
                         <div class="kpi-empty">Todavía no se tomó asistencia hoy</div>
                         <?php if ($ultimoDiaConDatos): ?>

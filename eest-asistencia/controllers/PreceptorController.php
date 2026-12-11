@@ -57,9 +57,8 @@ class PreceptorController {
                     // Para sugerir mayor/menor de edad en el modal del retiro.
                     'nacimiento' => !empty($al['fecha_nacimiento']) ? $al['fecha_nacimiento'] : null,
                     'diasConClase' => $asistenciaAlumnos[(int) $al['id']]['dias_con_clase'] ?? 0,
+                    // Presentes = días con clase − faltas.
                     'presentes' => $asistenciaAlumnos[(int) $al['id']]['presentes'] ?? 0,
-                    // Días ausente (todo el día, justificado o no), no clases.
-                    'ausentes' => $asistenciaAlumnos[(int) $al['id']]['dias_ausente'] ?? 0,
                     'faltas' => $asistenciaAlumnos[(int) $al['id']]['faltas'] ?? 0,
                     'asistencia' => $asistenciaAlumnos[(int) $al['id']]['porcentaje'] ?? null,
                 ];
@@ -205,7 +204,7 @@ class PreceptorController {
             // Notificaciones por rol/curso o dirigidas a este preceptor (H13).
             'notificaciones' => Notificacion::visiblesPara($preceptorId, 'preceptor', null, 30),
             'notifNoLeidas' => Notificacion::contarNoLeidas($preceptorId, 'preceptor'),
-            // Bloques (turno principal o contraturno) con clases según el
+            // Bloques (turno principal u otro turno) con clases según el
             // horario pero sin asistencia tomada, últimos 30 días.
             'bloquesSinToma' => Reporte::bloquesSinTomaCursos($cursoIds, (new DateTimeImmutable('-30 days'))->format('Y-m-d'), 20),
             'fechaHoyLarga' => self::fechaLarga($hoy),
@@ -416,7 +415,7 @@ class PreceptorController {
             'cursoId' => (int) $reg['curso_id'],
             'course' => $reg['anio'] . '° ' . $reg['division'] . '° – ' . $reg['materia_nombre'],
             'date' => self::fechaCorta($reg['fecha']),
-            // Turno de la clase (el contraturno muestra el suyo, no el del curso).
+            // Turno de la clase (el otro turno muestra el suyo, no el del curso).
             'turno' => mb_convert_case($reg['turno'] ?: $reg['curso_turno'], MB_CASE_TITLE, 'UTF-8') . ' (' . $horario . ')',
             'presentes' => $presentes,
             'ausentes' => ($conteo['ausente'] ?? 0) + ($conteo['justificado'] ?? 0),
@@ -1456,6 +1455,12 @@ class PreceptorController {
             );
         } catch (Exception $e) {
             // Best-effort: la ausencia ya quedó registrada aunque el log falle.
+        }
+
+        // Aviso a los directivos para que asignen quién cubre esas clases.
+        if ($generados > 0) {
+            require_once __DIR__ . '/../models/AvisoAutomatico.php';
+            AvisoAutomatico::pedidoReemplazo($preceptorId, $fecha);
         }
 
         echo json_encode(['ok' => true, 'generados' => $generados, 'fecha' => $fecha]);

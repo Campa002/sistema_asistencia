@@ -12,6 +12,13 @@
 #pt-portal-root .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* Ocho tarjetas (días arriba, detalle abajo): dos filas de cuatro. */
 #pt-portal-root .stats-grid--ocho { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Siete tarjetas: cuatro arriba y tres parejas abajo (en pantallas
+   chicas quedan de a dos, como el resto). */
+@media (min-width: 1201px) {
+  #pt-portal-root .stats-grid--siete { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  #pt-portal-root .stats-grid--siete > .stat-card { grid-column: span 3; }
+  #pt-portal-root .stats-grid--siete > .stat-card:nth-child(n+5) { grid-column: span 4; }
+}
 .nota-gris { margin-top: 12px; font-size: 13px; color: var(--support-gray); }
 
 /* ── Resumen: alumno vinculado ── */

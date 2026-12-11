@@ -12,7 +12,7 @@ $portal = PreceptorController::portalData($preceptorId);
 $usuario = $portal['usuario'];
 $turno = $portal['turnoResumen'];
 ?>
-<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=13">
+<link rel="stylesheet" href="../public/assets/css/preceptor.css?v=14">
 <link rel="shortcut icon" href="../../public/assets/img/logo.webp" type="image/x-icon">
 <div id="preceptor-portal-root">
 
@@ -319,8 +319,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
               <th>DNI</th>
               <th>CURSO</th>
               <th title="Días del ciclo lectivo, hasta hoy, en que el curso tuvo al menos una toma de asistencia">DÍAS CON CLASE</th>
-              <th title="Días en que el alumno asistió (presente, tarde o retiro anticipado)">PRESENTES</th>
-              <th title="Días en que el alumno faltó todo el día, justificado o no">AUSENTES</th>
+              <th title="Días con clase menos las faltas">PRESENTES</th>
               <th title="Faltas del ciclo: ausente o justificado 1, retiro anticipado ½, llegada tarde ¼ (máximo 1 por día)">FALTAS</th>
               <th>ASISTENCIA</th>
               <th>ESTADO</th>
@@ -666,6 +665,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'motivo' => $j['motivo'],
       'archivoUrl' => ArchivoJustificacion::url($j),
       'archivoNombre' => $j['archivo_nombre'],
+      'archivoTipo' => $j['archivo_tipo'],
       'estado' => $j['estado'],
       'enviadoPor' => $j['enviado_por_nombre'] . ' ' . $j['enviado_por_apellido'] . ' (' . ucfirst(str_replace('_', ' ', $j['enviado_por_rol'])) . ')',
       'creado' => $j['created_at'],
@@ -698,6 +698,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/preceptor.js?v=26"></script>
+<script src="../public/assets/js/preceptor.js?v=27"></script>
 
 </div>
