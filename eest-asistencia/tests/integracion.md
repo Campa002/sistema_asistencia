@@ -117,6 +117,14 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   cuenta como ausente). Sin tomas hoy: "Todavía no se tomó asistencia hoy".
   Las tarjetas PRESENTES, AUSENTES y LLEGADAS TARDE dicen "Hoy" y muestran
   los mismos números.
+- [ ] Accesos rápidos del Panel del Directivo (los cuatro con manito):
+  "Asistencia de hoy" abre Asistencia Institucional con la fecha de hoy;
+  "Buscar Alumno" abre un buscador (nombre, apellido o DNI, desde 2 letras)
+  que muestra curso, faltas del ciclo (amarillo desde 10, rojo desde 28) y
+  tutores vinculados; "Nuevo Reemplazo" abre el modal de reemplazo;
+  "Imprimir Reporte" abre en otra pestaña la asistencia de hoy por curso y
+  el diálogo de impresión. Un Preceptor que llama a
+  `directivo/buscar_alumno_ajax` recibe 403; sin token CSRF, 403.
 - [ ] Cada umbral llega una sola vez.
 
 ## 8. Mensajería y polling

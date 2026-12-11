@@ -858,9 +858,93 @@ function guardarPerfilDirectivo() {
 
 // ─── ASISTENCIA DE HOY (tarjeta del Panel) ───
 // "Ver detalle" abre la sección Asistencia.
+// Acceso rápido y tarjeta "Asistencia de hoy": abre Asistencia Institucional
+// con la fecha de hoy ya aplicada.
 function verAsistenciaDeHoy() {
   mostrarSeccion('asistencia', null);
+  var fecha = document.getElementById('filtro-asistencia-fecha');
+  if (fecha) fecha.value = fechaDeHoyDirectivo();
+  actualizarAsistenciaInstitucional();
   window.scrollTo(0, 0);
+}
+
+// Acceso rápido "Imprimir Reporte": reporte de hoy en una pestaña nueva,
+// que abre el diálogo de impresión al cargar.
+function imprimirReporteDeHoy() {
+  window.open('index.php?page=directivo/reporte_hoy', '_blank');
+}
+
+// ─── BUSCAR ALUMNO (acceso rápido del Panel) ───
+var temporizadorBuscarAlumno = null;
+var ultimaBusquedaAlumno = 0;
+
+function abrirBuscadorAlumno() {
+  var overlay = document.getElementById('modal-buscar-alumno-overlay');
+  var input = document.getElementById('buscar-alumno-texto');
+  input.value = '';
+  document.getElementById('buscar-alumno-resultados').innerHTML =
+    '<p class="buscar-alumno__vacio">Escribí al menos 2 letras para buscar.</p>';
+  overlay.style.display = 'flex';
+  input.focus();
+}
+
+function cerrarBuscadorAlumno() {
+  document.getElementById('modal-buscar-alumno-overlay').style.display = 'none';
+}
+
+function buscarAlumnoDirectivo() {
+  clearTimeout(temporizadorBuscarAlumno);
+  temporizadorBuscarAlumno = setTimeout(ejecutarBusquedaAlumno, 300);
+}
+
+function ejecutarBusquedaAlumno() {
+  var texto = document.getElementById('buscar-alumno-texto').value.trim();
+  var cont = document.getElementById('buscar-alumno-resultados');
+  if (texto.length < 2) {
+    cont.innerHTML = '<p class="buscar-alumno__vacio">Escribí al menos 2 letras para buscar.</p>';
+    return;
+  }
+  var numero = ++ultimaBusquedaAlumno;
+  cont.innerHTML = '<p class="buscar-alumno__vacio">Buscando…</p>';
+  postJSON('index.php?page=directivo/buscar_alumno_ajax', { q: texto, csrf_token: SD.csrfToken })
+    .then(function (data) {
+      if (numero !== ultimaBusquedaAlumno) return;
+      if (!data.ok) {
+        cont.innerHTML = '<p class="buscar-alumno__vacio">' + esc(data.error || 'No se pudo buscar.') + '</p>';
+        return;
+      }
+      if (!data.alumnos.length) {
+        cont.innerHTML = '<p class="buscar-alumno__vacio">No se encontraron alumnos con «' + esc(texto) + '».</p>';
+        return;
+      }
+      cont.innerHTML = data.alumnos.map(tarjetaAlumnoBuscado).join('');
+    })
+    .catch(function () {
+      if (numero === ultimaBusquedaAlumno) cont.innerHTML = '<p class="buscar-alumno__vacio">No se pudo buscar. Verificá tu conexión.</p>';
+    });
+}
+
+function formatoFaltas(n) {
+  return (Math.round(n * 100) / 100).toLocaleString('es-AR');
+}
+
+function tarjetaAlumnoBuscado(a) {
+  var tutores = a.tutores.length
+    ? '<ul class="buscar-alumno__tutores">' + a.tutores.map(function (t) {
+        var contacto = [t.email, t.telefono].filter(Boolean).join(' · ');
+        return '<li><strong>' + esc(t.nombre) + '</strong> (' + esc(t.relacion) + ')' +
+          (contacto ? '<br><span>' + esc(contacto) + '</span>' : '') + '</li>';
+      }).join('') + '</ul>'
+    : '<span class="buscar-alumno__sin-dato">Sin tutores vinculados</span>';
+  return '<div class="buscar-alumno__item">' +
+    '<div class="buscar-alumno__nombre">' + esc(a.nombre) +
+      (a.dni ? ' <span class="buscar-alumno__dni">DNI ' + esc(a.dni) + '</span>' : '') + '</div>' +
+    '<div class="buscar-alumno__fila"><span>Curso</span><div>' +
+      (a.curso ? esc(a.curso) : '<span class="buscar-alumno__sin-dato">Sin curso en el ciclo ' + a.ciclo + '</span>') + '</div></div>' +
+    '<div class="buscar-alumno__fila"><span>Faltas del ciclo ' + a.ciclo + '</span><div>' +
+      '<span class="faltas-ciclo' + (a.faltas_nivel ? ' faltas-ciclo--' + a.faltas_nivel : '') + '">' + formatoFaltas(a.faltas) + '</span></div></div>' +
+    '<div class="buscar-alumno__fila"><span>Tutores</span><div>' + tutores + '</div></div>' +
+  '</div>';
 }
 
 // ─── COMUNICADOS (los publica el Directivo; los demás roles solo los leen) ───

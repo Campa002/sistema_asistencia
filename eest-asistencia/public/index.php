@@ -275,6 +275,18 @@ if ($page === 'directivo/resolver_justificacion_ajax' && is_post()) {
     exit;
 }
 
+if ($page === 'directivo/buscar_alumno_ajax' && is_post()) {
+    require_once __DIR__ . '/../controllers/DirectivoController.php';
+    DirectivoController::buscarAlumnoAjax();
+    exit;
+}
+
+if ($page === 'directivo/reporte_hoy') {
+    require_once __DIR__ . '/../controllers/DirectivoController.php';
+    DirectivoController::reporteHoy();
+    exit;
+}
+
 if ($page === 'directivo/filtrar_asistencia_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/DirectivoController.php';
     DirectivoController::filtrarAsistenciaAjax();

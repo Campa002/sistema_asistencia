@@ -21,12 +21,29 @@ header('Pragma: no-cache');
 ?>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css?v=8">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=9">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 
 <!-- Notificaciones propias (reemplaza alert()/confirm() del navegador) -->
 <div id="toast-container" class="toast-container"></div>
+
+<!-- Modal: buscar alumno (acceso rápido del Panel) -->
+<div class="modal" id="modal-buscar-alumno-overlay" style="display:none;">
+  <div class="modal-content modal-buscar-alumno">
+    <div class="modal-header">
+      <div class="modal-titulo">Buscar alumno</div>
+      <button type="button" class="modal-close-btn" onclick="cerrarBuscadorAlumno()" aria-label="Cerrar">&times;</button>
+    </div>
+    <div class="form-group">
+      <label for="buscar-alumno-texto">Nombre, apellido o DNI</label>
+      <input type="search" id="buscar-alumno-texto" autocomplete="off" placeholder="Ej.: Morales" oninput="buscarAlumnoDirectivo()">
+    </div>
+    <div id="buscar-alumno-resultados" class="buscar-alumno__resultados">
+      <p class="buscar-alumno__vacio">Escribí al menos 2 letras para buscar.</p>
+    </div>
+  </div>
+</div>
 
 <!-- Modal: motivo de rechazo de una solicitud -->
 <div class="modal" id="modal-rechazo-overlay" style="display:none;">
@@ -397,22 +414,22 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
             </div>
             <div class="tarjeta-cuerpo">
               <div class="cuadricula-accesos">
-                <div class="acceso-rapido">
-                  <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                  <span class="acceso-rapido__texto">Cerrar Planilla</span>
-                </div>
-                <div class="acceso-rapido">
+                <button type="button" class="acceso-rapido" onclick="verAsistenciaDeHoy()">
+                  <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+                  <span class="acceso-rapido__texto">Asistencia de hoy</span>
+                </button>
+                <button type="button" class="acceso-rapido" onclick="abrirBuscadorAlumno()">
                   <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
                   <span class="acceso-rapido__texto">Buscar Alumno</span>
-                </div>
-                <div class="acceso-rapido" style="cursor:pointer" onclick="mostrarSeccion('reemplazos', null); abrirModalNuevoReemplazo();">
+                </button>
+                <button type="button" class="acceso-rapido" onclick="mostrarSeccion('reemplazos', null); abrirModalNuevoReemplazo();">
                   <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
                   <span class="acceso-rapido__texto">Nuevo Reemplazo</span>
-                </div>
-                <div class="acceso-rapido">
+                </button>
+                <button type="button" class="acceso-rapido" onclick="imprimirReporteDeHoy()">
                   <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
                   <span class="acceso-rapido__texto">Imprimir Reporte</span>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -1128,4 +1145,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=20"></script>
+<script src="../public/assets/js/directivo.js?v=21"></script>

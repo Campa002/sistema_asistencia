@@ -49,6 +49,17 @@ class AsistenciaDelDia {
         ];
     }
 
+    /**
+     * Color de las faltas del ciclo (función pura): 'maximo' (rojo) desde el
+     * máximo de faltas, 'aviso' (amarillo) desde el primer aviso, '' debajo.
+     * $umbrales = NotificacionFaltas::umbrales().
+     */
+    public static function nivelFaltas(float $faltas, array $umbrales): string {
+        if (!empty($umbrales['maximo']) && $faltas >= $umbrales['maximo']) return 'maximo';
+        if (!empty($umbrales['aviso']) && $faltas >= $umbrales['aviso']) return 'aviso';
+        return '';
+    }
+
     /** Hoy en Argentina (AAAA-MM-DD). */
     public static function hoy(): string {
         return (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('Y-m-d');
@@ -62,7 +73,7 @@ class AsistenciaDelDia {
     public static function clasesPorAlumno(string $fecha, ?int $cursoId = null): array {
         require_once __DIR__ . '/Asistencia.php';
         $db = Database::getConnection();
-        $sql = "SELECT det.alumno_id, det.estado, det.hora_llegada, det.hora_retiro,
+        $sql = "SELECT det.alumno_id, det.estado, det.hora_llegada, det.hora_retiro, reg.curso_id,
                        reg.turno, reg.bloque_horario, reg.hora_inicio, reg.hora_fin, mat.nombre AS materia
                 FROM detalles_asistencia det
                 JOIN registros_asistencia reg ON reg.id = det.registro_id
@@ -79,6 +90,7 @@ class AsistenciaDelDia {
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $turno = Asistencia::normalizeTurno($r['turno']);
             $porAlumno[(int) $r['alumno_id']][] = [
+                'curso_id' => (int) $r['curso_id'],
                 'materia' => $r['materia'],
                 'horario' => str_replace(' - ', '–', Asistencia::getHorarioMostrable($turno, $r['bloque_horario'], $r['hora_inicio'], $r['hora_fin'])),
                 'turno' => DetalleDia::TURNOS[$turno] ?? ucfirst($turno),
@@ -170,5 +182,115 @@ class AsistenciaDelDia {
             ];
         }
         return $filas;
+    }
+
+    /**
+     * Asistencia de un día de toda la escuela, curso por curso (reporte
+     * imprimible del Directivo): por cada curso activo, los conteos de
+     * contar() y la lista de alumnos ausentes, con llegada tarde y con
+     * retiro anticipado. Solo cursos con toma ese día.
+     */
+    public static function porCurso(string $fecha): array {
+        $clases = self::clasesPorAlumno($fecha);
+        $nombres = [];
+        if ($clases) {
+            $db = Database::getConnection();
+            $in = implode(',', array_fill(0, count($clases), '?'));
+            $stmt = $db->prepare("SELECT id, apellido, nombre FROM usuarios WHERE id IN ($in)");
+            $stmt->execute(array_keys($clases));
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $u) $nombres[(int) $u['id']] = $u['apellido'] . ', ' . $u['nombre'];
+        }
+        $porCurso = [];
+        foreach ($clases as $alumnoId => $c) {
+            $estado = DetalleDia::estadoDelDia(array_column($c, 'estado'));
+            $porCurso[$c[0]['curso_id']][$alumnoId] = $estado;
+        }
+        $orden = class_exists('Collator') ? new Collator('es_AR') : null;
+        $filas = [];
+        foreach (Matricula::cursosActivos() as $curso) {
+            $estados = $porCurso[(int) $curso['id']] ?? [];
+            if (!$estados) continue;
+            $novedades = [];
+            foreach ($estados as $alumnoId => $estado) {
+                if ($estado === 'presente') continue;
+                $novedades[] = [
+                    'nombre' => $nombres[$alumnoId] ?? ('Alumno #' . $alumnoId),
+                    'estado' => $estado,
+                    'estado_texto' => self::ESTADOS[$estado]['texto'] ?? $estado,
+                ];
+            }
+            usort($novedades, fn($a, $b) => $orden ? $orden->compare($a['nombre'], $b['nombre']) : strcmp($a['nombre'], $b['nombre']));
+            $filas[] = self::contar($estados) + [
+                'curso' => $curso['etiqueta'],
+                'novedades' => $novedades,
+            ];
+        }
+        return $filas;
+    }
+
+    /**
+     * Busca alumnos por nombre, apellido o DNI (el DNI solo lo tienen
+     * cargado algunos alumnos: usuarios.dni es opcional). Devuelve hasta
+     * $limite alumnos con su curso del ciclo, las faltas del ciclo y los
+     * tutores vinculados (vinculaciones aprobadas).
+     */
+    public static function buscarAlumnos(string $texto, int $limite = 15): array {
+        require_once __DIR__ . '/NotificacionFaltas.php';
+        $texto = trim($texto);
+        if (mb_strlen($texto) < 2) return [];
+        $db = Database::getConnection();
+        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $texto) . '%';
+        $stmt = $db->prepare("SELECT id, nombre, apellido, dni, estado
+                              FROM usuarios
+                              WHERE rol = 'alumno'
+                                AND (nombre LIKE ? OR apellido LIKE ? OR dni LIKE ?
+                                     OR CONCAT(apellido, ', ', nombre) LIKE ? OR CONCAT(nombre, ' ', apellido) LIKE ?
+                                     OR CONCAT(apellido, ' ', nombre) LIKE ?)
+                              ORDER BY apellido, nombre
+                              LIMIT " . max(1, $limite));
+        $stmt->execute([$like, $like, $like, $like, $like, $like]);
+        $alumnos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!$alumnos) return [];
+
+        $ids = array_map('intval', array_column($alumnos, 'id'));
+        $ciclo = Matricula::cicloLectivoActual();
+        $faltas = NotificacionFaltas::faltasDelCicloDeAlumnos($ids, $ciclo);
+        $umbrales = NotificacionFaltas::umbrales();
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $stmtT = $db->prepare("SELECT v.alumno_id, v.relacion, u.nombre, u.apellido, u.email, u.telefono
+                               FROM vinculaciones v JOIN usuarios u ON u.id = v.padre_tutor_id
+                               WHERE v.estado = 'aprobado' AND v.alumno_id IN ($in)
+                               ORDER BY u.apellido, u.nombre");
+        $stmtT->execute($ids);
+        $tutores = [];
+        foreach ($stmtT->fetchAll(PDO::FETCH_ASSOC) as $t) {
+            $tutores[(int) $t['alumno_id']][] = [
+                'nombre' => $t['apellido'] . ', ' . $t['nombre'],
+                'relacion' => ucfirst((string) $t['relacion']),
+                'email' => (string) $t['email'],
+                'telefono' => (string) ($t['telefono'] ?? ''),
+            ];
+        }
+        $etiquetas = array_column(Matricula::cursosActivos(), 'etiqueta', 'id');
+        $resultado = [];
+        foreach ($alumnos as $a) {
+            $id = (int) $a['id'];
+            $matricula = Matricula::actual($id, $ciclo);
+            $curso = null;
+            if ($matricula && $matricula['estado'] === 'activo') {
+                $curso = $etiquetas[(int) $matricula['curso_id']] ?? Matricula::etiqueta($matricula);
+            }
+            $resultado[] = [
+                'id' => $id,
+                'nombre' => $a['apellido'] . ', ' . $a['nombre'],
+                'dni' => (string) ($a['dni'] ?? ''),
+                'curso' => $curso,
+                'faltas' => (float) ($faltas[$id] ?? 0.0),
+                'faltas_nivel' => self::nivelFaltas((float) ($faltas[$id] ?? 0.0), $umbrales),
+                'ciclo' => $ciclo,
+                'tutores' => $tutores[$id] ?? [],
+            ];
+        }
+        return $resultado;
     }
 }

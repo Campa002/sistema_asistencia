@@ -38,7 +38,7 @@ propio de esa pantalla.
 | Rol | Menú lateral |
 |---|---|
 | **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Configuración. Mi Perfil, desde el encabezado. |
-| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil. El Panel muestra la "Asistencia de hoy" de toda la escuela (presentes, ausentes, llegadas tarde y retiros anticipados, contando alumnos). |
+| **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Correcciones, Comunicados, Notificaciones, Mensajes, Mi Perfil. El Panel muestra la "Asistencia de hoy" de toda la escuela (presentes, ausentes, llegadas tarde y retiros anticipados, contando alumnos) y accesos rápidos: Asistencia de hoy, Buscar Alumno, Nuevo Reemplazo e Imprimir Reporte. |
 | **Preceptor** | Panel, Asistencia, Historial, Alumnos, Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil. |
 | **Alumno** | Panel, Asistencia, Horarios, Notificaciones, Padre/Tutor, Mi Perfil. |
 | **Padre/Tutor** | Resumen, Registro, Mensajes, Justificaciones, Mi Perfil. Registro y Justificaciones aparecen cuando tiene un alumno vinculado. |

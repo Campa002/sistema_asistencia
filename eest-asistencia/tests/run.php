@@ -462,6 +462,12 @@ check('Asistencia de hoy: presentes / ausentes / tarde / retiros', [2, 2, 2, 1],
     [$cnt['presentes'], $cnt['ausentes'], $cnt['tarde'], $cnt['retiros']]);
 check('Asistencia de hoy: ausentes sin justificar y justificados', [1, 1], [$cnt['ausentesSinJustificar'], $cnt['justificados']]);
 check('Asistencia de hoy: sin tomas → 0 alumnos', 0, AsistenciaDelDia::contar([])['alumnos']);
+$u = ['aviso' => 10.0, 'segundo_aviso' => 20.0, 'maximo' => 28.0];
+check('Faltas del ciclo: 9,75 → sin color', '', AsistenciaDelDia::nivelFaltas(9.75, $u));
+check('Faltas del ciclo: 10 → amarillo (aviso)', 'aviso', AsistenciaDelDia::nivelFaltas(10.0, $u));
+check('Faltas del ciclo: 27,5 → amarillo (aviso)', 'aviso', AsistenciaDelDia::nivelFaltas(27.5, $u));
+check('Faltas del ciclo: 28 → rojo (máximo)', 'maximo', AsistenciaDelDia::nivelFaltas(28.0, $u));
+check('Faltas del ciclo: sin umbrales → sin color', '', AsistenciaDelDia::nivelFaltas(40.0, []));
 
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";

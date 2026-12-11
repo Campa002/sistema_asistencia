@@ -220,3 +220,21 @@
 .tarjeta-asistencia-cursos__cabecera { padding: 16px 20px 8px; }
 .tarjeta-asistencia-cursos__cabecera h3 { margin: 0 0 4px; font-size: 16px; color: var(--primary-dark); }
 .tarjeta-asistencia-cursos__cabecera p { margin: 0; font-size: 12px; color: var(--support-gray); }
+
+/* ── Buscar alumno (acceso rápido del Panel) ── */
+.modal-content.modal-buscar-alumno { max-width: 560px; width: 100%; }
+.buscar-alumno__resultados { max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.buscar-alumno__vacio { color: #6C757D; font-size: 13px; text-align: center; padding: 12px 0; margin: 0; }
+.buscar-alumno__item { border: 1px solid #DEE2E6; border-radius: 8px; padding: 12px 14px; }
+.buscar-alumno__nombre { font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; }
+.buscar-alumno__dni { font-weight: 400; color: #6C757D; font-size: 12px; margin-left: 6px; }
+.buscar-alumno__fila { display: grid; grid-template-columns: 140px 1fr; gap: 8px; font-size: 13px; padding: 4px 0; border-top: 1px solid #F1F3F5; }
+.buscar-alumno__fila > span { color: #6C757D; }
+.buscar-alumno__tutores { margin: 0; padding-left: 16px; }
+.buscar-alumno__tutores span { color: #6C757D; font-size: 12px; }
+.buscar-alumno__sin-dato { color: #ADB5BD; font-style: italic; }
+
+/* Faltas del ciclo: amarillo desde el primer aviso, rojo desde el máximo. */
+.faltas-ciclo { display: inline-block; min-width: 34px; padding: 2px 8px; border-radius: 10px; font-weight: 700; text-align: center; background: #F1F3F5; color: var(--primary-dark); }
+.faltas-ciclo--aviso { background: #FFF3CD; color: #856404; }
+.faltas-ciclo--maximo { background: #F8D7DA; color: #842029; }

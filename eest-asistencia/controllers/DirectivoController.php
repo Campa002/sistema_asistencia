@@ -1266,4 +1266,27 @@ class DirectivoController {
 
         echo json_encode(['ok' => true, 'html' => $html, 'total' => count($registrosAsistencia)]);
     }
+
+    /** Acceso rápido "Buscar Alumno": alumnos por nombre, apellido o DNI. */
+    public static function buscarAlumnoAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        if (!self::csrfAjaxValido()) return;
+        $texto = trim((string) input('q', ''));
+        if (mb_strlen($texto) < 2) {
+            self::json(422, ['ok' => false, 'error' => 'Escribí al menos 2 letras del nombre, el apellido o el DNI.']);
+            return;
+        }
+        self::json(200, ['ok' => true, 'alumnos' => AsistenciaDelDia::buscarAlumnos($texto)]);
+    }
+
+    /** Acceso rápido "Imprimir Reporte": asistencia de hoy, lista para imprimir. */
+    public static function reporteHoy(): void {
+        require_role('directivo');
+        $fecha = AsistenciaDelDia::hoy();
+        $resumen = AsistenciaDelDia::resumen($fecha);
+        $cursos = AsistenciaDelDia::porCurso($fecha);
+        require __DIR__ . '/../views/directivo/reporte_hoy.php';
+    }
 }
+
