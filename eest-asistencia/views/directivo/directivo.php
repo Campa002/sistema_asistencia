@@ -21,7 +21,7 @@ header('Pragma: no-cache');
 ?>
 
 <script src="<?= url('assets/vendor/chart/chart.umd.min.js') ?>"></script>
-<link rel="stylesheet" href="../public/assets/css/directivo.css?v=9">
+<link rel="stylesheet" href="../public/assets/css/directivo.css?v=10">
 <link rel="shortcut icon" href="../public/assets/img/logo.webp" type="image/x-icon">
 <div id="directivo-portal-root">
 
@@ -701,84 +701,65 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
       <div class="page-header">
         <div class="page-title">
           <h1>Asistencia Institucional</h1>
-          <p>Presentismo de toda la escuela por curso y por día.</p>
+          <p>Asistencia del día, alumno por alumno, de cada curso.</p>
         </div>
       </div>
 
-      <div class="cuadricula-5col">
+      <?php
+        // Sin curso elegido: toda la escuela, hoy (las tarjetas se
+        // actualizan por AJAX al cambiar el curso o la fecha).
+        $fechaAsistencia = AsistenciaDelDia::hoy();
+        $tarjetasAsistencia = DirectivoController::tarjetasAsistencia($portal['asistenciaHoy'], null, $fechaAsistencia);
+      ?>
+      <div class="asistencia-alcance" id="asistencia-alcance"><?= e($tarjetasAsistencia['alcance']) ?></div>
+      <div class="cuadricula-5col" id="tarjetas-asistencia-institucional">
         <div class="stat-card">
           <div class="stat-label">PRESENTES</div>
-          <div class="stat-value"><?= e($portal['presentes']) ?></div>
-          <div class="stat-desc">Total histórico</div>
+          <div class="stat-value" id="asist-tarjeta-presentes"><?= (int) $tarjetasAsistencia['presentes'] ?></div>
+          <div class="stat-desc">Alumnos presentes</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">AUSENTES</div>
-          <div class="stat-value"><?= e($portal['ausentes']) ?></div>
+          <div class="stat-value" id="asist-tarjeta-ausentes"><?= (int) $tarjetasAsistencia['ausentes'] ?></div>
           <div class="stat-desc">Sin justificar</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">TARDE</div>
-          <div class="stat-value"><?= e($portal['llegadasTarde']) ?></div>
-          <div class="stat-desc">Ingresos fuera de hora</div>
+          <div class="stat-value" id="asist-tarjeta-tarde"><?= (int) $tarjetasAsistencia['tarde'] ?></div>
+          <div class="stat-desc">Llegadas tarde</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">JUSTIFICADOS</div>
-          <div class="stat-value"><?= e($portal['justificaciones']) ?></div>
-          <div class="stat-desc">Con certificacion</div>
+          <div class="stat-value" id="asist-tarjeta-justificados"><?= (int) $tarjetasAsistencia['justificados'] ?></div>
+          <div class="stat-desc">Ausencias justificadas</div>
         </div>
+        <?php $porcAsist = $tarjetasAsistencia['porcentaje']; ?>
         <div class="stat-card accent">
           <div class="stat-label">ASISTENCIA GRAL.</div>
-          <div class="stat-value"><?= e($portal['statsGenerales']['asistencia_general']) ?>%</div>
-          <div class="barra-progreso"><div class="barra-progreso__relleno" style="width:<?= e($portal['statsGenerales']['asistencia_general']) ?>%;"></div></div>
+          <div class="stat-value" id="asist-tarjeta-porcentaje"><?= $porcAsist === null ? '—' : e(formato_numero($porcAsist, 1)) . '%' ?></div>
+          <div class="barra-progreso"><div class="barra-progreso__relleno" id="asist-tarjeta-barra" style="width:<?= e((string) ($porcAsist ?? 0)) ?>%;"></div></div>
         </div>
       </div>
 
       <div class="data-table-container">
         <div class="table-header barra-filtros">
-          <select class="filter-input" id="filtro-asistencia-anio">
-            <option value="">Todos los Cursos</option>
-            <?php foreach (array_unique(array_column($portal['cursosTodos'], 'anio')) as $anioOpt): ?>
-              <option value="<?= e($anioOpt) ?>"><?= e($anioOpt) ?>°</option>
+          <select class="filter-input filtro-curso-asistencia" id="filtro-asistencia-curso" aria-label="Curso" onchange="cargarAsistenciaInstitucional()">
+            <option value="">Elegí un curso…</option>
+            <?php foreach ($portal['cursosActivos'] as $c): ?>
+              <option value="<?= (int) $c['id'] ?>"><?= e($c['etiqueta']) ?></option>
             <?php endforeach; ?>
           </select>
-          <select class="filter-input" id="filtro-asistencia-division">
-            <option value="">Todas las Divisiones</option>
-            <?php foreach (array_unique(array_column($portal['cursosTodos'], 'division')) as $divOpt): ?>
-              <option value="<?= e($divOpt) ?>"><?= e($divOpt) ?>°</option>
-            <?php endforeach; ?>
-          </select>
-          <input type="date" class="filter-input" id="filtro-asistencia-fecha" style="padding-right: 12px; appearance: auto;">
-          <div class="barra-filtros__acciones-derecha">
-            <button class="btn-primary-sm" onclick="actualizarAsistenciaInstitucional()">
-              <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-              ACTUALIZAR
-            </button>
-          </div>
+          <input type="date" class="filter-input" id="filtro-asistencia-fecha" aria-label="Fecha" value="<?= e($fechaAsistencia) ?>" style="padding-right: 12px; appearance: auto;" onchange="cargarAsistenciaInstitucional()">
         </div>
 
-        <div class="data-table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>CURSO / DIV</th>
-                <th>FECHA &amp; HORA</th>
-                <th>PRECEPTOR</th>
-                <th>P / A / T / J</th>
-                <th>ESTADO</th>
-                <th>ACCIONES</th>
-              </tr>
-            </thead>
-            <tbody id="asistencia-institucional-tbody">
-              <?php $registrosAsistencia = $portal['registrosAsistencia']; require __DIR__ . '/_partial_asistencia_rows.php'; ?>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="pagination-bar">
-          <span class="pagination-summary">Mostrando <?= e(count($portal['registrosAsistencia'])) ?> registros recientes</span>
+        <div id="asistencia-institucional-contenido" class="asistencia-curso">
+          <?php
+            $curso = null; $fecha = $fechaAsistencia; $resumen = $portal['asistenciaHoy']; $alumnos = []; $umbrales = $portal['umbralesFaltas'];
+            require __DIR__ . '/_partial_asistencia_alumnos.php';
+          ?>
         </div>
       </div>
-    
+
       <div class="data-table-container tarjeta-asistencia-cursos" id="tarjeta-asistencia-cursos">
         <div class="tarjeta-asistencia-cursos__cabecera">
           <h3>Asistencia por curso</h3>
@@ -1145,4 +1126,4 @@ $encabezado_perfil = ['onclick' => "mostrarSeccion('perfil', null)"];
   ?>;
 </script>
 <script src="../public/assets/js/polling.js?v=3"></script>
-<script src="../public/assets/js/directivo.js?v=21"></script>
+<script src="../public/assets/js/directivo.js?v=22"></script>

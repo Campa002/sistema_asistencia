@@ -165,6 +165,7 @@ class AsistenciaDelDia {
 
         $clases = self::clasesPorAlumno($fecha, $cursoId);
         $faltas = NotificacionFaltas::faltasDelCicloDeAlumnos(array_column($alumnos, 'id'), $ciclo);
+        $umbrales = NotificacionFaltas::umbrales();
         $filas = [];
         foreach ($alumnos as $a) {
             $id = (int) $a['id'];
@@ -179,6 +180,7 @@ class AsistenciaDelDia {
                 'estado_clase' => self::ESTADOS[$estado]['clase'],
                 'clases' => $clasesAlumno,
                 'faltas' => (float) ($faltas[$id] ?? 0.0),
+                'faltas_nivel' => self::nivelFaltas((float) ($faltas[$id] ?? 0.0), $umbrales),
             ];
         }
         return $filas;

@@ -586,30 +586,64 @@ function filtrarReemplazosPorTurno(selectEl) {
 }
 
 // ─── FILTRO DE ASISTENCIA INSTITUCIONAL (real, vía AJAX) ───
-function actualizarAsistenciaInstitucional() {
-  var anio = document.getElementById('filtro-asistencia-anio').value;
-  var division = document.getElementById('filtro-asistencia-division').value;
-  var fecha = document.getElementById('filtro-asistencia-fecha').value;
-  var body = new URLSearchParams({ anio: anio, division: division, fecha: fecha, csrf_token: SD.csrfToken });
+// ─── ASISTENCIA INSTITUCIONAL (curso y fecha, alumno por alumno) ───
+// Los filtros se aplican solos al cambiar el curso o la fecha.
+var pedidoAsistenciaInstitucional = 0;
 
-  fetch('index.php?page=directivo/filtrar_asistencia_ajax', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body
-  })
-    .then(function (r) { return r.json(); })
+function cargarAsistenciaInstitucional() {
+  var curso = document.getElementById('filtro-asistencia-curso').value;
+  var inputFecha = document.getElementById('filtro-asistencia-fecha');
+  if (!inputFecha.value) inputFecha.value = fechaDeHoyDirectivo();
+  var cont = document.getElementById('asistencia-institucional-contenido');
+  var numero = ++pedidoAsistenciaInstitucional;
+  cont.classList.add('asistencia-curso--cargando');
+
+  postJSON('index.php?page=directivo/asistencia_curso_ajax', { curso_id: curso, fecha: inputFecha.value, csrf_token: SD.csrfToken })
     .then(function (data) {
+      if (numero !== pedidoAsistenciaInstitucional) return;
+      cont.classList.remove('asistencia-curso--cargando');
       if (!data.ok) {
-        showToast(data.error || 'No se pudo actualizar la asistencia institucional.', 'error');
+        showToast(data.error || 'No se pudo cargar la asistencia.', 'error');
         return;
       }
-      document.getElementById('asistencia-institucional-tbody').innerHTML = data.html;
-      showToast('Asistencia institucional actualizada (' + data.total + ' registros).', 'success');
+      cont.innerHTML = data.html;
+      pintarTarjetasAsistencia(data.tarjetas);
     })
     .catch(function () {
-      showToast('No se pudo actualizar. Verificá tu conexión.', 'error');
+      if (numero !== pedidoAsistenciaInstitucional) return;
+      cont.classList.remove('asistencia-curso--cargando');
+      showToast('No se pudo cargar la asistencia. Verificá tu conexión.', 'error');
     });
 }
+
+function pintarTarjetasAsistencia(t) {
+  document.getElementById('asistencia-alcance').textContent = t.alcance;
+  document.getElementById('asist-tarjeta-presentes').textContent = t.presentes;
+  document.getElementById('asist-tarjeta-ausentes').textContent = t.ausentes;
+  document.getElementById('asist-tarjeta-tarde').textContent = t.tarde;
+  document.getElementById('asist-tarjeta-justificados').textContent = t.justificados;
+  document.getElementById('asist-tarjeta-porcentaje').textContent =
+    t.porcentaje === null ? '—' : t.porcentaje.toLocaleString('es-AR', { maximumFractionDigits: 1 }) + '%';
+  document.getElementById('asist-tarjeta-barra').style.width = (t.porcentaje || 0) + '%';
+}
+
+// Despliega u oculta las clases del día de un alumno.
+function alternarDetalleAlumno(fila) {
+  var detalle = document.getElementById(fila.getAttribute('aria-controls'));
+  if (!detalle) return;
+  var abrir = detalle.hidden;
+  detalle.hidden = !abrir;
+  fila.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  fila.classList.toggle('asistencia-alumno--abierto', abrir);
+}
+
+document.addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Enter' && ev.key !== ' ') return;
+  var fila = ev.target.closest && ev.target.closest('.asistencia-alumno--con-detalle');
+  if (!fila) return;
+  ev.preventDefault();
+  alternarDetalleAlumno(fila);
+});
 
 // ─── NUEVO REEMPLAZO (crear real) ───
 function abrirModalNuevoReemplazo() {
@@ -864,7 +898,7 @@ function verAsistenciaDeHoy() {
   mostrarSeccion('asistencia', null);
   var fecha = document.getElementById('filtro-asistencia-fecha');
   if (fecha) fecha.value = fechaDeHoyDirectivo();
-  actualizarAsistenciaInstitucional();
+  cargarAsistenciaInstitucional();
   window.scrollTo(0, 0);
 }
 

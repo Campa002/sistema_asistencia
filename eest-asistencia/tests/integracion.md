@@ -130,6 +130,14 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   "Imprimir Reporte" abre en otra pestaña la asistencia de hoy por curso y
   el diálogo de impresión. Un Preceptor que llama a
   `directivo/buscar_alumno_ajax` recibe 403; sin token CSRF, 403.
+- [ ] Directivo → Asistencia: no hay botón ACTUALIZAR ni "Mostrando 20
+  registros recientes". Sin curso: "Elegí un curso para ver la asistencia de
+  sus alumnos" y las tarjetas dicen "Toda la escuela · Hoy". Elegir 4° 1ª y
+  la fecha 03/12/2026 (último día de la demo): un renglón por alumno con su
+  estado del día; al tocar uno se ven sus clases; las faltas del ciclo en
+  amarillo desde 10 y en rojo desde 28; el resumen y las cinco tarjetas son
+  del curso en esa fecha. Un sábado: todos "Sin toma" y "No se tomó
+  asistencia en este curso".
 - [ ] Cada umbral llega una sola vez.
 
 ## 8. Mensajería y polling
@@ -158,7 +166,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 ## 9. Permisos
 - [ ] Con sesión de alumno, abrir `index.php?page=admin/usuarios` →
   "No autorizado". Sin sesión → login.
-- [ ] `index.php?page=directivo/_partial_asistencia_rows` → 404.
+- [ ] `index.php?page=directivo/_partial_asistencia_alumnos` → 404.
 - [ ] Llamar un endpoint `*_ajax` de otro rol → JSON 403.
 
 ## 10. Responsive y PWA

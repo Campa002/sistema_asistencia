@@ -28,14 +28,9 @@ class DirectivoController {
         // Tarjetas del ciclo lectivo vigente (no de todo el histórico).
         $stats = Reporte::getReportStats(Reporte::filtrosCiclo(Matricula::cicloLectivoActual()));
 
-        $stmtP = $db->query("SELECT estado, COUNT(*) n FROM detalles_asistencia GROUP BY estado");
-        $porEstado = [];
-        foreach ($stmtP->fetchAll(PDO::FETCH_ASSOC) as $r) $porEstado[$r['estado']] = (int) $r['n'];
-        $presentes = ($porEstado['presente'] ?? 0) + ($porEstado['llegada_tarde'] ?? 0) + ($porEstado['ausente_con_presente'] ?? 0);
-        $ausentes = $porEstado['ausente'] ?? 0;
-
         // Asistencia de hoy de toda la escuela, por alumno (tarjeta
-        // "Asistencia de hoy" y las tarjetas de arriba del Panel).
+        // "Asistencia de hoy", las tarjetas de arriba del Panel y las de
+        // Asistencia Institucional mientras no se elige un curso).
         $asistenciaHoy = AsistenciaDelDia::resumen(AsistenciaDelDia::hoy());
 
         // Solo quedan las solicitudes de vinculación de Padre/Tutor: los
@@ -123,9 +118,6 @@ class DirectivoController {
             return strcmp($b['fecha'], $a['fecha']);
         });
 
-        // Asistencia institucional: registros recientes de todos los cursos
-        $registrosAsistencia = self::buildRegistrosAsistencia([]);
-
         // Notificaciones (todo tipo salvo comunicado, ya cubierto en Admin)
         $notificaciones = self::notificacionesPara($db, $directivoId, ['aviso', 'alerta', 'recordatorio'], 30);
 
@@ -152,10 +144,8 @@ class DirectivoController {
             // (misma fórmula que el alumno, el tutor, el preceptor y Reportes).
             'asistenciaCursos' => Reporte::asistenciaPorCurso(Reporte::filtrosCiclo(Matricula::cicloLectivoActual())),
             'asistenciaHoy' => $asistenciaHoy,
-            'presentes' => $presentes,
-            'ausentes' => $ausentes,
-            'llegadasTarde' => (int) $stats['llegadas_tarde'],
-            'justificaciones' => (int) $stats['justificaciones_total'],
+            'cursosActivos' => Matricula::cursosActivos(),
+            'umbralesFaltas' => NotificacionFaltas::umbrales(),
             'solicitudesPendientes' => $solicitudesPendientes,
             'solicitudesTotal' => $solicitudesTotal,
             'reemplazosSinAsignar' => $reemplazosSinAsignar,
@@ -170,7 +160,6 @@ class DirectivoController {
             'graficoTarde' => $graficoTarde,
             'avisos' => $avisos,
             'reemplazos' => $reemplazos,
-            'registrosAsistencia' => $registrosAsistencia,
             'notificaciones' => $notificaciones,
             'cursosTodos' => $cursosTodos,
             'justificacionesFueraDeTermino' => $justificacionesFueraDeTermino,
@@ -1026,34 +1015,6 @@ class DirectivoController {
         echo json_encode(['ok' => true]);
     }
 
-    /**
-     * Arma la lista de registros de asistencia + conteo de estados para la
-     * sección "Asistencia Institucional". Reutilizado por portalData() (sin
-     * filtros) y por filtrarAsistenciaAjax() (con filtros reales) para no
-     * duplicar la lógica de conteo.
-     */
-    private static function buildRegistrosAsistencia(array $filtros): array {
-        $resAsist = Asistencia::getAll($filtros, 1, 20);
-        // Conteo por estado de todos los registros de la página, en una consulta.
-        $conteos = Asistencia::conteoEstadosPorRegistro(array_column($resAsist['registros'], 'id'));
-        $registrosAsistencia = [];
-        foreach ($resAsist['registros'] as $reg) {
-            $conteo = ['presente' => 0, 'ausente' => 0, 'llegada_tarde' => 0, 'justificado' => 0];
-            foreach ($conteos[(int) $reg['id']] ?? [] as $estado => $n) {
-                if (isset($conteo[$estado])) $conteo[$estado] = $n;
-            }
-            $registrosAsistencia[] = ['reg' => $reg, 'conteo' => $conteo];
-        }
-        return $registrosAsistencia;
-    }
-
-    /**
-     * Filtra en vivo la tabla de "Asistencia Institucional" (curso/año,
-     * división, fecha) reutilizando Asistencia::getAll() — no duplica la
-     * lógica de armado de registros. Devuelve el HTML del <tbody> ya
-     * renderizado (mismo partial que usa el render inicial) para que el
-     * front no tenga que reimplementar el formateo.
-     */
     // ------------------------------------------------------------------
     // Correcciones (antes en Admin → Asistencia): el Directivo corrige
     // registros de meses cerrados, anula registros y resuelve las
@@ -1237,36 +1198,6 @@ class DirectivoController {
         self::json($r['ok'] ? 200 : 422, $r + ['estado' => $decision === 'aprobar' ? 'aprobada' : 'rechazada']);
     }
 
-    public static function filtrarAsistenciaAjax(): void {
-        require_role('directivo');
-        header('Content-Type: application/json');
-
-        if (!verify_csrf_token(input('csrf_token', ''))) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido. Recargá la página e intentá de nuevo.']);
-            return;
-        }
-
-        $filtros = [];
-        $anio = input('anio', '');
-        $division = input('division', '');
-        $fecha = input('fecha', '');
-        if ($anio !== '') $filtros['anio'] = (int) $anio;
-        if ($division !== '') $filtros['division'] = (int) $division;
-        if ($fecha !== '') {
-            $filtros['fecha_desde'] = $fecha;
-            $filtros['fecha_hasta'] = $fecha;
-        }
-
-        $registrosAsistencia = self::buildRegistrosAsistencia($filtros);
-
-        ob_start();
-        require __DIR__ . '/../views/directivo/_partial_asistencia_rows.php';
-        $html = ob_get_clean();
-
-        echo json_encode(['ok' => true, 'html' => $html, 'total' => count($registrosAsistencia)]);
-    }
-
     /** Acceso rápido "Buscar Alumno": alumnos por nombre, apellido o DNI. */
     public static function buscarAlumnoAjax(): void {
         require_role('directivo');
@@ -1287,6 +1218,69 @@ class DirectivoController {
         $resumen = AsistenciaDelDia::resumen($fecha);
         $cursos = AsistenciaDelDia::porCurso($fecha);
         require __DIR__ . '/../views/directivo/reporte_hoy.php';
+    }
+
+    /**
+     * Asistencia Institucional: un curso en una fecha, alumno por alumno
+     * (AsistenciaDelDia::delCurso) con el resumen del día; sin curso, solo
+     * el resumen de toda la escuela en esa fecha. Devuelve el HTML del
+     * listado (_partial_asistencia_alumnos.php) y los números de las
+     * tarjetas.
+     */
+    public static function asistenciaCursoAjax(): void {
+        require_role('directivo');
+        header('Content-Type: application/json');
+        if (!self::csrfAjaxValido()) return;
+
+        $fecha = trim((string) input('fecha', ''));
+        if ($fecha === '') $fecha = AsistenciaDelDia::hoy();
+        $f = DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
+        if (!$f || $f->format('Y-m-d') !== $fecha) {
+            self::json(422, ['ok' => false, 'error' => 'La fecha no es válida.']);
+            return;
+        }
+        $cursoId = (int) input('curso_id', 0);
+        $curso = null;
+        if ($cursoId > 0) {
+            foreach (Matricula::cursosActivos() as $c) {
+                if ((int) $c['id'] === $cursoId) $curso = $c;
+            }
+            if ($curso === null) {
+                self::json(404, ['ok' => false, 'error' => 'El curso no existe o no está activo.']);
+                return;
+            }
+        }
+
+        $resumen = AsistenciaDelDia::resumen($fecha, $curso ? $cursoId : null);
+        $alumnos = $curso ? AsistenciaDelDia::delCurso($cursoId, $fecha) : [];
+        $umbrales = NotificacionFaltas::umbrales();
+        ob_start();
+        require __DIR__ . '/../views/directivo/_partial_asistencia_alumnos.php';
+        $html = ob_get_clean();
+
+        self::json(200, [
+            'ok' => true,
+            'html' => $html,
+            'tarjetas' => self::tarjetasAsistencia($resumen, $curso, $fecha),
+        ]);
+    }
+
+    /**
+     * Las cinco tarjetas de Asistencia Institucional (curso y fecha, o toda
+     * la escuela): presentes, ausentes sin justificar, tarde (llegadas tarde
+     * y ausentes con presente), justificados y % de asistencia del día.
+     */
+    public static function tarjetasAsistencia(array $resumen, ?array $curso, string $fecha): array {
+        $dia = $fecha === AsistenciaDelDia::hoy() ? 'Hoy' : date('d/m/Y', strtotime($fecha));
+        return [
+            'alcance' => ($curso ? $curso['etiqueta'] : 'Toda la escuela') . ' · ' . $dia,
+            'presentes' => $resumen['presentes'],
+            'ausentes' => $resumen['ausentesSinJustificar'],
+            'tarde' => $resumen['tarde'],
+            'justificados' => $resumen['justificados'],
+            'porcentaje' => $resumen['porcentaje'],
+            'hayToma' => $resumen['hayToma'],
+        ];
     }
 }
 

@@ -287,9 +287,9 @@ if ($page === 'directivo/reporte_hoy') {
     exit;
 }
 
-if ($page === 'directivo/filtrar_asistencia_ajax' && is_post()) {
+if ($page === 'directivo/asistencia_curso_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/DirectivoController.php';
-    DirectivoController::filtrarAsistenciaAjax();
+    DirectivoController::asistenciaCursoAjax();
     exit;
 }
 
