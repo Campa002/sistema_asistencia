@@ -77,7 +77,7 @@ var ctxGrafico = document
   .getElementById('grafico-asistencia')
   .getContext('2d');
 
-// Presentes y ausentes del ciclo por curso (promedio por día), por turno
+// Presentes y ausentes del ciclo por curso (suma de sus alumnos), por turno
 // principal del curso: { 'mañana': [{division, curso, presentes, ausentes}], ... }.
 var SD = window.SERVER_DATA || { graficoTurnos: {} };
 var graficoTurnos = SD.graficoTurnos || {};
@@ -133,7 +133,7 @@ var grafico = typeof Chart === 'undefined' ? null : new Chart(ctxGrafico, {
             var clave = turno ? turno.getAttribute('onclick').match(/'([^']+)'/)[1] : 'mañana';
             return datosGrafico(clave).cursos[items[0].dataIndex] || items[0].label;
           },
-          label: function (ctx) { return ctx.dataset.label + ': ' + ctx.raw.toLocaleString('es-AR') + ' alumnos por día (promedio)'; }
+          label: function (ctx) { return ctx.dataset.label + ': ' + ctx.raw.toLocaleString('es-AR'); }
         }
       }
     },

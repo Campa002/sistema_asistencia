@@ -170,15 +170,16 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
   cuenta como ausente). Presentes incluye las llegadas tarde y los retiros:
   Presentes + Ausentes = alumnos con toma hoy. Sin tomas hoy: "Todavía no
   se tomó asistencia hoy".
-- [ ] Tarjetas de arriba del Panel del Directivo: DÍAS CON CLASE ("Ciclo
-  lectivo 2026"); PRESENTES, AUSENTES y LLEGADAS TARDE como promedio por
-  día ("Promedio por día"): con la base de instalación, 274, 11 y 6 (274 +
-  11 ≈ 285 alumnos); VINCULACIONES pendientes y REEMPLAZOS por asignar. Ya
-  no está la tarjeta "Estado del Sistema".
+- [ ] Tarjetas de arriba del Panel del Directivo: DÍAS CON CLASE,
+  PRESENTES, AUSENTES y LLEGADAS TARDE con los totales del ciclo lectivo
+  (dicen "Ciclo lectivo 2026"): PRESENTES es la suma de los presentes de
+  todos los alumnos y AUSENTES la suma de sus faltas (con la base de
+  instalación, 47.166,5 y 1.853,5); VINCULACIONES pendientes y REEMPLAZOS
+  por asignar.
 - [ ] Gráfico "Asistencia por Curso" del Panel del Directivo: pestañas
   Mañana, Tarde y Vespertino (cada curso en la de su turno principal).
-  Cada barra es el promedio de alumnos presentes y ausentes por día del
-  curso (del orden de 10 a 12), con el eje desde 0.
+  Cada barra es la suma de los presentes y ausentes de los alumnos del
+  curso; la suma de todos los cursos es igual a las tarjetas.
 - [ ] Accesos rápidos del Panel del Directivo (los cuatro con manito):
   "Asistencia de hoy" abre Asistencia Institucional con la fecha de hoy;
   "Buscar Alumno" abre un buscador (nombre, apellido o DNI, desde 2 letras)
