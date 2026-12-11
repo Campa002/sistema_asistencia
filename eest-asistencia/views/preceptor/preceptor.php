@@ -431,7 +431,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
             <div style="font-size:13px;color:var(--gray-500);margin-bottom:8px">DNI: <?= e($usuario['dni'] ?? '—') ?></div>
             <div class="profile-tags">
               <span class="status-badge inactive">Preceptor</span>
-              <?php if ($turno): ?><span class="status-badge inactive"><?= e($turno) ?></span><?php endif; ?>
+              <?php if ($turno): ?><span class="status-badge inactive"><?= e(ucfirst($turno)) ?></span><?php endif; ?>
             </div>
           </div>
         </div>
@@ -462,11 +462,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
             <?= $usuario['estado'] === 'activo' ? 'Cuenta activa' : e(ucfirst($usuario['estado'])) ?>
           </div>
         </div>
-        <hr class="div">
-        <button class="btn btn-outline" style="width:100%;justify-content:center">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
-          Configuración de Cuenta
-        </button>
       </div>
 
       <div class="tarjeta-comun" style="margin-top:16px">
