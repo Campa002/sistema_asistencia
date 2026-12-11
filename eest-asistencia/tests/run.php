@@ -486,6 +486,13 @@ for ($i = 1; $i <= 20; $i++) $dias[sprintf('2026-03-%02d', $i)] = $i <= 5 ? ['au
 check('20 días con clase y 5 días ausente = 15 presentes', 15, CalculadoraFaltas::contarPresentes($dias));
 check('sin días → 0 presentes', 0, CalculadoraFaltas::contarPresentes([]));
 
+echo "\nFecha de la toma del Preceptor:\n";
+check('hoy se puede tomar', true, CalculadoraFaltas::fechaTomable('2026-12-11', '2026-12-11', 2026));
+check('un día anterior se puede tomar', true, CalculadoraFaltas::fechaTomable('2026-03-02', '2026-12-11', 2026));
+check('un día futuro no', false, CalculadoraFaltas::fechaTomable('2026-12-12', '2026-12-11', 2026));
+check('otro ciclo lectivo no', false, CalculadoraFaltas::fechaTomable('2025-12-01', '2026-12-11', 2026));
+check('fecha inválida no', false, CalculadoraFaltas::fechaTomable('2026-02-30', '2026-12-11', 2026));
+
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";
 echo "Resultado: $pasados/$total tests pasados";

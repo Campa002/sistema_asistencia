@@ -87,6 +87,12 @@ let alumnosPage_ = 0;
 let tomarCursoId = null;
 let tomarOpciones = [];
 let tomarOpcionElegida = null;
+// Toma ya guardada de la clase elegida (curso + materia + fecha): su id, o
+// null si todavía no se tomó. Con una toma guardada el botón dice "Guardar
+// cambios" y se edita ese mismo registro.
+let tomaRegistroId = null;
+let tomaEditable = true;
+let tomaPedido = 0; // descarta respuestas viejas si se cambia de clase rápido
 
 const PER_PAGE = 10;
 
@@ -230,6 +236,38 @@ function showView(name) {
   }
 }
 
+// ─── PANEL: CURSOS A CARGO ───
+// Tabla del Inicio con las materias de hoy de cada curso y su estado. Se
+// vuelve a dibujar al guardar una toma (aplicarGuardado).
+function renderPanelCursos() {
+  const tbody = document.getElementById('panel-cursos-tbody');
+  if (!tbody) return;
+  if (coursesData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--gray-400)">No tenés cursos asignados actualmente.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = coursesData.map(function (c) {
+    const modulos = c.modulosHoy || [];
+    const materias = modulos.length === 0
+      ? '<span class="status-badge inactive">Sin clases hoy</span>'
+      : modulos.map(function (m) {
+          const badge = m.status === 'completa'
+            ? '<span class="status-badge active">Completa</span>'
+            : m.status === 'no_habilitado'
+              ? '<span class="status-badge inactive">Aún no habilitada</span>'
+              : '<span class="status-badge pending">Pendiente</span>';
+          return '<div style="margin-bottom:4px">' + badge + ' ' + esc(m.materiaNombre) + ' (' + esc(m.horario) + ')</div>';
+        }).join('');
+    const hayPendiente = modulos.some(function (m) { return m.status === 'pendiente'; });
+    const accion = hayPendiente
+      ? '<span class="card-action-btn" onclick="openTomarAsistencia(' + c.id + ')">Tomar</span>'
+      : modulos.length > 0
+        ? '<span class="card-action-btn" onclick="irAHistorialDeCurso(' + esc(JSON.stringify(c.name)) + ')">Ver / Editar</span>'
+        : '<span style="color:var(--gray-400);font-size:12px">—</span>';
+    return '<tr><td>' + esc(c.name) + ' — ' + esc(c.spec) + '</td><td>' + materias + '</td><td>' + accion + '</td></tr>';
+  }).join('');
+}
+
 // ─── CURSOS ───
 function renderCourses(filter = '') {
   const grid = document.getElementById(
@@ -286,7 +324,7 @@ function renderCourses(filter = '') {
                 : '<span class="status-badge pending">Pendiente</span>';
 
             const accionModulo = m.status === 'completa'
-              ? `<span class="card-action-btn" onclick="editarAsistenciaRegistro(${m.registroId})">Editar / Ver</span>`
+              ? `<span class="card-action-btn" onclick="openTomarAsistencia(${course.id}, ${m.materiaId})">Editar →</span>`
               : m.status === 'no_habilitado'
                 ? `<span style="color:var(--gray-400);font-size:12px">Se habilita a las ${esc(m.horario.split(' - ')[0])}</span>`
                 : `<span class="card-action-btn" onclick="openTomarAsistencia(${course.id}, ${m.materiaId})">Tomar →</span>`;
@@ -435,7 +473,7 @@ function openTomarAsistencia(courseId, materiaIdPreferida) {
       return student.courseId === courseId;
     })
     .map(function (student) {
-      return { ...student, estado: null };
+      return { ...student, estado: null, horaLlegada: '' };
     });
 
   const fechaInput = document.getElementById('tomar-fecha');
@@ -443,12 +481,16 @@ function openTomarAsistencia(courseId, materiaIdPreferida) {
 
   renderModuloSelect();
   // Si se abrió desde un módulo puntual (ej. "Tomar →" de Historia en la
-  // tarjeta del curso), preseleccionar esa materia en vez de dejar la
-  // primera de la lista (que podría ser una ya completada).
+  // tarjeta del curso), preseleccionar esa materia; si no, la primera de
+  // hoy que todavía está pendiente.
+  if (!materiaIdPreferida && course) {
+    const pendiente = (course.modulosHoy || []).find(function (m) { return m.status === 'pendiente'; });
+    if (pendiente) materiaIdPreferida = pendiente.materiaId;
+  }
   if (materiaIdPreferida) {
     seleccionarModuloPorMateria(materiaIdPreferida);
   }
-  renderAttendTable();
+  cargarTomaGuardada();
   showView('tomar');
 
   const nav = document.getElementById(
@@ -469,12 +511,79 @@ function seleccionarModuloPorMateria(materiaId) {
   tomarOpcionElegida = tomarOpciones[idx];
 }
 
-// Fecha de hoy en formato YYYY-MM-DD. El guardado real solo acepta la fecha
-// de hoy (ver PreceptorController::guardarAsistenciaAjax) — corregir fechas
-// pasadas sigue siendo tarea de Admin → Historial.
+// Fecha de hoy en formato YYYY-MM-DD (hora de Argentina). La toma acepta
+// hoy o un día anterior del ciclo lectivo, nunca uno futuro: el calendario
+// (#tomar-fecha) tiene max = hoy y el servidor lo vuelve a validar
+// (PreceptorController::guardarAsistenciaAjax).
 function fechaDeHoyArgentina() {
-  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
-  return hoy;
+  return SD.hoy || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+}
+
+// Fecha elegida en el calendario, acotada a [inicio del ciclo, hoy].
+function fechaTomaElegida() {
+  const input = document.getElementById('tomar-fecha');
+  const hoy = fechaDeHoyArgentina();
+  let fecha = input && input.value ? input.value : hoy;
+  if (fecha > hoy) fecha = hoy;
+  if (input && input.min && fecha < input.min) fecha = input.min;
+  if (input && input.value !== fecha) input.value = fecha;
+  return fecha;
+}
+
+// Carga las marcas de la clase elegida si ya tiene asistencia guardada
+// (para editarlas); si no, deja la planilla en blanco.
+function cargarTomaGuardada() {
+  tomaRegistroId = null;
+  tomaEditable = true;
+  attendData.forEach(function (s) { s.estado = null; s.horaLlegada = ''; });
+  actualizarBotonGuardar();
+  renderAttendTable();
+  if (!tomarOpcionElegida || !tomarCursoId) return;
+
+  const pedido = ++tomaPedido;
+  const params = new URLSearchParams({
+    page: 'preceptor/toma_guardada_ajax',
+    curso_id: tomarCursoId,
+    materia_id: tomarOpcionElegida.materiaId,
+    fecha: fechaTomaElegida()
+  });
+  fetch('index.php?' + params.toString())
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (pedido !== tomaPedido) return;
+      if (!data.ok) {
+        showToast(data.error || 'No se pudo cargar la asistencia guardada.', 'error');
+        return;
+      }
+      aplicarTomaGuardada(data);
+    })
+    .catch(function () {
+      if (pedido === tomaPedido) showToast('No se pudo cargar la asistencia guardada. Verificá tu conexión.', 'error');
+    });
+}
+
+function aplicarTomaGuardada(data) {
+  tomaRegistroId = data.registroId || null;
+  tomaEditable = data.registroId ? data.editable !== false : true;
+  const porId = {};
+  (data.alumnos || []).forEach(function (a) { porId[a.id] = a; });
+  attendData.forEach(function (s) {
+    const a = porId[s.id];
+    s.estado = a ? a.estado : null;
+    s.horaLlegada = a ? (a.horaLlegada || '') : '';
+  });
+  actualizarBotonGuardar();
+  renderAttendTable();
+  if (tomaRegistroId && !tomaEditable) {
+    showToast('Esta toma está anulada: no se puede editar.', 'warning');
+  }
+}
+
+function actualizarBotonGuardar() {
+  const texto = document.getElementById('btn-guardar-asistencia-texto');
+  if (texto) texto.textContent = tomaRegistroId ? 'Guardar cambios' : 'Guardar asistencia';
+  const btn = document.getElementById('btn-guardar-asistencia');
+  if (btn) btn.disabled = !tomarOpcionElegida || !tomaEditable;
 }
 
 function diaSemanaDeFecha(fechaStr) {
@@ -493,8 +602,7 @@ function renderModuloSelect() {
   const select = document.getElementById('tomar-modulo');
   if (!select) return;
 
-  const fechaInput = document.getElementById('tomar-fecha');
-  const fecha = fechaInput ? fechaInput.value : fechaDeHoyArgentina();
+  const fecha = fechaTomaElegida();
   const diaSemana = diaSemanaDeFecha(fecha);
 
   const horario = horariosPorCurso[tomarCursoId] || [];
@@ -527,10 +635,12 @@ function onTomarModuloChange() {
   if (!select) return;
   const idx = parseInt(select.value, 10);
   tomarOpcionElegida = Number.isInteger(idx) ? tomarOpciones[idx] : null;
+  cargarTomaGuardada();
 }
 
 function onTomarFechaChange() {
   renderModuloSelect();
+  cargarTomaGuardada();
 }
 
 function renderAttendTable() {
@@ -664,8 +774,7 @@ function guardarAsistencia() {
     return;
   }
 
-  const fechaInput = document.getElementById('tomar-fecha');
-  const fecha = fechaInput ? fechaInput.value : fechaDeHoyArgentina();
+  const fecha = fechaTomaElegida();
 
   const estados = {};
   attendData.forEach(function (s) { estados[s.id] = s.estado; });
@@ -710,15 +819,43 @@ function guardarAsistencia() {
       if (res.data.convertidosAusenteConPresente > 0) {
         showToast(res.data.convertidosAusenteConPresente + ' llegada(s) tarde superaron los 15 minutos y quedaron como "ausente con presente".', 'info');
       }
-      // Recarga (con una breve pausa para que se alcance a ver el toast)
-      // para traer el estado real del curso (PENDIENTE → COMPLETA) ya
-      // corregido en el backend (PreceptorController::portalData()).
-      setTimeout(function () { location.reload(); }, 900);
+      // Sin recargar: se queda en el mismo curso, fecha y materia, con las
+      // marcas guardadas a la vista, y se actualiza lo que antes refrescaba
+      // la recarga (estado del curso, Historial y contadores).
+      tomaRegistroId = res.data.registroId;
+      actualizarBotonGuardar();
+      aplicarGuardado(res.data);
     })
     .catch(function () {
       if (btn) btn.disabled = false;
       showToast('No se pudo guardar la asistencia. Verificá tu conexión.', 'error');
     });
+}
+
+// Aplica en pantalla lo que devolvió el guardado de una toma: el curso
+// (materias de hoy PENDIENTE → COMPLETA), el registro en el Historial y los
+// contadores del panel.
+function aplicarGuardado(data) {
+  if (data.curso) {
+    const i = coursesData.findIndex(function (c) { return c.id === data.curso.id; });
+    if (i !== -1) coursesData[i] = data.curso;
+    renderPanelCursos();
+    renderCourses();
+  }
+  if (data.historial) {
+    const j = histData.findIndex(function (h) { return h.registroId === data.historial.registroId; });
+    if (j !== -1) histData[j] = data.historial; else histData.unshift(data.historial);
+    const busqueda = document.getElementById('hist-search');
+    filterHistorial(busqueda ? busqueda.value : '');
+  }
+  if (data.totales) {
+    const fin = document.getElementById('hist-total-finalizadas');
+    if (fin) fin.textContent = data.totales.finalizadas;
+    const mod = document.getElementById('hist-total-modificadas');
+    if (mod) mod.textContent = data.totales.modificadas;
+    const hoy = document.getElementById('stat-asistencia-hoy');
+    if (hoy) hoy.textContent = data.totales.asistenciaHoyPct === null ? '—' : data.totales.asistenciaHoyPct + '%';
+  }
 }
 
 // ─── HISTORIAL ───
@@ -1870,6 +2007,7 @@ function iniciarPollingPreceptor() {
 document.addEventListener(
   'DOMContentLoaded',
   function () {
+    renderPanelCursos();
     showView('dashboard');
     iniciarPollingPreceptor();
   }

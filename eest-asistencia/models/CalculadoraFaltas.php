@@ -227,6 +227,18 @@ class CalculadoraFaltas {
     }
 
     /**
+     * ¿Se puede tomar (o editar) la asistencia de esta fecha desde la toma
+     * del Preceptor? Una fecha válida (AAAA-MM-DD) del ciclo lectivo $ciclo
+     * que no sea posterior a $hoy (hora de Argentina): hoy o un día anterior.
+     */
+    public static function fechaTomable(string $fecha, string $hoy, int $ciclo): bool {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $fecha, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return false;
+        }
+        return (int) $m[1] === $ciclo && $fecha <= substr($hoy, 0, 10);
+    }
+
+    /**
      * ¿La ausencia de (anioReg, mesReg) está dentro del plazo para
      * justificarla? El mes calendario actual o el anterior. El Padre/Tutor
      * solo envía justificaciones dentro del plazo; una justificación que el

@@ -77,6 +77,19 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] En Retiros, registrar un retiro con motivo, menor de edad y adulto
   que retira (nombre, apellido, DNI).
 - [ ] El tutor ve el aviso de llegada tarde en su campana.
+- [ ] Al guardar, la página no se recarga: sigue en el mismo curso, fecha
+  y materia con las marcas a la vista, el botón dice "Guardar cambios" y
+  la materia pasa de Pendiente a Completa en el Panel y en Asistencia
+  (también suben los contadores del Historial).
+- [ ] Cambiar un alumno y "Guardar cambios": no se crea otro registro;
+  cambia solo ese alumno (Historial lo marca "Modificada" y queda en
+  historial_cambios_asistencia).
+- [ ] Elegir una fecha anterior con toma (por ejemplo el 3/12): carga sus
+  marcas. Una fecha anterior sin toma: planilla en blanco y se puede
+  guardar. El calendario no deja elegir mañana y un POST con una fecha
+  futura responde 422.
+- [ ] "Indicar ausencia" (Mi Perfil): el calendario arranca en hoy y no
+  deja elegir días anteriores.
 - [ ] Cargar (o editar) hoy una llegada tarde de una clase de hace más de
   una semana: el tutor también recibe el aviso.
 - [ ] Admin → Reportes → detalle del alumno: muestra hora de llegada,

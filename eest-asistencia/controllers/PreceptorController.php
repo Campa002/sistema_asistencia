@@ -28,20 +28,11 @@ class PreceptorController {
         $cicloActual = Matricula::cicloLectivoActual();
         $hoy = self::hoyArgentina();
 
-        $stmt = $db->prepare("SELECT pc.curso_id, pc.es_titular, c.anio, c.division, c.turno, c.aula,
-                                      esp.nombre AS especialidad_nombre
-                               FROM preceptor_cursos pc
-                               JOIN cursos c ON c.id = pc.curso_id
-                               LEFT JOIN especialidades esp ON esp.id = c.especialidad_id
-                               WHERE pc.preceptor_id = ? AND pc.activo = 1 AND pc.ciclo_lectivo = ? AND c.estado = 'activo'
-                               ORDER BY c.anio, c.division");
-        $stmt->execute([$preceptorId, $cicloActual]);
-        $cursosCargo = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $cursosCargo = self::cursosACargo($preceptorId, $cicloActual);
 
         $cursosData = [];
         $alumnosData = [];
         $cursoIds = [];
-        $diaSemanaHoy = (int) (new DateTimeImmutable($hoy))->format('N'); // 1=Lunes...7=Domingo
         foreach ($cursosCargo as $c) {
             $cursoId = (int) $c['curso_id'];
             $cursoIds[] = $cursoId;
@@ -49,54 +40,8 @@ class PreceptorController {
             // de baja no aparecen en la toma, pero siguen en historial y reportes.
             $alumnosCurso = Curso::getAlumnosByCursoId($cursoId, $cicloActual, true);
             $nombreCurso = $c['anio'] . '° ' . $c['division'] . '°';
-            // Días con clase y asistencia del ciclo (misma fuente que el
-            // alumno, el tutor y Reportes): por curso y por alumno.
-            $asistenciaCurso = Reporte::asistenciaPorCurso(['curso_id' => $cursoId] + Reporte::filtrosCiclo($cicloActual))[0] ?? null;
             $asistenciaAlumnos = Reporte::asistenciaAlumnosCurso($cursoId, $cicloActual);
-
-            // Estado del día POR MATERIA/MÓDULO agendado hoy para este curso
-            // (reglas_del_sistema.md §5 + tu ejemplo: Química 07:35-09:35
-            // puede quedar COMPLETA mientras Historia 09:55-11:55 sigue
-            // PENDIENTE, el mismo curso, el mismo día). Antes acá se calculaba
-            // un único estado para todo el curso, así que en cuanto se tomaba
-            // UNA materia, el curso entero pasaba a "Completa" y ocultaba que
-            // todavía quedaban módulos pendientes.
-            $modulosHoy = self::modulosDeHoy($cursoId, $cicloActual, $hoy, $diaSemanaHoy);
-            $totalModulos = count($modulosHoy);
-            $completados = count(array_filter($modulosHoy, fn($m) => $m['status'] === 'completa'));
-
-            if ($totalModulos === 0) {
-                $statusGeneral = 'sin_clases'; // no hay materias agendadas hoy para este curso
-            } elseif ($completados === $totalModulos) {
-                $statusGeneral = 'completa';
-            } elseif ($completados > 0) {
-                $statusGeneral = 'parcial';
-            } else {
-                $statusGeneral = 'pendiente';
-            }
-            $ultimaActualizacion = null;
-            foreach ($modulosHoy as $m) {
-                if ($m['updated'] !== null) {
-                    $ultimaActualizacion = $m['updated'];
-                }
-            }
-
-            $cursosData[] = [
-                'id' => $cursoId,
-                'name' => $nombreCurso,
-                'spec' => $c['especialidad_nombre'] ?? 'General',
-                'turno' => 'Turno ' . ucfirst($c['turno']),
-                'turnoRaw' => $c['turno'],
-                'alumnos' => count($alumnosCurso),
-                'status' => $statusGeneral, // 'completa' | 'parcial' | 'pendiente' | 'sin_clases'
-                'updated' => $ultimaActualizacion,
-                'esTitular' => (bool) $c['es_titular'],
-                'modulosHoy' => $modulosHoy,
-                'totalModulosHoy' => $totalModulos,
-                'completadosHoy' => $completados,
-                'diasConClase' => $asistenciaCurso['dias_con_clase'] ?? 0,
-                'asistencia' => $asistenciaCurso['porcentaje'] ?? null,
-            ];
+            $cursosData[] = self::datosCurso($c, $cicloActual, $hoy, count($alumnosCurso));
 
             foreach ($alumnosCurso as $al) {
                 $alumnosData[] = [
@@ -119,44 +64,14 @@ class PreceptorController {
         usort($alumnosData, fn($a, $b) => $a['last'] <=> $b['last']);
 
         // Asistencia de hoy (%) sobre todos los cursos a cargo
-        $asistenciaHoyPct = null;
-        if (!empty($cursoIds)) {
-            $in = implode(',', array_fill(0, count($cursoIds), '?'));
-            $stmtHoy = $db->prepare("SELECT det.estado, COUNT(*) n
-                                      FROM detalles_asistencia det
-                                      JOIN registros_asistencia reg ON reg.id = det.registro_id
-                                      WHERE reg.curso_id IN ($in) AND reg.fecha = ? AND reg.estado != 'anulada'
-                                      GROUP BY det.estado");
-            $stmtHoy->execute([...$cursoIds, $hoy]);
-            $porEstado = [];
-            $total = 0;
-            foreach ($stmtHoy->fetchAll(PDO::FETCH_ASSOC) as $r) {
-                $porEstado[$r['estado']] = (int) $r['n'];
-                $total += (int) $r['n'];
-            }
-            if ($total > 0) {
-                $presentes = ($porEstado['presente'] ?? 0) + ($porEstado['llegada_tarde'] ?? 0) + ($porEstado['ausente_con_presente'] ?? 0);
-                $asistenciaHoyPct = round(($presentes / $total) * 100, 1);
-            }
-        }
+        $asistenciaHoyPct = self::asistenciaHoyPct($cursoIds, $hoy);
 
         // Historial: registros reales tomados por este preceptor
         $historial = [];
         $totalFinalizadas = 0;
         $totalModificadas = 0;
         if (!empty($cursoIds)) {
-            // Contadores del ciclo lectivo (no solo de los 30 que se listan). Una toma guardada ya está
-            // finalizada (su estado en la base queda 'abierta' mientras el mes es editable); modificada =
-            // corregida por Dirección o con algún alumno cambiado después de tomarla (detalles.modificado).
-            $stmtTot = $db->prepare("SELECT COUNT(*) AS total,
-                                            COALESCE(SUM(ra.estado = 'modificada' OR EXISTS (
-                                                SELECT 1 FROM detalles_asistencia d WHERE d.registro_id = ra.id AND d.modificado = 1)), 0) AS modificadas
-                                     FROM registros_asistencia ra
-                                     WHERE ra.preceptor_id = ? AND ra.estado != 'anulada' AND ra.ciclo_lectivo = ?");
-            $stmtTot->execute([$preceptorId, $cicloActual]);
-            $tot = $stmtTot->fetch(PDO::FETCH_ASSOC) ?: [];
-            $totalFinalizadas = (int) ($tot['total'] ?? 0);
-            $totalModificadas = (int) ($tot['modificadas'] ?? 0);
+            ['finalizadas' => $totalFinalizadas, 'modificadas' => $totalModificadas] = self::totalesHistorial($preceptorId, $cicloActual);
 
             $resAsist = Asistencia::getAll(['preceptor_id' => $preceptorId], 1, 30);
             $ids = array_map('intval', array_column($resAsist['registros'], 'id'));
@@ -169,28 +84,7 @@ class PreceptorController {
                 $conCambios = array_flip(array_map('intval', $stmtMod->fetchAll(PDO::FETCH_COLUMN)));
             }
             foreach ($resAsist['registros'] as $reg) {
-                $conteo = $conteos[(int) $reg['id']] ?? [];
-                $presentes = ($conteo['presente'] ?? 0) + ($conteo['llegada_tarde'] ?? 0) + ($conteo['ausente_con_presente'] ?? 0);
-                $ausentes = $conteo['ausente'] ?? 0;
-                $esFinalizada = $reg['estado'] !== 'anulada';
-                $modificada = $reg['estado'] === 'modificada' || isset($conCambios[(int) $reg['id']]);
-
-                $horario = self::formatHorario($reg['hora_inicio'], $reg['hora_fin']);
-                $historial[] = [
-                    'registroId' => (int) $reg['id'],
-                    'cursoId' => (int) $reg['curso_id'],
-                    'course' => $reg['anio'] . '° ' . $reg['division'] . '° – ' . $reg['materia_nombre'],
-                    'date' => self::fechaCorta($reg['fecha']),
-                    'turno' => ucfirst($reg['curso_turno']) . ' (' . $horario . ')',
-                    'presentes' => $presentes,
-                    'ausentes' => $ausentes,
-                    'status' => $esFinalizada ? 'completa' : 'anulada',
-                    'modified' => $modificada,
-                    // editable_normal viene de Asistencia::decorateRegistro(): true
-                    // si el registro no está anulado y no es de una fecha futura
-                    // (ver Asistencia::editablePorPreceptor; no hay cierre mensual).
-                    'editable' => (bool) $reg['editable_normal'],
-                ];
+                $historial[] = self::itemHistorial($reg, $conteos[(int) $reg['id']] ?? [], isset($conCambios[(int) $reg['id']]));
             }
         }
 
@@ -349,6 +243,140 @@ class PreceptorController {
             // horario pero sin asistencia tomada, últimos 30 días.
             'bloquesSinToma' => Reporte::bloquesSinTomaCursos($cursoIds, (new DateTimeImmutable('-30 days'))->format('Y-m-d'), 20),
             'fechaHoyLarga' => self::fechaLarga($hoy),
+            'hoy' => $hoy,
+            'cicloLectivo' => $cicloActual,
+        ];
+    }
+
+    /** Cursos activos a cargo del preceptor en el ciclo (preceptor_cursos). Con $cursoId, solo ese. */
+    private static function cursosACargo(int $preceptorId, int $cicloActual, ?int $cursoId = null): array {
+        $stmt = Database::getConnection()->prepare("SELECT pc.curso_id, pc.es_titular, c.anio, c.division, c.turno, c.aula,
+                                      esp.nombre AS especialidad_nombre
+                               FROM preceptor_cursos pc
+                               JOIN cursos c ON c.id = pc.curso_id
+                               LEFT JOIN especialidades esp ON esp.id = c.especialidad_id
+                               WHERE pc.preceptor_id = ? AND pc.activo = 1 AND pc.ciclo_lectivo = ? AND c.estado = 'activo'"
+                               . ($cursoId !== null ? " AND pc.curso_id = ?" : '') . "
+                               ORDER BY c.anio, c.division");
+        $stmt->execute($cursoId !== null ? [$preceptorId, $cicloActual, $cursoId] : [$preceptorId, $cicloActual]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Un curso a cargo como lo usa el panel (tarjetas de Asistencia y tabla
+     * "Cursos a Cargo"): materias de hoy con su estado, estado general, días
+     * con clase y % de asistencia del ciclo. Lo usan portalData() y la
+     * respuesta de guardarAsistenciaAjax(), así la pantalla se actualiza sin
+     * recargar.
+     */
+    private static function datosCurso(array $c, int $cicloActual, string $hoy, int $cantidadAlumnos): array {
+        $cursoId = (int) $c['curso_id'];
+        $diaSemanaHoy = (int) (new DateTimeImmutable($hoy))->format('N'); // 1=Lunes...7=Domingo
+        // Días con clase y asistencia del ciclo (misma fuente que el
+        // alumno, el tutor y Reportes).
+        $asistenciaCurso = Reporte::asistenciaPorCurso(['curso_id' => $cursoId] + Reporte::filtrosCiclo($cicloActual))[0] ?? null;
+
+        // Estado del día POR MATERIA/MÓDULO agendado hoy para este curso
+        // (reglas_del_sistema.md §5 + tu ejemplo: Química 07:35-09:35
+        // puede quedar COMPLETA mientras Historia 09:55-11:55 sigue
+        // PENDIENTE, el mismo curso, el mismo día). Antes acá se calculaba
+        // un único estado para todo el curso, así que en cuanto se tomaba
+        // UNA materia, el curso entero pasaba a "Completa" y ocultaba que
+        // todavía quedaban módulos pendientes.
+        $modulosHoy = self::modulosDeHoy($cursoId, $cicloActual, $hoy, $diaSemanaHoy);
+        $totalModulos = count($modulosHoy);
+        $completados = count(array_filter($modulosHoy, fn($m) => $m['status'] === 'completa'));
+
+        if ($totalModulos === 0) {
+            $statusGeneral = 'sin_clases'; // no hay materias agendadas hoy para este curso
+        } elseif ($completados === $totalModulos) {
+            $statusGeneral = 'completa';
+        } elseif ($completados > 0) {
+            $statusGeneral = 'parcial';
+        } else {
+            $statusGeneral = 'pendiente';
+        }
+        $ultimaActualizacion = null;
+        foreach ($modulosHoy as $m) {
+            if ($m['updated'] !== null) {
+                $ultimaActualizacion = $m['updated'];
+            }
+        }
+
+        return [
+            'id' => $cursoId,
+            'name' => $c['anio'] . '° ' . $c['division'] . '°',
+            'spec' => $c['especialidad_nombre'] ?? 'General',
+            'turno' => 'Turno ' . ucfirst($c['turno']),
+            'turnoRaw' => $c['turno'],
+            'alumnos' => $cantidadAlumnos,
+            'status' => $statusGeneral, // 'completa' | 'parcial' | 'pendiente' | 'sin_clases'
+            'updated' => $ultimaActualizacion,
+            'esTitular' => (bool) $c['es_titular'],
+            'modulosHoy' => $modulosHoy,
+            'totalModulosHoy' => $totalModulos,
+            'completadosHoy' => $completados,
+            'diasConClase' => $asistenciaCurso['dias_con_clase'] ?? 0,
+            'asistencia' => $asistenciaCurso['porcentaje'] ?? null,
+        ];
+    }
+
+    /** % de asistencia de hoy (tomas presentes o tarde sobre el total) de los cursos a cargo. */
+    private static function asistenciaHoyPct(array $cursoIds, string $hoy): ?float {
+        if (empty($cursoIds)) return null;
+        $in = implode(',', array_fill(0, count($cursoIds), '?'));
+        $stmtHoy = Database::getConnection()->prepare("SELECT det.estado, COUNT(*) n
+                                  FROM detalles_asistencia det
+                                  JOIN registros_asistencia reg ON reg.id = det.registro_id
+                                  WHERE reg.curso_id IN ($in) AND reg.fecha = ? AND reg.estado != 'anulada'
+                                  GROUP BY det.estado");
+        $stmtHoy->execute([...$cursoIds, $hoy]);
+        $porEstado = [];
+        $total = 0;
+        foreach ($stmtHoy->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $porEstado[$r['estado']] = (int) $r['n'];
+            $total += (int) $r['n'];
+        }
+        if ($total === 0) return null;
+        $presentes = ($porEstado['presente'] ?? 0) + ($porEstado['llegada_tarde'] ?? 0) + ($porEstado['ausente_con_presente'] ?? 0);
+        return round(($presentes / $total) * 100, 1);
+    }
+
+    /**
+     * Contadores del Historial en el ciclo lectivo (no solo de los 30 que se
+     * listan). Una toma guardada ya está finalizada; modificada = corregida
+     * por Dirección o con algún alumno cambiado después de tomarla
+     * (detalles.modificado).
+     */
+    private static function totalesHistorial(int $preceptorId, int $cicloActual): array {
+        $stmtTot = Database::getConnection()->prepare("SELECT COUNT(*) AS total,
+                                        COALESCE(SUM(ra.estado = 'modificada' OR EXISTS (
+                                            SELECT 1 FROM detalles_asistencia d WHERE d.registro_id = ra.id AND d.modificado = 1)), 0) AS modificadas
+                                 FROM registros_asistencia ra
+                                 WHERE ra.preceptor_id = ? AND ra.estado != 'anulada' AND ra.ciclo_lectivo = ?");
+        $stmtTot->execute([$preceptorId, $cicloActual]);
+        $tot = $stmtTot->fetch(PDO::FETCH_ASSOC) ?: [];
+        return ['finalizadas' => (int) ($tot['total'] ?? 0), 'modificadas' => (int) ($tot['modificadas'] ?? 0)];
+    }
+
+    /** Un registro como lo muestra el Historial del Preceptor. */
+    private static function itemHistorial(array $reg, array $conteo, bool $conCambios): array {
+        $presentes = ($conteo['presente'] ?? 0) + ($conteo['llegada_tarde'] ?? 0) + ($conteo['ausente_con_presente'] ?? 0);
+        $horario = self::formatHorario($reg['hora_inicio'], $reg['hora_fin']);
+        return [
+            'registroId' => (int) $reg['id'],
+            'cursoId' => (int) $reg['curso_id'],
+            'course' => $reg['anio'] . '° ' . $reg['division'] . '° – ' . $reg['materia_nombre'],
+            'date' => self::fechaCorta($reg['fecha']),
+            'turno' => ucfirst($reg['curso_turno']) . ' (' . $horario . ')',
+            'presentes' => $presentes,
+            'ausentes' => $conteo['ausente'] ?? 0,
+            'status' => $reg['estado'] !== 'anulada' ? 'completa' : 'anulada',
+            'modified' => $reg['estado'] === 'modificada' || $conCambios,
+            // editable_normal viene de Asistencia::decorateRegistro(): true
+            // si el registro no está anulado y no es de una fecha futura
+            // (ver Asistencia::editablePorPreceptor; no hay cierre mensual).
+            'editable' => (bool) $reg['editable_normal'],
         ];
     }
 
@@ -553,9 +581,7 @@ class PreceptorController {
 
         // ¿Ya existe una toma para este contexto exacto? (mismo índice único
         // que ya protege la tabla: curso_id + materia_id + fecha + modulo_horario)
-        $stmt = $db->prepare("SELECT id FROM registros_asistencia WHERE curso_id = ? AND materia_id = ? AND fecha = ? AND modulo_horario = ? LIMIT 1");
-        $stmt->execute([$cursoId, $materiaId, $fecha, $moduloHorario]);
-        $existenteId = $stmt->fetchColumn();
+        $existenteId = self::tomaExistente($cursoId, $materiaId, $fecha, $moduloHorario)['id'] ?? null;
 
         if ($existenteId) {
             $registroExistente = Asistencia::getById((int) $existenteId);
@@ -727,14 +753,12 @@ class PreceptorController {
             return;
         }
 
-        // 2) Solo se permite tomar asistencia para HOY (fecha real del
-        // servidor, huso Argentina) — evita cargar/alterar fechas pasadas o
-        // futuras arbitrarias desde este flujo liviano; las tomas de otras
-        // fechas se corrigen desde el Historial del Preceptor.
+        // 2) Hoy o un día anterior del ciclo lectivo (hora de Argentina):
+        // nunca una fecha futura ni de otro ciclo.
         $hoy = self::hoyArgentina();
-        if ($fecha !== $hoy) {
+        if (!CalculadoraFaltas::fechaTomable($fecha, $hoy, $cicloActual)) {
             http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Solo se puede tomar asistencia del día de hoy (' . $hoy . ') desde esta pantalla.']);
+            echo json_encode(['ok' => false, 'error' => 'La fecha tiene que ser hoy o un día anterior del ciclo lectivo ' . $cicloActual . '.']);
             return;
         }
 
@@ -767,11 +791,22 @@ class PreceptorController {
             return;
         }
 
+        // Si esa clase ya tiene una toma, se edita esa misma (no se crea otra
+        // ni se borra la anterior): sus alumnos justificados conservan el
+        // estado ('j' solo se acepta para ellos).
+        $existente = self::tomaExistente($cursoId, $materiaId, $fecha, $asignacion['modulo_horario']);
+        $justificados = [];
+        if ($existente) {
+            foreach (Asistencia::getDetallesByRegistroId((int) $existente['id']) as $d) {
+                if ($d['estado'] === 'justificado') $justificados[(int) $d['alumno_id']] = true;
+            }
+        }
+
         // Estados: p (presente), a (ausente), t (llegada tarde),
         // ap (ausente con presente) y ra (retirado anticipado). Para las
         // llegadas tarde se exige la hora de llegada y se aplica la regla de
         // 15 minutos contra el inicio real del módulo (H7).
-        $estadosPermitidos = ['p', 'a', 't', 'ap', 'ra'];
+        $estadosPermitidos = ['p', 'a', 't', 'ap', 'ra', 'j'];
         $horasLlegada = is_array($_POST['hora_llegada'] ?? null) ? $_POST['hora_llegada'] : [];
         $reglaActiva = ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1';
         $horaInicioClase = substr($asignacion['hora_inicio'], 0, 5);
@@ -787,10 +822,13 @@ class PreceptorController {
                 return;
             }
             $codigo = $estados[$alumnoId] ?? $estados[(string) $alumnoId];
-            if (!in_array($codigo, $estadosPermitidos, true)) {
+            if (!in_array($codigo, $estadosPermitidos, true) || ($codigo === 'j' && !isset($justificados[$alumnoId]))) {
                 http_response_code(422);
                 echo json_encode(['ok' => false, 'error' => 'Estado de asistencia inválido.']);
                 return;
+            }
+            if ($codigo === 'j') {
+                continue; // justificado: se conserva tal cual
             }
             $llegada = self::procesarLlegada($codigo, $horasLlegada[$alumnoId] ?? $horasLlegada[(string) $alumnoId] ?? null, $horaInicioClase, $reglaActiva, true);
             if (isset($llegada['error'])) {
@@ -839,13 +877,98 @@ class PreceptorController {
             // abajo una asistencia que ya quedó guardada correctamente.
         }
 
+        // Lo que antes se refrescaba recargando la página: el curso (materias
+        // de hoy PENDIENTE → COMPLETA), el registro en el Historial y los
+        // contadores del panel.
+        Reporte::limpiarMemo();
+        $registro = Asistencia::getById((int) $resultado['registroId']);
+        $conteo = Asistencia::conteoEstadosPorRegistro([(int) $resultado['registroId']])[(int) $resultado['registroId']] ?? [];
+        $stmtMod = $db->prepare("SELECT 1 FROM detalles_asistencia WHERE registro_id = ? AND modificado = 1 LIMIT 1");
+        $stmtMod->execute([(int) $resultado['registroId']]);
+        $cursoFila = self::cursosACargo($preceptorId, $cicloActual, $cursoId)[0] ?? null;
+
         echo json_encode([
             'ok' => true,
             'accion' => $resultado['accion'],
             'registroId' => $resultado['registroId'],
-            'total' => count($estadosValidados),
+            'total' => count($estadosValidados) + count($justificados),
             'presentes' => count(array_filter($estadosValidados, fn($c) => $c['codigo'] === 'p')),
             'convertidosAusenteConPresente' => $convertidosAp,
+            'curso' => $cursoFila ? self::datosCurso($cursoFila, $cicloActual, $hoy, count($idsValidos)) : null,
+            'historial' => $registro ? self::itemHistorial($registro, $conteo, (bool) $stmtMod->fetchColumn()) : null,
+            'totales' => self::totalesHistorial($preceptorId, $cicloActual)
+                + ['asistenciaHoyPct' => self::asistenciaHoyPct(array_column(self::cursosACargo($preceptorId, $cicloActual), 'curso_id'), $hoy)],
+        ]);
+    }
+
+    /** Toma no anulada o anulada (la que ocupa el índice único) de esa clase, o null. */
+    private static function tomaExistente(int $cursoId, int $materiaId, string $fecha, string $moduloHorario): ?array {
+        $stmt = Database::getConnection()->prepare("SELECT id, estado FROM registros_asistencia
+                                                     WHERE curso_id = ? AND materia_id = ? AND fecha = ? AND modulo_horario = ? LIMIT 1");
+        $stmt->execute([$cursoId, $materiaId, $fecha, $moduloHorario]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /**
+     * Planilla ya guardada de una clase (curso + materia + fecha), para
+     * editarla desde "Tomar Asistencia": al elegir una materia y fecha que ya
+     * tienen asistencia, la pantalla carga las marcas existentes. Mismos
+     * controles que el guardado: curso a cargo, fecha tomable y materia
+     * agendada ese día de la semana. Si no hay toma, devuelve registroId null.
+     */
+    public static function tomaGuardadaAjax(): void {
+        require_role('preceptor');
+        header('Content-Type: application/json');
+        $preceptorId = (int) $_SESSION['usuario_id'];
+        $cicloActual = Matricula::cicloLectivoActual();
+        $cursoId = (int) input('curso_id', 0);
+        $materiaId = (int) input('materia_id', 0);
+        $fecha = trim((string) input('fecha', ''));
+
+        if (!self::cursosACargo($preceptorId, $cicloActual, $cursoId)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'No tenés ese curso asignado.']);
+            return;
+        }
+        if (!CalculadoraFaltas::fechaTomable($fecha, self::hoyArgentina(), $cicloActual)) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'La fecha tiene que ser hoy o un día anterior del ciclo lectivo ' . $cicloActual . '.']);
+            return;
+        }
+        $diaSemana = (int) (new DateTimeImmutable($fecha))->format('N');
+        $asignacion = null;
+        foreach (self::asignacionesDeCurso($cursoId, $cicloActual) as $a) {
+            if ((int) $a['materia_id'] === $materiaId && (int) $a['dia_semana'] === $diaSemana) {
+                $asignacion = $a;
+                break;
+            }
+        }
+        if (!$asignacion) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Esa materia no está agendada para ese curso en el día seleccionado.']);
+            return;
+        }
+
+        $toma = self::tomaExistente($cursoId, $materiaId, $fecha, $asignacion['modulo_horario']);
+        if (!$toma) {
+            echo json_encode(['ok' => true, 'registroId' => null, 'alumnos' => []]);
+            return;
+        }
+        $registro = Asistencia::getById((int) $toma['id']);
+        $alumnos = [];
+        foreach (Asistencia::getEditDataByRegistroId((int) $toma['id'])['alumnos'] ?? [] as $a) {
+            if ($a['detalle_id'] === null) continue; // sin marca en esa toma
+            $alumnos[] = [
+                'id' => (int) $a['id'],
+                'estado' => self::codigoCortoEstado($a['estado']),
+                'horaLlegada' => !empty($a['hora_llegada']) ? substr($a['hora_llegada'], 0, 5) : '',
+            ];
+        }
+        echo json_encode([
+            'ok' => true,
+            'registroId' => (int) $toma['id'],
+            'editable' => (bool) ($registro['editable_normal'] ?? false),
+            'alumnos' => $alumnos,
         ]);
     }
 
@@ -1067,7 +1190,14 @@ class PreceptorController {
             return;
         }
 
-        $cicloLectivo = (int) $fechaObj->format('Y');
+        // Una ausencia se avisa para hoy o un día próximo del ciclo lectivo
+        // vigente (los reemplazos son para clases que todavía no se dieron).
+        $cicloLectivo = Matricula::cicloLectivoActual();
+        if ($fecha < self::hoyArgentina() || (int) $fechaObj->format('Y') !== $cicloLectivo) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'La ausencia tiene que ser de hoy o de un día próximo del ciclo lectivo ' . $cicloLectivo . '.']);
+            return;
+        }
         $diaSemana = (int) $fechaObj->format('N'); // 1=Lunes...7=Domingo
 
         $db = Database::getConnection();

@@ -74,7 +74,9 @@ No debe editar asistencias como tarea normal: los meses abiertos los corrige el 
 
 El Preceptor toma asistencia.
 
-Puede registrar asistencia por materia.
+Puede registrar asistencia por materia, de hoy o de un día anterior del ciclo lectivo (el calendario de la toma no deja elegir días futuros y el servidor lo vuelve a validar). Si la materia y fecha elegidas ya tienen asistencia guardada, la toma carga esas marcas para editarlas: al guardar se actualiza ese mismo registro (solo cambian los alumnos que cambiaron y queda en el historial de cambios y en auditoría); no se crea otro ni se borra el anterior. Después de guardar la pantalla se queda en el mismo curso, fecha y materia, el botón pasa a decir "Guardar cambios" y el estado del curso (Pendiente → Completa), el Historial y los contadores se actualizan sin recargar.
+
+"Indicar ausencia" (Mi Perfil) se carga para hoy o un día próximo del ciclo lectivo: genera los pedidos de reemplazo de las clases que todavía no tienen asistencia.
 
 Puede modificar asistencias de cualquier día hasta hoy (no las de fechas futuras ni las de clases anuladas). No hay cierre mensual: ningún mes queda bloqueado.
 
@@ -310,7 +312,8 @@ Ya no existe el estado "cerrada": `actualizacion_2026_12b.sql` pasa esos registr
 
 ## 10. Edición y anulación de asistencias
 - El Preceptor edita sus registros de cualquier día hasta hoy, de cualquier mes (no hay cierre mensual); siguen "abiertos".
-- Las fechas futuras no se editan; los registros anulados tampoco.
+- Las fechas futuras no se toman ni se editan; los registros anulados tampoco.
+- Tomar asistencia de una clase que ya la tiene edita ese mismo registro (`accion = 'actualizado'`): no se duplica ni se reemplaza.
 - Ni el Directivo ni el Administrador editan ni anulan asistencias desde el sistema.
 - Toda edición o anulación queda registrada en auditoría con el usuario que la hizo.
 - Al editar, se recalculan automáticamente las faltas del alumno en ese día

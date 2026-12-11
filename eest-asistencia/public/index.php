@@ -126,6 +126,12 @@ if ($page === 'preceptor/guardar_asistencia_ajax' && is_post()) {
     exit;
 }
 
+if ($page === 'preceptor/toma_guardada_ajax') {
+    require_once __DIR__ . '/../controllers/PreceptorController.php';
+    PreceptorController::tomaGuardadaAjax();
+    exit;
+}
+
 if ($page === 'preceptor/detalle_asistencia_ajax') {
     require_once __DIR__ . '/../controllers/PreceptorController.php';
     PreceptorController::detalleAsistenciaAjax();

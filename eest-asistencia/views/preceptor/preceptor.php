@@ -63,7 +63,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       <div class="grid-2" style="margin-bottom:16px">
         <div class="stat-card">
           <div class="stat-label">Asistencia hoy</div>
-          <div class="stat-value"><?= $portal['asistenciaHoyPct'] !== null ? e($portal['asistenciaHoyPct']) . '%' : '—' ?></div>
+          <div class="stat-value" id="stat-asistencia-hoy"><?= $portal['asistenciaHoyPct'] !== null ? e($portal['asistenciaHoyPct']) . '%' : '—' ?></div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Cursos a cargo</div>
@@ -98,42 +98,9 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
               <th>ACCIÓN</th>
             </tr>
           </thead>
-          <tbody>
-            <?php if (empty($portal['cursos'])): ?>
-              <tr><td colspan="3" style="text-align:center;color:var(--gray-400)">No tenés cursos asignados actualmente.</td></tr>
-            <?php else: foreach ($portal['cursos'] as $c): ?>
-              <tr>
-                <td><?= e($c['name']) ?> — <?= e($c['spec']) ?></td>
-                <td>
-                  <?php if (empty($c['modulosHoy'])): ?>
-                    <span class="status-badge inactive">Sin clases hoy</span>
-                  <?php else: foreach ($c['modulosHoy'] as $m): ?>
-                    <div style="margin-bottom:4px">
-                      <?php if ($m['status'] === 'completa'): ?>
-                        <span class="status-badge active">Completa</span>
-                      <?php elseif ($m['status'] === 'no_habilitado'): ?>
-                        <span class="status-badge inactive">Aún no habilitada</span>
-                      <?php else: ?>
-                        <span class="status-badge pending">Pendiente</span>
-                      <?php endif; ?>
-                      <?= e($m['materiaNombre']) ?> (<?= e($m['horario']) ?>)
-                    </div>
-                  <?php endforeach; endif; ?>
-                </td>
-                <td>
-                  <?php
-                    $hayModuloParaTomar = !empty(array_filter($c['modulosHoy'], fn($m) => $m['status'] === 'pendiente'));
-                  ?>
-                  <?php if ($hayModuloParaTomar): ?>
-                    <span class="card-action-btn" onclick="openTomarAsistencia(<?= (int) $c['id'] ?>)">Tomar</span>
-                  <?php elseif ($c['totalModulosHoy'] > 0): ?>
-                    <span class="card-action-btn" onclick="irAHistorialDeCurso('<?= e(addslashes($c['name'])) ?>')">Ver / Editar</span>
-                  <?php else: ?>
-                    <span style="color:var(--gray-400);font-size:12px">—</span>
-                  <?php endif; ?>
-                </td>
-              </tr>
-            <?php endforeach; endif; ?>
+          <tbody id="panel-cursos-tbody">
+            <!-- Filas generadas por JS (renderPanelCursos) con SERVER_DATA.cursos:
+                 se vuelven a dibujar al guardar una toma, sin recargar. -->
           </tbody>
         </table>
       </div>
@@ -189,7 +156,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
           </div>
           <div>
             <div style="font-size:11px;color:var(--gray-400);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px">FECHA</div>
-            <input type="date" class="attend-select filter-input" id="tomar-fecha" value="<?= e(date('Y-m-d')) ?>" onchange="onTomarFechaChange()">
+            <input type="date" class="attend-select filter-input" id="tomar-fecha" value="<?= e($portal['hoy']) ?>" min="<?= e($portal['cicloLectivo'] . '-01-01') ?>" max="<?= e($portal['hoy']) ?>" onchange="onTomarFechaChange()">
           </div>
         </div>
       </div>
@@ -235,7 +202,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
           <span class="attend-count" id="attend-count">Mostrando 28 de 28 alumnos matriculados</span>
           <button class="btn btn-primary-sm" id="btn-guardar-asistencia" onclick="guardarAsistencia()">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-            Guardar Asistencia
+            <span id="btn-guardar-asistencia-texto">Guardar asistencia</span>
           </button>
         </div>
       </div>
@@ -253,12 +220,12 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       <div class="hist-stat-row">
         <div class="stat-card accent">
           <div class="stat-label white">Total finalizadas</div>
-          <div class="stat-value" style="color:#fff"><?= e($portal['totalFinalizadas']) ?></div>
+          <div class="stat-value" style="color:#fff" id="hist-total-finalizadas"><?= e($portal['totalFinalizadas']) ?></div>
         </div>
         <div class="hist-stat-light stat-card">
           <div>
             <div class="stat-label gray">Modificadas</div>
-            <div class="stat-value blue"><?= e($portal['totalModificadas']) ?></div>
+            <div class="stat-value blue" id="hist-total-modificadas"><?= e($portal['totalModificadas']) ?></div>
           </div>
           <button style="background:none;border:none;cursor:pointer;color:var(--blue-accent)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -606,7 +573,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
     <div class="modal-body">
       <div class="form-group">
         <label for="ausencia-fecha">Fecha de la ausencia</label>
-        <input type="date" class="form-control" id="ausencia-fecha">
+        <input type="date" class="form-control" id="ausencia-fecha" min="<?= e($portal['hoy']) ?>" max="<?= e($portal['cicloLectivo'] . '-12-31') ?>">
       </div>
       <div class="form-group">
         <label for="ausencia-motivo">Motivo (opcional)</label>
@@ -712,6 +679,8 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'avisos' => array_map([Notificacion::class, 'paraPanel'], $portal['avisos']),
       'notifNoLeidas' => (int) $portal['notifNoLeidas'],
       'csrfToken' => csrf_token(),
+      'hoy' => $portal['hoy'],
+      'cicloLectivo' => (int) $portal['cicloLectivo'],
       'regla15' => ConfiguracionSistema::getValor('regla_15_minutos', '1') === '1',
     ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
   ?>;
@@ -719,6 +688,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/preceptor.js?v=19"></script>
+<script src="../public/assets/js/preceptor.js?v=20"></script>
 
 </div>
