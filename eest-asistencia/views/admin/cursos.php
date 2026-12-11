@@ -105,7 +105,7 @@ $alumnosCurso = $data['alumnosCurso'];
                             <option value="">Turno: Todos</option>
                             <option value="mañana" <?= $filters['turno'] === 'mañana' ? 'selected' : '' ?>>Mañana</option>
                             <option value="tarde" <?= $filters['turno'] === 'tarde' ? 'selected' : '' ?>>Tarde</option>
-                            <option value="noche" <?= $filters['turno'] === 'noche' ? 'selected' : '' ?>>Noche</option>
+                            <option value="vespertino" <?= $filters['turno'] === 'vespertino' ? 'selected' : '' ?>>Vespertino</option>
                         </select>
                         <select class="filter-input" name="especialidad_id" style="min-width: 180px;">
                             <option value="">Especialidad: Todas</option>
@@ -222,7 +222,7 @@ $alumnosCurso = $data['alumnosCurso'];
                 <div class="form-grid-2">
                     <div>
                         <label class="form-label">Año</label>
-                        <select name="anio" required class="filter-input form-control">
+                        <select name="anio" id="create_anio" required class="filter-input form-control" onchange="filtrarEspecialidades('create')">
                             <option value="">Seleccionar año</option>
                             <?php for($a=1; $a<=7; $a++): ?>
                                 <option value="<?= e($a) ?>"><?= e($a) ?>°</option>
@@ -246,15 +246,15 @@ $alumnosCurso = $data['alumnosCurso'];
                             <option value="">Seleccionar turno</option>
                             <option value="mañana">Mañana</option>
                             <option value="tarde">Tarde</option>
-                            <option value="noche">Noche</option>
+                            <option value="vespertino">Vespertino</option>
                         </select>
                     </div>
                     <div>
                         <label class="form-label">Especialidad</label>
-                        <select name="especialidad_id" required class="filter-input form-control">
+                        <select name="especialidad_id" id="create_especialidad_id" required class="filter-input form-control">
                             <option value="">Seleccionar especialidad</option>
                             <?php foreach ($especialidades as $esp): ?>
-                                <option value="<?= e($esp['id']) ?>"><?= e($esp['nombre']) ?></option>
+                                <option value="<?= e($esp['id']) ?>" data-basico="<?= AdminCursosController::esCicloBasico($esp) ? '1' : '0' ?>"><?= e($esp['nombre']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -266,7 +266,7 @@ $alumnosCurso = $data['alumnosCurso'];
                     </div>
                     <div>
                         <label class="form-label">Ciclo Lectivo</label>
-                        <input type="number" name="ciclo_lectivo" required class="filter-input" style="width: 100%;" value="<?= date('Y') ?>">
+                        <input type="number" name="ciclo_lectivo" required class="filter-input" style="width: 100%;" value="<?= (int) Matricula::cicloLectivoActual() ?>" min="2000" max="<?= (int) Matricula::cicloLectivoActual() ?>" onchange="limitarCiclo(this)">
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 24px;">
@@ -315,7 +315,7 @@ $alumnosCurso = $data['alumnosCurso'];
                 <div class="form-grid-2">
                     <div>
                         <label class="form-label">Año</label>
-                        <select name="anio" id="edit_anio" required class="filter-input form-control">
+                        <select name="anio" id="edit_anio" required class="filter-input form-control" onchange="filtrarEspecialidades('edit')">
                             <option value="">Seleccionar año</option>
                             <?php for($a=1; $a<=7; $a++): ?>
                                 <option value="<?= e($a) ?>"><?= e($a) ?>°</option>
@@ -339,7 +339,7 @@ $alumnosCurso = $data['alumnosCurso'];
                             <option value="">Seleccionar turno</option>
                             <option value="mañana">Mañana</option>
                             <option value="tarde">Tarde</option>
-                            <option value="noche">Noche</option>
+                            <option value="vespertino">Vespertino</option>
                         </select>
                     </div>
                     <div>
@@ -347,7 +347,7 @@ $alumnosCurso = $data['alumnosCurso'];
                         <select name="especialidad_id" id="edit_especialidad_id" required class="filter-input form-control">
                             <option value="">Seleccionar especialidad</option>
                             <?php foreach ($especialidades as $esp): ?>
-                                <option value="<?= e($esp['id']) ?>"><?= e($esp['nombre']) ?></option>
+                                <option value="<?= e($esp['id']) ?>" data-basico="<?= AdminCursosController::esCicloBasico($esp) ? '1' : '0' ?>"><?= e($esp['nombre']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -359,7 +359,7 @@ $alumnosCurso = $data['alumnosCurso'];
                     </div>
                     <div>
                         <label class="form-label">Ciclo Lectivo</label>
-                        <input type="number" name="ciclo_lectivo" id="edit_ciclo_lectivo" required class="filter-input form-control">
+                        <input type="number" name="ciclo_lectivo" id="edit_ciclo_lectivo" required class="filter-input form-control" min="2000" max="<?= (int) Matricula::cicloLectivoActual() ?>" onchange="limitarCiclo(this)">
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 24px;">
@@ -478,7 +478,32 @@ function openEditModal(curso) {
     document.getElementById('edit_aula').value = curso.aula || '';
     document.getElementById('edit_ciclo_lectivo').value = curso.ciclo_lectivo;
     document.getElementById('edit_estado').value = curso.estado;
+    filtrarEspecialidades('edit');
     openModal('editModal');
+}
+
+// El ciclo lectivo no puede pasar del ciclo en curso: se corrige al máximo.
+function limitarCiclo(campo) {
+    const max = parseInt(campo.max, 10);
+    if (max && parseInt(campo.value, 10) > max) campo.value = max;
+}
+
+// De 1° a 3° año solo Ciclo Básico; de 4° a 7°, nunca Ciclo Básico.
+function filtrarEspecialidades(pref) {
+    const anio = parseInt(document.getElementById(pref + '_anio').value, 10) || 0;
+    const select = document.getElementById(pref + '_especialidad_id');
+    Array.from(select.options).forEach(function (op) {
+        if (!op.value) return;
+        const basico = op.dataset.basico === '1';
+        const permitida = !anio || (anio <= 3 ? basico : !basico);
+        op.disabled = !permitida;
+        op.hidden = !permitida;
+    });
+    const elegida = select.options[select.selectedIndex];
+    if (elegida && elegida.disabled) select.value = '';
+    // Si queda una sola opción (Ciclo Básico de 1° a 3°), se elige sola.
+    const validas = Array.from(select.options).filter(function (op) { return op.value && !op.disabled; });
+    if (anio && validas.length === 1) select.value = validas[0].value;
 }
 
 
