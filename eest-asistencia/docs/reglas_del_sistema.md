@@ -80,7 +80,7 @@ Puede registrar asistencia por materia, de hoy o de un día anterior del ciclo l
 
 Puede modificar asistencias de cualquier día hasta hoy (no las de fechas futuras ni las de clases anuladas). No hay cierre mensual: ningún mes queda bloqueado.
 
-Puede registrar retiros anticipados.
+Puede registrar retiros anticipados desde la toma: el botón **RA** de cada alumno (en Tomar Asistencia y en Editar del Historial) abre el modal del retiro (ver §13). No hay una sección "Retiros" aparte.
 
 Puede aprobar o rechazar justificaciones.
 
@@ -343,6 +343,8 @@ El sistema debe permitir registrar retiros anticipados. Datos obligatorios:
 - Si el alumno es mayor o menor de edad
 - Si es menor, nombre y apellido del adulto que lo retira (autorizado en el legajo)
 - El retiro anticipado impacta en la asistencia según las reglas
+
+Cómo se carga: en la toma (o en Editar del Historial) el Preceptor toca **RA** y se abre el modal con hora, motivo, menor/mayor de edad (sugerido por la fecha de nacimiento, si está cargada), adulto autorizado (nombre, apellido y DNI, si es menor) y observaciones. Al **confirmar**, el alumno queda RA con esos datos, que se guardan junto con la planilla al tocar "Guardar asistencia" / "Guardar cambios" (en `retiros_anticipados`, con aviso al tutor). Al **cancelar**, el alumno queda como estaba (no pasa a RA). Tocar RA en un alumno que ya es RA vuelve a abrir el modal con sus datos para corregirlos. Si un alumno deja de ser RA, su retiro se borra. La hora del retiro no puede ser anterior al inicio de la clase.
 
 ## 14. Justificaciones
 El Padre/Tutor puede enviar justificaciones. El Preceptor aprueba/rechaza. El justificado suma falta pero queda marcado.

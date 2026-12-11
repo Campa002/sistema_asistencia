@@ -220,7 +220,7 @@ Se calcula por alumno, curso, fecha y turno. Incluye faltas totales, justificaci
 
 ## 19. Retiros anticipados
 
-Debe guardar alumno, fecha, hora, motivo, mayoría o minoría de edad, adulto autorizado cuando corresponda, usuario que registra y observaciones.
+Debe guardar alumno, fecha, hora, motivo, mayoría o minoría de edad, adulto autorizado cuando corresponda, usuario que registra y observaciones. Se carga desde la toma: el botón RA de cada alumno abre el modal con esos datos y se guardan junto con la planilla.
 
 El retiro anticipado suma 0,5 faltas.
 

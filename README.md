@@ -22,7 +22,7 @@ reportes.
 |---|---|
 | **Administrador** | Usuarios (los crea sin contraseña, con los 5 roles), cursos, materias, reportes (filtros en la URL, indicadores con variación contra el período anterior, gráficos, rankings de alumnos y cursos, detalle de cada alumno y exportación CSV/PDF con los filtros), configuración (ajustes, registro de actividad), mensajes institucionales. Ve los comunicados, pero no los publica. |
 | **Directivo** | Aprueba vinculaciones de padres/tutores, asigna reemplazos, consulta asistencia institucional (por curso y fecha, alumno por alumno), publica los comunicados globales, ve en su Inicio los alumnos con 10/20/28 faltas y registra las actas, mensajes con Administración. |
-| **Preceptor** | Toma asistencia por materia (llegadas tarde con su hora), edita registros de cualquier mes (no hay cierre mensual), registra retiros anticipados, aprueba/rechaza justificaciones (también las fuera de término), mensajes con tutores y Administración. |
+| **Preceptor** | Toma asistencia por materia (llegadas tarde con su hora), edita registros de cualquier mes (no hay cierre mensual), registra retiros anticipados (botón RA de la toma, con su modal), aprueba/rechaza justificaciones (también las fuera de término), mensajes con tutores y Administración. |
 | **Alumno** | Consulta su asistencia (días con clase, faltas, porcentaje y faltas por materia), el detalle de cada día con clase, su horario semanal, notificaciones y vincula a su padre/madre/tutor. No chatea. |
 | **Padre/Tutor** | Consulta la asistencia de sus hijos vinculados (los mismos números y el mismo detalle por día que ve el alumno), envía justificaciones y conversa con el preceptor. Crea su contraseña la primera vez que pone su email en el inicio de sesión. |
 
@@ -39,7 +39,7 @@ propio de esa pantalla.
 |---|---|
 | **Administrador** | Panel, Gestión de Cursos, Materias, Usuarios, Mensajes, Reportes, Configuración. Mi Perfil, desde el encabezado. |
 | **Directivo** | Panel, Solicitudes, Vinculaciones, Reemplazos, Asistencia, Comunicados, Notificaciones, Mensajes, Mi Perfil. El Panel muestra arriba los totales del ciclo lectivo (días con clase, presentes, ausentes, llegadas tarde, vinculaciones pendientes y reemplazos por asignar), la "Asistencia de hoy" de toda la escuela (presentes, ausentes, llegadas tarde y retiros anticipados, contando alumnos) y accesos rápidos: Asistencia de hoy, Buscar Alumno, Nuevo Reemplazo e Imprimir Reporte. |
-| **Preceptor** | Panel, Asistencia, Historial, Alumnos, Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil. |
+| **Preceptor** | Panel, Asistencia, Historial, Alumnos, Justificaciones, Mensajes, Notificaciones, Mi Perfil. Los retiros anticipados se cargan desde la toma (botón RA). |
 | **Alumno** | Panel, Asistencia, Horarios, Notificaciones, Padre/Tutor, Mi Perfil. |
 | **Padre/Tutor** | Resumen, Registro, Mensajes, Justificaciones, Mi Perfil. Registro y Justificaciones aparecen cuando tiene un alumno vinculado. |
 
@@ -141,7 +141,7 @@ Si un usuario olvida su contraseña, usa "¿Olvidaste tu clave?" en el inicio de
 | `directivo.demo@eest1.edu.ar` | Gabriela Romero | Directivo | — | Otra directiva; tiene una conversación con Administración. |
 | `directivo2.demo@eest1.edu.ar` | Héctor Villalba | Directivo | — | Otro directivo (alertas y mensajes por usuario). |
 | `laura.directora@eest1.edu.ar` | Laura Gutiérrez | Directivo | — | Otra directiva. |
-| `preceptor.demo@eest1.edu.ar` | Natalia Ferrari | Preceptor | 4° 1ª y 4° 2ª | **Toma de asistencia con el horario real**, historial, retiros, justificaciones, mensajes con tutores. |
+| `preceptor.demo@eest1.edu.ar` | Natalia Ferrari | Preceptor | 4° 1ª y 4° 2ª | **Toma de asistencia con el horario real**, historial, retiros (botón RA), justificaciones, mensajes con tutores. |
 | `preceptor@eest1.edu.ar` | María Sánchez | Preceptor | sin cursos | Panel sin cursos; permisos (no puede ver registros de otros cursos); también figura en reemplazos demo. |
 | `sofia.pereyra@`, `martin.gomez@`, `paula.rivas@`, `diego.fernandez@`, `valeria.suarez@eest1.edu.ar` | Sofía Pereyra, Martín Gómez, Paula Rivas, Diego Fernández, Valeria Suárez | Preceptor | sin cursos | Titulares y reemplazantes de los reemplazos demo (panel del Directivo). |
 | `mariela.basarte@eest1.edu.ar` (y los otros 15 preceptores de la escuela) | nombres reales | Preceptor real | sus cursos reales | Contraseña provisoria: el sistema obliga a cambiarla al entrar. |

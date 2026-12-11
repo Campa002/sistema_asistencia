@@ -376,6 +376,7 @@ class Asistencia {
                 'hora_llegada' => $detalle['hora_llegada'] ?? null,
                 'minutos_tarde' => isset($detalle['minutos_tarde']) ? (int) $detalle['minutos_tarde'] : null,
                 'hora_retiro' => $detalle['hora_retiro'] ?? null,
+                'fecha_nacimiento' => $alumno['fecha_nacimiento'] ?? null,
             ];
         }
 
@@ -559,10 +560,10 @@ class Asistencia {
                ->execute([$cursoId, $materiaId, $preceptorId, $fecha, $moduloHorario, $bloqueHorario, $horaInicio, $horaFin, $turno, $cicloLectivo]);
             $registroId = (int) $db->lastInsertId();
 
-            $stmtDet = $db->prepare("INSERT INTO detalles_asistencia (registro_id, alumno_id, estado, hora_llegada, minutos_tarde) VALUES (?, ?, ?, ?, ?)");
+            $stmtDet = $db->prepare("INSERT INTO detalles_asistencia (registro_id, alumno_id, estado, hora_llegada, minutos_tarde, hora_retiro) VALUES (?, ?, ?, ?, ?, ?)");
             foreach ($estados as $alumnoId => $e) {
                 $stmtDet->execute([$registroId, (int) $alumnoId, self::normalizeDetalleEstado($e['estado'] ?? null),
-                                   $e['hora_llegada'] ?? null, $e['minutos_tarde'] ?? null]);
+                                   $e['hora_llegada'] ?? null, $e['minutos_tarde'] ?? null, $e['hora_retiro'] ?? null]);
             }
 
             self::registrarAuditoria($registroId, null, $preceptorId, 'crear', 'estado', null, 'abierta',

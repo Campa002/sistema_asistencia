@@ -482,6 +482,20 @@ check('un día futuro no', false, CalculadoraFaltas::fechaTomable('2026-12-12', 
 check('otro ciclo lectivo no', false, CalculadoraFaltas::fechaTomable('2025-12-01', '2026-12-11', 2026));
 check('fecha inválida no', false, CalculadoraFaltas::fechaTomable('2026-02-30', '2026-12-11', 2026));
 
+echo "\nRetiro anticipado desde el botón RA (RetiroAnticipado)\n";
+require_once __DIR__ . '/../models/RetiroAnticipado.php';
+$menor = ['hora_retiro' => '11:20', 'motivo' => 'Turno médico', 'es_mayor_edad' => '0', 'adulto_nombre' => 'Ana', 'adulto_apellido' => 'Pérez', 'adulto_dni' => '30.111.222'];
+[$dRet, $eRet] = RetiroAnticipado::validar($menor);
+check('menor con adulto autorizado → válido (DNI sin puntos)', [null, '30111222', '11:20:00'], [$eRet, $dRet['adulto_dni'] ?? null, $dRet['hora_retiro'] ?? null]);
+check('menor sin DNI del adulto → error', true, RetiroAnticipado::validar(['adulto_dni' => ''] + $menor)[1] !== null);
+check('sin motivo → error', true, RetiroAnticipado::validar(['motivo' => ''] + $menor)[1] !== null);
+[$dMay] = RetiroAnticipado::validar(['es_mayor_edad' => '1'] + $menor);
+check('mayor de edad → sin datos del adulto', [1, null, null], [$dMay['es_mayor_edad'], $dMay['adulto_nombre'], $dMay['adulto_dni']]);
+check('mismos datos → no cambió', false, RetiroAnticipado::cambio($dRet, $dRet));
+check('otro motivo → cambió', true, RetiroAnticipado::cambio($dRet, ['motivo' => 'Otro'] + $dRet));
+check('datos para el modal', ['11:20', '0', '30111222', '11:20 — Turno médico (retiró: Ana Pérez, DNI 30111222)'],
+    array_values(array_intersect_key(RetiroAnticipado::paraModal($dRet), array_flip(['hora', 'mayor', 'dni', 'resumen']))));
+
 $total = $pasados + count($fallados);
 echo "\n" . str_repeat('─', 50) . "\n";
 echo "Resultado: $pasados/$total tests pasados";

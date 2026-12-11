@@ -54,6 +54,8 @@ class PreceptorController {
                     'email' => $al['email'],
                     'course' => $nombreCurso,
                     'courseId' => $cursoId,
+                    // Para sugerir mayor/menor de edad en el modal del retiro.
+                    'nacimiento' => !empty($al['fecha_nacimiento']) ? $al['fecha_nacimiento'] : null,
                     'diasConClase' => $asistenciaAlumnos[(int) $al['id']]['dias_con_clase'] ?? 0,
                     'faltas' => $asistenciaAlumnos[(int) $al['id']]['faltas'] ?? 0,
                     'asistencia' => $asistenciaAlumnos[(int) $al['id']]['porcentaje'] ?? null,
@@ -187,39 +189,6 @@ class PreceptorController {
             $justificaciones = $stmtJ->fetchAll(PDO::FETCH_ASSOC);
         }
 
-        // Retiros: registros de asistencia REALES de hoy, para que el
-        // Preceptor pueda marcar rápido a un alumno como retirado
-        // anticipadamente sin pasar por el modal completo de edición.
-        // Reutiliza detalles_asistencia/registros_asistencia tal cual.
-        $retirosHoy = [];
-        if (!empty($cursoIds)) {
-            $in = implode(',', array_fill(0, count($cursoIds), '?'));
-            $stmtR = $db->prepare("SELECT da.id AS detalle_id, da.alumno_id, da.estado, da.hora_retiro,
-                                          u.nombre, u.apellido, u.fecha_nacimiento,
-                                          reg.id AS registro_id, reg.curso_id, reg.hora_inicio, reg.hora_fin, reg.estado AS registro_estado, reg.fecha,
-                                          c.anio, c.division, m.nombre AS materia_nombre
-                                   FROM detalles_asistencia da
-                                   JOIN registros_asistencia reg ON reg.id = da.registro_id
-                                   JOIN cursos c ON c.id = reg.curso_id
-                                   JOIN materias m ON m.id = reg.materia_id
-                                   JOIN usuarios u ON u.id = da.alumno_id
-                                   WHERE reg.curso_id IN ($in) AND reg.fecha = ? AND reg.estado != 'anulada'
-                                   ORDER BY reg.hora_inicio, u.apellido");
-            $stmtR->execute([...$cursoIds, $hoy]);
-            $filasRetiro = $stmtR->fetchAll(PDO::FETCH_ASSOC);
-            $retirosCargados = RetiroAnticipado::porDetalles(array_column($filasRetiro, 'detalle_id'));
-            foreach ($filasRetiro as $r) {
-                // Sugerencia de mayoría de edad (si hay fecha de nacimiento) y
-                // datos del retiro ya cargado, si existe.
-                $r['mayor_sugerido'] = RetiroAnticipado::esMayorDeEdad($r['fecha_nacimiento'], $hoy);
-                $r['retiro'] = $retirosCargados[(int) $r['detalle_id']] ?? null;
-                // Mismo criterio "editable_normal" que ya usa el resto de
-                // Preceptor: cualquier registro no anulado hasta hoy.
-                $r['editable'] = Asistencia::registroEditablePorPreceptor(['estado' => $r['registro_estado'], 'fecha' => $r['fecha']]);
-                $retirosHoy[] = $r;
-            }
-        }
-
         return [
             'usuario' => $usuario,
             'turnoResumen' => $turnoResumen,
@@ -234,7 +203,6 @@ class PreceptorController {
             'avisos' => $avisos,
             'contactos' => $contactos,
             'justificaciones' => $justificaciones,
-            'retirosHoy' => $retirosHoy,
             // Notificaciones por rol/curso o dirigidas a este preceptor (H13).
             'notificaciones' => Notificacion::visiblesPara($preceptorId, 'preceptor', null, 30),
             'notifNoLeidas' => Notificacion::contarNoLeidas($preceptorId, 'preceptor'),
@@ -535,6 +503,119 @@ class PreceptorController {
     }
 
     /**
+     * Datos del retiro anticipado de cada alumno marcado RA en la toma o en
+     * la edición del Historial (el botón RA abre el modal del retiro y sus
+     * datos viajan con la planilla en retiro[alumnoId][...]).
+     * - RA con datos enviados: se validan con RetiroAnticipado::validar() y
+     *   la hora no puede ser anterior al inicio de la clase.
+     * - RA que ya estaba guardado y no se reenvía: se conserva como estaba.
+     * - RA nuevo sin datos: error.
+     * $codigos: [alumnoId => código]; $actuales: [alumnoId => detalle guardado].
+     * Devuelve [[alumnoId => datos validados | null (conservar)], error | null].
+     */
+    private static function datosRetiros(array $codigos, $retirosPost, array $actuales, ?string $horaInicioClase, array $nombres): array {
+        $retirosPost = is_array($retirosPost) ? $retirosPost : [];
+        $datos = [];
+        foreach ($codigos as $alumnoId => $codigo) {
+            if ($codigo !== 'ra') continue;
+            $enviado = $retirosPost[$alumnoId] ?? $retirosPost[(string) $alumnoId] ?? null;
+            $nombre = $nombres[$alumnoId] ?? "alumno #$alumnoId";
+            if (!is_array($enviado)) {
+                if (($actuales[$alumnoId]['estado'] ?? null) === 'retirado_anticipado') {
+                    $datos[$alumnoId] = null;
+                    continue;
+                }
+                return [[], "Completá los datos del retiro anticipado de $nombre (botón RA)."];
+            }
+            [$d, $error] = RetiroAnticipado::validar($enviado);
+            if ($error !== null) {
+                return [[], "$error ($nombre)"];
+            }
+            if ($horaInicioClase && $d['hora_retiro'] < substr($horaInicioClase, 0, 5) . ':00') {
+                return [[], 'La hora del retiro no puede ser anterior al inicio de la clase (' . substr($horaInicioClase, 0, 5) . "): $nombre."];
+            }
+            $datos[$alumnoId] = $d;
+        }
+        return [$datos, null];
+    }
+
+    /**
+     * Hora de retiro que se guarda en el detalle: la del modal, la que ya
+     * tenía si el retiro se conserva, o NULL si el alumno no es RA.
+     */
+    private static function horaRetiroDetalle(string $codigo, ?array $datosRetiro, ?array $actual): ?string {
+        if ($codigo !== 'ra') return null;
+        if ($datosRetiro) return $datosRetiro['hora_retiro'];
+        return $actual['hora_retiro'] ?? null;
+    }
+
+    /**
+     * Guarda en retiros_anticipados lo que se confirmó en el modal, después
+     * de guardar la planilla: crea el retiro (y avisa a los tutores) o
+     * corrige el que ya estaba; si un alumno dejó de ser RA, se borra su
+     * retiro.
+     */
+    private static function guardarRetiros(int $registroId, string $fecha, array $codigos, array $datosRetiros, int $preceptorId): void {
+        $db = Database::getConnection();
+        $detalles = [];
+        foreach (Asistencia::getDetallesByRegistroId($registroId) as $d) $detalles[(int) $d['alumno_id']] = $d;
+        $guardados = RetiroAnticipado::porDetalles(array_column($detalles, 'id'));
+        require_once __DIR__ . '/../models/AvisoAutomatico.php';
+        require_once __DIR__ . '/../models/LogActividad.php';
+
+        foreach ($codigos as $alumnoId => $codigo) {
+            $detalle = $detalles[$alumnoId] ?? null;
+            if (!$detalle) continue;
+            $detalleId = (int) $detalle['id'];
+            $guardado = $guardados[$detalleId] ?? null;
+
+            if ($codigo !== 'ra') {
+                if ($guardado) {
+                    RetiroAnticipado::eliminar($db, (int) $guardado['id']);
+                    try {
+                        LogActividad::registrar($preceptorId, 'QUITAR_RETIRO', "Quitó el retiro anticipado del detalle #$detalleId", 'retiros_anticipados', (int) $guardado['id'], null, null);
+                    } catch (Exception $e) {
+                        // Best-effort.
+                    }
+                }
+                continue;
+            }
+            $datos = $datosRetiros[$alumnoId] ?? null;
+            if ($datos === null) continue; // se conserva el retiro guardado
+
+            if ($guardado) {
+                if (!RetiroAnticipado::cambio($guardado, $datos)) continue;
+                RetiroAnticipado::actualizar($db, (int) $guardado['id'], $datos, $preceptorId);
+                $retiroId = (int) $guardado['id'];
+                $accion = 'EDITAR_RETIRO';
+            } else {
+                $retiroId = RetiroAnticipado::crear($db, $detalleId, $alumnoId, $registroId, $fecha, $datos, $preceptorId);
+                AvisoAutomatico::retiro($retiroId, $preceptorId);
+                $accion = 'REGISTRAR_RETIRO';
+            }
+            try {
+                LogActividad::registrar($preceptorId, $accion, "Retiro anticipado (detalle #$detalleId): {$datos['motivo']}", 'retiros_anticipados', $retiroId, null,
+                    array_diff_key($datos, ['adulto_dni' => null]));
+            } catch (Exception $e) {
+                // Best-effort.
+            }
+        }
+    }
+
+    /** [alumnoId => datos del retiro para el modal] de los RA de un registro. */
+    private static function retirosParaModal(array $alumnos): array {
+        $porDetalle = [];
+        foreach ($alumnos as $a) {
+            if (($a['estado'] ?? null) === 'retirado_anticipado' && !empty($a['detalle_id'])) $porDetalle[(int) $a['detalle_id']] = (int) $a['id'];
+        }
+        $out = [];
+        foreach (RetiroAnticipado::porDetalles(array_keys($porDetalle)) as $detalleId => $r) {
+            $out[$porDetalle[$detalleId]] = RetiroAnticipado::paraModal($r);
+        }
+        return $out;
+    }
+
+    /**
      * Turno real de una clase agendada. asignaciones_materias.modulo_horario
      * guarda el turno ("Mañana", "Tarde", "Vespertino"); si tuviera otro
      * valor, se deduce de la hora de inicio con los bloques institucionales.
@@ -570,6 +651,7 @@ class PreceptorController {
                 'estado' => self::MAPA_ESTADOS[$entrada['codigo']] ?? 'ausente',
                 'hora_llegada' => $entrada['hora_llegada'],
                 'minutos_tarde' => $entrada['minutos_tarde'],
+                'hora_retiro' => $entrada['hora_retiro'] ?? null,
             ];
         }
         $db = Database::getConnection();
@@ -791,8 +873,10 @@ class PreceptorController {
         // estado ('j' solo se acepta para ellos).
         $existente = self::tomaExistente($cursoId, $materiaId, $fecha, $asignacion['modulo_horario']);
         $justificados = [];
+        $detallesActuales = [];
         if ($existente) {
             foreach (Asistencia::getDetallesByRegistroId((int) $existente['id']) as $d) {
+                $detallesActuales[(int) $d['alumno_id']] = $d;
                 if ($d['estado'] === 'justificado') $justificados[(int) $d['alumno_id']] = true;
             }
         }
@@ -833,6 +917,19 @@ class PreceptorController {
         // Cualquier ID enviado que no sea un alumno real de este curso se
         // descarta silenciosamente: no se procesa, no rompe el guardado.
 
+        // Retiros anticipados (RA): sus datos vienen del modal del retiro.
+        $codigos = array_map(fn($e) => $e['codigo'], $estadosValidados);
+        [$datosRetiros, $errorRetiro] = self::datosRetiros($codigos, $_POST['retiro'] ?? null, $detallesActuales, $horaInicioClase, $nombres);
+        if ($errorRetiro !== null) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $errorRetiro]);
+            return;
+        }
+        foreach ($estadosValidados as $alumnoId => &$entrada) {
+            $entrada['hora_retiro'] = self::horaRetiroDetalle($entrada['codigo'], $datosRetiros[$alumnoId] ?? null, $detallesActuales[$alumnoId] ?? null);
+        }
+        unset($entrada);
+
         $resultado = self::registrarTomaPreceptorLocal(
             $cursoId,
             $materiaId,
@@ -851,6 +948,7 @@ class PreceptorController {
             echo json_encode($resultado);
             return;
         }
+        self::guardarRetiros((int) $resultado['registroId'], $fecha, $codigos, $datosRetiros, $preceptorId);
 
         try {
             require_once __DIR__ . '/../models/LogActividad.php';
@@ -945,13 +1043,16 @@ class PreceptorController {
             return;
         }
         $registro = Asistencia::getById((int) $toma['id']);
+        $alumnosToma = Asistencia::getEditDataByRegistroId((int) $toma['id'])['alumnos'] ?? [];
+        $retiros = self::retirosParaModal($alumnosToma);
         $alumnos = [];
-        foreach (Asistencia::getEditDataByRegistroId((int) $toma['id'])['alumnos'] ?? [] as $a) {
+        foreach ($alumnosToma as $a) {
             if ($a['detalle_id'] === null) continue; // sin marca en esa toma
             $alumnos[] = [
                 'id' => (int) $a['id'],
                 'estado' => self::codigoCortoEstado($a['estado']),
                 'horaLlegada' => !empty($a['hora_llegada']) ? substr($a['hora_llegada'], 0, 5) : '',
+                'retiro' => $retiros[(int) $a['id']] ?? null,
             ];
         }
         echo json_encode([
@@ -985,6 +1086,7 @@ class PreceptorController {
 
         $editData = Asistencia::getEditDataByRegistroId($registroId);
         $horario = self::formatHorario($registro['hora_inicio'], $registro['hora_fin']);
+        $retiros = self::retirosParaModal($editData['alumnos'] ?? []);
 
         echo json_encode([
             'ok' => true,
@@ -1005,7 +1107,10 @@ class PreceptorController {
                 'estadoLabel' => self::estadoLabel($a['estado']),
                 'horaLlegada' => !empty($a['hora_llegada']) ? substr($a['hora_llegada'], 0, 5) : '',
                 'minutosTarde' => isset($a['minutos_tarde']) ? (int) $a['minutos_tarde'] : null,
+                'nacimiento' => !empty($a['fecha_nacimiento']) ? $a['fecha_nacimiento'] : null,
+                'retiro' => $retiros[(int) $a['id']] ?? null,
             ], $editData['alumnos'] ?? []),
+            'fechaIso' => $registro['fecha'],
             'horaInicio' => $registro['hora_inicio'] ? substr($registro['hora_inicio'], 0, 5) : '',
         ]);
     }
@@ -1059,6 +1164,7 @@ class PreceptorController {
         $horaInicioClase = $registro['hora_inicio'] ? substr($registro['hora_inicio'], 0, 5) : null;
 
         $estadosValidados = [];
+        $codigos = [];
         foreach ($idsValidos as $alumnoId) {
             $codigo = $estados[$alumnoId] ?? $estados[(string) $alumnoId] ?? null;
             if ($codigo === null || !isset($mapaEstados[$codigo])) {
@@ -1086,6 +1192,20 @@ class PreceptorController {
                 'hora_llegada' => $llegada['hora_llegada'],
                 'minutos_tarde' => $llegada['minutos_tarde'],
             ];
+            $codigos[$alumnoId] = $llegada['codigo'];
+        }
+
+        // Retiros anticipados (RA): sus datos vienen del modal del retiro.
+        $nombres = [];
+        foreach ($alumnosCurso as $a) $nombres[(int) $a['id']] = trim($a['apellido'] . ', ' . $a['nombre'], ', ');
+        [$datosRetiros, $errorRetiro] = self::datosRetiros($codigos, $_POST['retiro'] ?? null, $actuales, $horaInicioClase, $nombres);
+        if ($errorRetiro !== null) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $errorRetiro]);
+            return;
+        }
+        foreach ($codigos as $alumnoId => $codigo) {
+            $estadosValidados[$alumnoId]['hora_retiro'] = self::horaRetiroDetalle($codigo, $datosRetiros[$alumnoId] ?? null, $actuales[$alumnoId] ?? null);
         }
 
         if (empty($estadosValidados)) {
@@ -1100,6 +1220,7 @@ class PreceptorController {
             echo json_encode(['ok' => false, 'error' => 'No se pudo guardar la edición.']);
             return;
         }
+        self::guardarRetiros($registroId, $registro['fecha'], $codigos, $datosRetiros, $preceptorId);
 
         require_once __DIR__ . '/../models/LogActividad.php';
         try {
@@ -1434,107 +1555,5 @@ class PreceptorController {
         AvisoAutomatico::justificacionResuelta($justificacionId, $preceptorId);
 
         echo json_encode(['ok' => true]);
-    }
-
-    /**
-     * Registra el retiro anticipado de un alumno sobre una asistencia YA
-     * tomada hoy (sección "Retiros"), con
-     * Asistencia::actualizarDetallesPreceptor() (estado + hora_retiro).
-     */
-    public static function registrarRetiroAjax(): void {
-        require_role('preceptor');
-        header('Content-Type: application/json');
-        $preceptorId = (int) $_SESSION['usuario_id'];
-
-        if (!verify_csrf_token(input('csrf_token', ''))) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Token de seguridad inválido. Recargá la página e intentá de nuevo.']);
-            return;
-        }
-
-        $detalleId = (int) input('detalle_id', 0);
-        $db = Database::getConnection();
-        $stmt = $db->prepare("SELECT da.id, da.alumno_id, da.estado, reg.id AS registro_id, reg.curso_id, reg.estado AS registro_estado,
-                                     reg.fecha, reg.hora_inicio
-                               FROM detalles_asistencia da
-                               JOIN registros_asistencia reg ON reg.id = da.registro_id
-                               WHERE da.id = ?");
-        $stmt->execute([$detalleId]);
-        $detalle = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$detalle || !self::cursoEsDelPreceptor($db, $preceptorId, (int) $detalle['curso_id'])) {
-            http_response_code(404);
-            echo json_encode(['ok' => false, 'error' => 'Registro no encontrado.']);
-            return;
-        }
-
-        if (!Asistencia::registroEditablePorPreceptor(['estado' => $detalle['registro_estado'], 'fecha' => $detalle['fecha']])) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Esta clase fue anulada: no se puede registrar el retiro.']);
-            return;
-        }
-        if ($detalle['estado'] === 'retirado_anticipado') {
-            http_response_code(409);
-            echo json_encode(['ok' => false, 'error' => 'Ese alumno ya figura con retiro anticipado.']);
-            return;
-        }
-        if (in_array($detalle['estado'], ['ausente', 'justificado'], true)) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Solo se puede registrar el retiro de un alumno que estaba presente en esa clase.']);
-            return;
-        }
-
-        [$datos, $error] = RetiroAnticipado::validar($_POST);
-        if ($error !== null) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => $error]);
-            return;
-        }
-        if ($detalle['hora_inicio'] && $datos['hora_retiro'] < substr($detalle['hora_inicio'], 0, 5) . ':00') {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'La hora del retiro no puede ser anterior al inicio de la clase (' . substr($detalle['hora_inicio'], 0, 5) . ').']);
-            return;
-        }
-
-        // Estado del detalle + datos del retiro en una sola transacción.
-        $db->beginTransaction();
-        try {
-            $res = Asistencia::actualizarDetallesPreceptor(
-                (int) $detalle['registro_id'],
-                [(int) $detalle['alumno_id'] => ['estado' => 'retirado_anticipado', 'hora_retiro' => $datos['hora_retiro']]],
-                $preceptorId,
-                'Retiro anticipado: ' . $datos['motivo']
-            );
-            if (!$res['ok']) throw new RuntimeException($res['error'] ?? 'Error');
-            $retiroId = RetiroAnticipado::crear($db, $detalleId, (int) $detalle['alumno_id'], (int) $detalle['registro_id'], $detalle['fecha'], $datos, $preceptorId);
-            $db->commit();
-        } catch (Exception $e) {
-            if ($db->inTransaction()) $db->rollBack();
-            http_response_code(409);
-            echo json_encode(['ok' => false, 'error' => 'No se pudo registrar el retiro.']);
-            return;
-        }
-
-        try {
-            NotificacionFaltas::verificarYNotificar((int) $detalle['alumno_id'], $preceptorId);
-        } catch (Exception $e) {
-            // Best-effort.
-        }
-        require_once __DIR__ . '/../models/AvisoAutomatico.php';
-        AvisoAutomatico::retiro($retiroId, $preceptorId);
-
-        require_once __DIR__ . '/../models/LogActividad.php';
-        try {
-            LogActividad::registrar($preceptorId, 'REGISTRAR_RETIRO', "Registró retiro anticipado (detalle #$detalleId): {$datos['motivo']}", 'retiros_anticipados', $retiroId, null,
-                array_diff_key($datos, ['adulto_dni' => null]));
-        } catch (Exception $e) {
-            // Best-effort.
-        }
-
-        echo json_encode([
-            'ok' => true,
-            'horaRetiro' => substr($datos['hora_retiro'], 0, 5),
-            'resumen' => RetiroAnticipado::resumen($datos),
-        ]);
     }
 }

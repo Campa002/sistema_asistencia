@@ -69,6 +69,44 @@ class RetiroAnticipado {
         return (int) $db->lastInsertId();
     }
 
+    /** Corrige los datos de un retiro ya guardado (se volvió a confirmar el modal). */
+    public static function actualizar(PDO $db, int $retiroId, array $datos, int $registradoPor): void {
+        $db->prepare("UPDATE retiros_anticipados
+            SET hora_retiro = ?, motivo = ?, es_mayor_edad = ?, adulto_nombre = ?, adulto_apellido = ?, adulto_dni = ?, observaciones = ?, registrado_por = ?
+            WHERE id = ?")
+           ->execute([
+               $datos['hora_retiro'], $datos['motivo'], $datos['es_mayor_edad'], $datos['adulto_nombre'],
+               $datos['adulto_apellido'], $datos['adulto_dni'], $datos['observaciones'], $registradoPor, $retiroId,
+           ]);
+    }
+
+    /** Borra el retiro de un alumno que dejó de figurar como retirado. */
+    public static function eliminar(PDO $db, int $retiroId): void {
+        $db->prepare("DELETE FROM retiros_anticipados WHERE id = ?")->execute([$retiroId]);
+    }
+
+    /** ¿Cambió algún dato respecto del retiro guardado? */
+    public static function cambio(array $guardado, array $datos): bool {
+        foreach (['hora_retiro', 'motivo', 'es_mayor_edad', 'adulto_nombre', 'adulto_apellido', 'adulto_dni', 'observaciones'] as $c) {
+            if ((string) ($guardado[$c] ?? '') !== (string) ($datos[$c] ?? '')) return true;
+        }
+        return false;
+    }
+
+    /** Datos de un retiro guardado como los usa el modal del Preceptor. */
+    public static function paraModal(array $r): array {
+        return [
+            'hora' => substr((string) $r['hora_retiro'], 0, 5),
+            'motivo' => (string) $r['motivo'],
+            'mayor' => (int) $r['es_mayor_edad'] === 1 ? '1' : '0',
+            'nombre' => (string) ($r['adulto_nombre'] ?? ''),
+            'apellido' => (string) ($r['adulto_apellido'] ?? ''),
+            'dni' => (string) ($r['adulto_dni'] ?? ''),
+            'observaciones' => (string) ($r['observaciones'] ?? ''),
+            'resumen' => self::resumen($r),
+        ];
+    }
+
     /**
      * true/false si se puede deducir de la fecha de nacimiento (18 años
      * cumplidos a la fecha indicada); null si no hay fecha cargada.

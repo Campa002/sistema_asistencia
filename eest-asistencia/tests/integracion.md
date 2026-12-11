@@ -75,8 +75,14 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Marcar P, A, T (llega 10 min tarde), T (llega 40 min tarde) y
   guardar. Las dos llegadas tarde quedan como "Llegada tarde" con su hora
   y sus minutos (no hay botón AP ni otro estado por llegar más tarde).
-- [ ] En Retiros, registrar un retiro con motivo, menor de edad y adulto
-  que retira (nombre, apellido, DNI).
+- [ ] En la toma, tocar RA: se abre el modal del retiro. Cancelar: el
+  alumno no queda RA. Tocar RA de nuevo, cargar hora, motivo, menor de
+  edad y adulto que retira (nombre, apellido, DNI) y confirmar: queda RA
+  con esos datos; se guardan con "Guardar asistencia" (el tutor recibe el
+  aviso del retiro). Tocar RA otra vez abre el modal con los datos para
+  corregirlos; pasarlo a P y guardar borra el retiro.
+- [ ] Historial → Editar: RA también abre el modal del retiro.
+- [ ] El menú del Preceptor ya no tiene "Retiros".
 - [ ] El tutor ve el aviso de llegada tarde en su campana.
 - [ ] Al guardar, la página no se recarga: sigue en el mismo curso, fecha
   y materia con las marcas a la vista, el botón dice "Guardar cambios" y
@@ -223,7 +229,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Menú del Directivo: Panel, Solicitudes, Vinculaciones, Reemplazos,
   Asistencia, Comunicados, Notificaciones, Mensajes, Mi Perfil.
 - [ ] Menú del Preceptor: Panel, Asistencia, Historial, Alumnos,
-  Justificaciones, Retiros, Mensajes, Notificaciones, Mi Perfil.
+  Justificaciones, Mensajes, Notificaciones, Mi Perfil.
 - [ ] Menú del Alumno: Panel, Asistencia, Horarios, Notificaciones,
   Padre/Tutor, Mi Perfil.
 - [ ] Menú del Padre/Tutor: Resumen, Registro, Mensajes, Justificaciones,

@@ -162,12 +162,6 @@ if ($page === 'preceptor/rechazar_justificacion_ajax' && is_post()) {
     exit;
 }
 
-if ($page === 'preceptor/registrar_retiro_ajax' && is_post()) {
-    require_once __DIR__ . '/../controllers/PreceptorController.php';
-    PreceptorController::registrarRetiroAjax();
-    exit;
-}
-
 if ($page === 'directivo/aprobar_solicitud_ajax' && is_post()) {
     require_once __DIR__ . '/../controllers/DirectivoController.php';
     DirectivoController::aprobarSolicitudAjax();
@@ -466,7 +460,6 @@ $protected_routes = [
     'preceptor/tomar_asistencia' => ['preceptor'],
     'preceptor/historial'        => ['preceptor'],
     'preceptor/justificaciones'  => ['preceptor'],
-    'preceptor/retiros'          => ['preceptor'],
     'preceptor/mensajes'         => ['preceptor'],
 
     'alumno/dashboard'     => ['alumno'],

@@ -142,7 +142,6 @@ let filteredAlumnos = [...studentsData];
 let filteredHistorial = [...histData];
 const contactosData = SD.contactos || [];
 let justificacionesData = SD.justificaciones || [];
-let retirosData = SD.retiros || [];
 
 // Estado del modal "Ver Detalle" / "Editar" de un registro de Historial.
 let detalleModalData = null; // { registroId, curso, materia, fecha, turno, editable, alumnos: [...] }
@@ -208,10 +207,6 @@ function showView(name) {
 
   if (name === 'notificaciones') {
     Notificaciones.mostrarPantalla();
-  }
-
-  if (name === 'retiros') {
-    renderRetiros();
   }
 
   const main = document.querySelector(
@@ -463,7 +458,7 @@ function openTomarAsistencia(courseId, materiaIdPreferida) {
       return student.courseId === courseId;
     })
     .map(function (student) {
-      return { ...student, estado: null, horaLlegada: '' };
+      return { ...student, estado: null, horaLlegada: '', retiro: null, retiroEditado: false };
     });
 
   const fechaInput = document.getElementById('tomar-fecha');
@@ -525,7 +520,7 @@ function fechaTomaElegida() {
 function cargarTomaGuardada() {
   tomaRegistroId = null;
   tomaEditable = true;
-  attendData.forEach(function (s) { s.estado = null; s.horaLlegada = ''; });
+  attendData.forEach(function (s) { s.estado = null; s.horaLlegada = ''; s.retiro = null; s.retiroEditado = false; });
   actualizarBotonGuardar();
   renderAttendTable();
   if (!tomarOpcionElegida || !tomarCursoId) return;
@@ -561,6 +556,8 @@ function aplicarTomaGuardada(data) {
     const a = porId[s.id];
     s.estado = a ? a.estado : null;
     s.horaLlegada = a ? (a.horaLlegada || '') : '';
+    s.retiro = a ? (a.retiro || null) : null;
+    s.retiroEditado = false;
   });
   actualizarBotonGuardar();
   renderAttendTable();
@@ -654,6 +651,7 @@ function renderAttendTable() {
           <td>
             <div class="attend-btns">${botonesEstado(student.estado, 'setEstado', index)}</div>
             ${campoHoraLlegada(student.estado, student.horaLlegada, 'setHoraLlegada', index, horaInicioClase)}
+            ${infoRetiro(student, 'setEstado', index)}
           </td>
         </tr>
       `;
@@ -664,6 +662,19 @@ function renderAttendTable() {
 }
 
 function setEstado(index, estado) {
+  if (estado === 'ra') {
+    const alumno = attendData[index];
+    const op = tomarOpcionElegida;
+    abrirModalRetiro(alumno, alumno.last + ', ' + alumno.first,
+      op ? op.materiaNombre + ' (' + op.horaInicio + ' - ' + op.horaFin + ')' : '',
+      op ? op.horaInicio : '', fechaTomaElegida(), function (retiro) {
+        alumno.estado = 'ra';
+        alumno.retiro = retiro;
+        alumno.retiroEditado = true;
+        renderAttendTable();
+      });
+    return;
+  }
   attendData[index].estado =
     attendData[index].estado === estado
       ? null
@@ -787,6 +798,7 @@ function guardarAsistencia() {
       body.append('hora_llegada[' + s.id + ']', s.horaLlegada);
     }
   });
+  agregarRetiros(body, attendData);
 
   fetch('index.php?page=preceptor/guardar_asistencia_ajax', {
     method: 'POST',
@@ -810,6 +822,7 @@ function guardarAsistencia() {
       // marcas guardadas a la vista, y se actualiza lo que antes refrescaba
       // la recarga (estado del curso, Historial y contadores).
       tomaRegistroId = res.data.registroId;
+      attendData.forEach(function (s) { s.retiroEditado = false; });
       actualizarBotonGuardar();
       aplicarGuardado(res.data);
     })
@@ -1024,6 +1037,7 @@ function renderModalDetalle() {
             <td>
               <div class="attend-btns">${botonesEstado(alumno.estado, 'setEstadoDetalle', index)}</div>
               ${campoHoraLlegada(alumno.estado, alumno.horaLlegada, 'setHoraLlegadaDetalle', index, data.horaInicio)}
+              ${infoRetiro(alumno, 'setEstadoDetalle', index)}
             </td>
           </tr>
         `;
@@ -1035,7 +1049,7 @@ function renderModalDetalle() {
             <div class="student-name">${esc(alumno.nombre)}</div>
             <div class="student-dni">DNI: ${esc(alumno.dni || '—')}</div>
           </td>
-          <td>${esc(alumno.estadoLabel + llegada)}</td>
+          <td>${esc(alumno.estadoLabel + llegada + (alumno.estado === 'ra' && alumno.retiro ? ' — ' + resumenRetiro(alumno.retiro) : ''))}</td>
         </tr>
       `;
     })
@@ -1045,6 +1059,16 @@ function renderModalDetalle() {
 function setEstadoDetalle(index, estado) {
   if (!detalleModalEditando || !detalleModalData) return;
   const alumno = detalleModalData.alumnos[index];
+  if (estado === 'ra') {
+    const data = detalleModalData;
+    abrirModalRetiro(alumno, alumno.nombre, data.materia + ' (' + data.fecha + ')', data.horaInicio, data.fechaIso, function (retiro) {
+      alumno.estado = 'ra';
+      alumno.retiro = retiro;
+      alumno.retiroEditado = true;
+      renderModalDetalle();
+    });
+    return;
+  }
   alumno.estado = estado;
   if (estado === 't' && !alumno.horaLlegada) {
     alumno.horaLlegada = '';
@@ -1081,6 +1105,7 @@ function guardarEdicionAsistencia() {
       body.append('hora_llegada[' + alumno.id + ']', alumno.horaLlegada);
     }
   });
+  agregarRetiros(body, detalleModalData.alumnos);
 
   fetch('index.php?page=preceptor/editar_asistencia_ajax', {
     method: 'POST',
@@ -1773,120 +1798,121 @@ function confirmarRechazoJustificacion() {
 }
 
 // ─── RETIROS ───
-function renderRetiros() {
-  var cont = document.getElementById('retiros-list');
-  if (!cont) return;
+// ─── RETIRO ANTICIPADO (botón RA) ───
+// El botón RA de la toma y de la edición abre el modal del retiro (datos
+// obligatorios, reglas_del_sistema.md §13). Al confirmar, el alumno queda
+// RA con esos datos, que se guardan junto con la planilla; al cancelar,
+// queda como estaba. Si ya era RA, el modal se abre con sus datos.
+let retiroModal = null; // { alumno, horaInicio, alConfirmar }
 
-  if (retirosData.length === 0) {
-    cont.innerHTML = '<div class="tarjeta-comun" style="padding:24px;text-align:center;color:var(--gray-400)">Todavía no se tomó ninguna asistencia hoy en tus cursos.</div>';
-    return;
-  }
-
-  cont.innerHTML = retirosData.map(function (r) {
-    return '<div class="tarjeta-comun" id="retiro-card-' + r.detalleId + '" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;padding:14px 18px">'
-      + '<div><div class="student-name">' + esc(r.alumno) + '</div>'
-      + '<div style="font-size:12px;color:var(--gray-500)">' + esc(r.curso + ' — ' + r.materia + ' (' + r.horario + ')') + '</div>'
-      + (r.retiroResumen ? '<div style="font-size:12px;color:var(--gray-600);margin-top:4px">' + esc(r.retiroResumen) + '</div>' : '')
-      + '</div>'
-      + '<div id="retiro-accion-' + r.detalleId + '">' + accionRetiro(r) + '</div>'
-      + '</div>';
-  }).join('');
+// true/false según la fecha de nacimiento (18 años a la fecha de la clase);
+// null si no está cargada.
+function mayorDeEdad(nacimiento, fecha) {
+  if (!nacimiento || !fecha) return null;
+  const n = nacimiento.split('-').map(Number);
+  const f = fecha.split('-').map(Number);
+  if (n.length < 3 || f.length < 3) return null;
+  let edad = f[0] - n[0];
+  if (f[1] < n[1] || (f[1] === n[1] && f[2] < n[2])) edad--;
+  return edad >= 18;
 }
 
-function accionRetiro(r) {
-  if (r.estado === 'retirado_anticipado') {
-    return '<span class="status-badge info">Retirado' + (r.horaRetiro ? ' a las ' + esc(r.horaRetiro) : '') + '</span>';
-  }
-  if (!r.editable) {
-    return '<span style="font-size:12px;color:var(--gray-400)">Clase anulada</span>';
-  }
-  if (r.estado === 'ausente' || r.estado === 'justificado') {
-    return '<span style="font-size:12px;color:var(--gray-400)">No estaba presente</span>';
-  }
-  return '<button class="btn btn-outline btn-sm" onclick="marcarRetiro(' + r.detalleId + ')">Registrar retiro</button>';
+// Mismo texto que RetiroAnticipado::resumen() en el servidor.
+function resumenRetiro(r) {
+  let txt = r.hora + ' — ' + r.motivo;
+  if (r.mayor === '1') txt += ' (mayor de edad, se retiró solo)';
+  else if (r.nombre) txt += ' (retiró: ' + (r.nombre + ' ' + r.apellido).trim() + ', DNI ' + r.dni + ')';
+  return txt;
 }
 
-// Modal con los datos obligatorios del retiro (reglas_del_sistema.md §13).
-let retiroActual = null;
+// Línea bajo los botones de un alumno RA: los datos del retiro y cómo editarlos.
+function infoRetiro(alumno, onclickFn, index) {
+  if (alumno.estado !== 'ra') return '';
+  const texto = alumno.retiro ? 'Se retiró ' + resumenRetiro(alumno.retiro) : 'Sin datos del retiro';
+  return '<div class="attend-llegada"><span class="attend-llegada-info">' + esc(texto) + '</span>' +
+    ' <button type="button" class="btn btn-outline btn-sm" onclick="' + onclickFn + '(' + index + ', \'ra\')">Datos del retiro</button></div>';
+}
 
-function marcarRetiro(detalleId) {
-  retiroActual = retirosData.find(function (x) { return x.detalleId === detalleId; }) || null;
-  if (!retiroActual) return;
+function abrirModalRetiro(alumno, nombre, detalleClase, horaInicio, fecha, alConfirmar) {
+  retiroModal = { alumno: alumno, horaInicio: horaInicio || '', alConfirmar: alConfirmar };
+  const r = alumno.retiro;
+  document.getElementById('retiro-sub').textContent = nombre + (detalleClase ? ' — ' + detalleClase : '');
+  document.getElementById('retiro-hora').value = r ? r.hora : (fecha === fechaDeHoyArgentina() ? horaActualArgentina() : '');
+  document.getElementById('retiro-motivo').value = r ? r.motivo : '';
+  document.getElementById('retiro-observaciones').value = r ? r.observaciones : '';
+  document.getElementById('retiro-adulto-nombre').value = r ? r.nombre : '';
+  document.getElementById('retiro-adulto-apellido').value = r ? r.apellido : '';
+  document.getElementById('retiro-adulto-dni').value = r ? r.dni : '';
 
-  document.getElementById('retiro-sub').textContent = retiroActual.alumno + ' — ' + retiroActual.materia + ' (' + retiroActual.horario + ')';
-  document.getElementById('retiro-hora').value = horaActualArgentina();
-  document.getElementById('retiro-motivo').value = '';
-  document.getElementById('retiro-observaciones').value = '';
-  ['retiro-adulto-nombre', 'retiro-adulto-apellido', 'retiro-adulto-dni'].forEach(function (id) { document.getElementById(id).value = ''; });
-
-  // Si el alumno tiene fecha de nacimiento cargada se sugiere mayor/menor;
-  // si no, lo elige el preceptor.
+  // Mayor/menor: lo guardado o, si es un retiro nuevo, lo que surge de la
+  // fecha de nacimiento (si está cargada); si no, lo elige el preceptor.
+  const sugerido = mayorDeEdad(alumno.nacimiento, fecha);
+  const valor = r ? r.mayor : (sugerido === null ? '' : (sugerido ? '1' : '0'));
   document.querySelectorAll('input[name="retiro-mayor"]').forEach(function (radio) {
-    radio.checked = retiroActual.mayorSugerido !== null && radio.value === (retiroActual.mayorSugerido ? '1' : '0');
+    radio.checked = radio.value === valor;
   });
-  document.getElementById('retiro-sugerencia').textContent = retiroActual.mayorSugerido === null
-    ? 'No hay fecha de nacimiento cargada: elegí la opción que corresponda.'
-    : 'Sugerido según la fecha de nacimiento del alumno.';
+  document.getElementById('retiro-sugerencia').textContent = r ? ''
+    : (sugerido === null ? 'No hay fecha de nacimiento cargada: elegí la opción que corresponda.' : 'Sugerido según la fecha de nacimiento del alumno.');
   actualizarCamposAdulto();
 
   document.getElementById('modal-retiro-overlay').style.display = 'flex';
+  document.getElementById('retiro-motivo').focus();
 }
 
 function actualizarCamposAdulto() {
-  var marcado = document.querySelector('input[name="retiro-mayor"]:checked');
+  const marcado = document.querySelector('input[name="retiro-mayor"]:checked');
   document.getElementById('retiro-adulto').style.display = marcado && marcado.value === '1' ? 'none' : 'block';
 }
 
+// Cancelar: el alumno queda como estaba (si no era RA, no pasa a RA).
 function cerrarModalRetiro() {
   document.getElementById('modal-retiro-overlay').style.display = 'none';
-  retiroActual = null;
+  retiroModal = null;
 }
 
 function confirmarRetiro() {
-  if (!retiroActual) return;
-  var marcado = document.querySelector('input[name="retiro-mayor"]:checked');
-  var datos = {
-    detalle_id: retiroActual.detalleId,
-    hora_retiro: document.getElementById('retiro-hora').value,
+  if (!retiroModal) return;
+  const marcado = document.querySelector('input[name="retiro-mayor"]:checked');
+  const r = {
+    hora: document.getElementById('retiro-hora').value,
     motivo: document.getElementById('retiro-motivo').value.trim(),
-    es_mayor_edad: marcado ? marcado.value : '',
-    adulto_nombre: document.getElementById('retiro-adulto-nombre').value.trim(),
-    adulto_apellido: document.getElementById('retiro-adulto-apellido').value.trim(),
-    adulto_dni: document.getElementById('retiro-adulto-dni').value.trim(),
-    observaciones: document.getElementById('retiro-observaciones').value.trim(),
-    csrf_token: SD.csrfToken
+    mayor: marcado ? marcado.value : '',
+    nombre: document.getElementById('retiro-adulto-nombre').value.trim(),
+    apellido: document.getElementById('retiro-adulto-apellido').value.trim(),
+    dni: document.getElementById('retiro-adulto-dni').value.replace(/[\s.]/g, ''),
+    observaciones: document.getElementById('retiro-observaciones').value.trim()
   };
-  if (!datos.hora_retiro || !datos.motivo || datos.es_mayor_edad === '') {
+  if (!r.hora || !r.motivo || r.mayor === '') {
     showToast('Completá la hora, el motivo y si el alumno es mayor o menor de edad.', 'warning');
     return;
   }
-  if (datos.es_mayor_edad === '0' && (!datos.adulto_nombre || !datos.adulto_apellido || !datos.adulto_dni)) {
-    showToast('Si el alumno es menor, cargá nombre, apellido y DNI del adulto que lo retira.', 'warning');
+  if (retiroModal.horaInicio && r.hora < retiroModal.horaInicio) {
+    showToast('La hora del retiro no puede ser anterior al inicio de la clase (' + retiroModal.horaInicio + ').', 'warning');
     return;
   }
+  if (r.mayor === '0' && (!r.nombre || !r.apellido || !/^\d{7,8}$/.test(r.dni))) {
+    showToast('Si el alumno es menor, cargá nombre, apellido y DNI (7 u 8 números) del adulto que lo retira.', 'warning');
+    return;
+  }
+  if (r.mayor === '1') { r.nombre = ''; r.apellido = ''; r.dni = ''; }
+  const alConfirmar = retiroModal.alConfirmar;
+  cerrarModalRetiro();
+  alConfirmar(r);
+}
 
-  var btn = document.getElementById('btn-confirmar-retiro');
-  btn.disabled = true;
-  var detalleId = retiroActual.detalleId;
-  fetch('index.php?page=preceptor/registrar_retiro_ajax', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(datos)
-  })
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      btn.disabled = false;
-      if (!data.ok) { showToast(data.error || 'No se pudo registrar el retiro.', 'error'); return; }
-      var r = retirosData.find(function (x) { return x.detalleId === detalleId; });
-      if (r) { r.estado = 'retirado_anticipado'; r.horaRetiro = data.horaRetiro; r.retiroResumen = data.resumen; }
-      cerrarModalRetiro();
-      renderRetiros();
-      showToast('Retiro anticipado registrado.', 'success');
-    })
-    .catch(function () {
-      btn.disabled = false;
-      showToast('No se pudo registrar el retiro. Verificá tu conexión.', 'error');
-    });
+// Datos de los retiros confirmados en el modal, para mandar con la planilla.
+function agregarRetiros(body, alumnos) {
+  alumnos.forEach(function (a) {
+    if (a.estado !== 'ra' || !a.retiro || !a.retiroEditado) return;
+    const pre = 'retiro[' + a.id + ']';
+    body.append(pre + '[hora_retiro]', a.retiro.hora);
+    body.append(pre + '[motivo]', a.retiro.motivo);
+    body.append(pre + '[es_mayor_edad]', a.retiro.mayor);
+    body.append(pre + '[adulto_nombre]', a.retiro.nombre);
+    body.append(pre + '[adulto_apellido]', a.retiro.apellido);
+    body.append(pre + '[adulto_dni]', a.retiro.dni);
+    body.append(pre + '[observaciones]', a.retiro.observaciones);
+  });
 }
 
 // ─── NOTIFICACIONES (pantalla, avisos y modal en notificaciones.js) ───

@@ -34,7 +34,6 @@ $menu_lateral = [
     $opcionMenu('historial', 'historial', 'Historial'),
     $opcionMenu('alumnos', 'usuarios', 'Alumnos'),
     $opcionMenu('justificaciones', 'justificaciones', 'Justificaciones', ['id' => 'nav-just-count', 'valor' => $pendJust]),
-    $opcionMenu('retiros', 'retiros', 'Retiros'),
     $opcionMenu('mensajes', 'mensajes', 'Mensajes', ['id' => 'nav-msgs-count', 'valor' => $totalNoLeidos]),
     $opcionMenu('notificaciones', 'notificaciones', 'Notificaciones', ['id' => 'nav-notif-count', 'valor' => $portal['notifNoLeidas']]),
     $opcionMenu('perfil', 'perfil', 'Mi Perfil'),
@@ -312,17 +311,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       <div id="justificaciones-list"></div>
     </section>
 
-    <!-- ══════════ RETIROS ══════════ -->
-    <section class="view" id="view-retiros">
-      <div class="page-header">
-        <div class="page-title">
-          <h1>Retiros Anticipados</h1>
-          <p>Asistencias de hoy — marcá el retiro anticipado de un alumno cuando corresponda.</p>
-        </div>
-      </div>
-      <div id="retiros-list"></div>
-    </section>
-
     <!-- ══════════ NOTIFICACIONES ══════════ -->
     <section class="view" id="view-notificaciones">
       <div class="page-header">
@@ -491,7 +479,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
   </div>
 </div>
 
-<!-- ══════════ MODAL: Retiro anticipado ══════════ -->
+<!-- ══════════ MODAL: Retiro anticipado (botón RA de la toma y de la edición) ══════════ -->
 <div class="modal" id="modal-retiro-overlay" style="display:none" onclick="if(event.target===this) cerrarModalRetiro()">
   <div class="modal-content modal-medium">
     <div class="modal-header">
@@ -531,7 +519,7 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
     </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-outline" onclick="cerrarModalRetiro()">Cancelar</button>
-      <button type="button" class="btn btn-primary-sm" id="btn-confirmar-retiro" onclick="confirmarRetiro()">Registrar retiro</button>
+      <button type="button" class="btn btn-primary-sm" id="btn-confirmar-retiro" onclick="confirmarRetiro()">Confirmar retiro</button>
     </div>
   </div>
 </div>
@@ -651,20 +639,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'fueraDeTermino' => $j['estado'] === 'pendiente' && !Asistencia::dentroDelPlazoDeJustificacion($j['fecha']),
     ], $portal['justificaciones']);
 
-    $retirosJs = array_map(fn($r) => [
-      'detalleId' => (int) $r['detalle_id'],
-      'alumno' => $r['apellido'] . ', ' . $r['nombre'],
-      'curso' => $r['anio'] . '° ' . $r['division'] . '°',
-      'materia' => $r['materia_nombre'],
-      'horario' => substr($r['hora_inicio'], 0, 5) . ' - ' . substr($r['hora_fin'], 0, 5),
-      'estado' => $r['estado'],
-      'horaRetiro' => $r['hora_retiro'] ? substr($r['hora_retiro'], 0, 5) : null,
-      'horaInicio' => substr($r['hora_inicio'], 0, 5),
-      'editable' => (bool) $r['editable'],
-      'mayorSugerido' => $r['mayor_sugerido'],
-      'retiroResumen' => $r['retiro'] ? RetiroAnticipado::resumen($r['retiro']) : null,
-    ], $portal['retirosHoy']);
-
     echo json_encode([
       'cursos' => $portal['cursos'],
       'alumnos' => $portal['alumnos'],
@@ -674,7 +648,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
       'horariosPorCurso' => $horariosPorCurso,
       'contactos' => $portal['contactos'],
       'justificaciones' => $justificacionesJs,
-      'retiros' => $retirosJs,
       'notificaciones' => array_map([Notificacion::class, 'paraPanel'], $portal['notificaciones']),
       'avisos' => array_map([Notificacion::class, 'paraPanel'], $portal['avisos']),
       'notifNoLeidas' => (int) $portal['notifNoLeidas'],
@@ -687,6 +660,6 @@ $encabezado_perfil = ['onclick' => "showView('perfil')"];
 <script src="../public/assets/js/polling.js?v=3"></script>
 <?php require __DIR__ . '/../partials/modal_notificacion.php'; ?>
 <script src="../public/assets/js/notificaciones.js?v=4"></script>
-<script src="../public/assets/js/preceptor.js?v=21"></script>
+<script src="../public/assets/js/preceptor.js?v=22"></script>
 
 </div>
