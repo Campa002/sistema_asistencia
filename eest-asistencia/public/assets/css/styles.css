@@ -127,8 +127,7 @@ svg {
 .auth-container {
     width: 100%;
     max-width: 420px;
-    background-color: #1A2B4C;
-    padding: 20px 20px 20px 20px;
+    padding: 20px 0;
 }
 
 .auth-container-register {
@@ -190,9 +189,15 @@ svg {
 
 .auth-card {
     background: var(--white);
-    border-radius: 24px 24px 16px 16px;
+    border-radius: 20px;
     padding: 32px 28px;
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+/* El botón principal de los formularios de acceso ocupa todo el ancho. */
+.auth-card form .btn-primary {
+    width: 100%;
+    justify-content: center;
 }
 
 .auth-card-full {
@@ -325,36 +330,6 @@ svg {
 
 .auth-links a:hover {
     text-decoration: underline;
-}
-
-.auth-footer {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    margin-top: 24px;
-}
-
-.footer-card {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 14px;
-    padding: 20px 16px;
-    color: white;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-
-.footer-card svg {
-    width: 28px;
-    height: 28px;
-}
-
-.footer-card .title {
-    font-weight: 700;
-    font-size: 15px;
 }
 
 /* =============================================

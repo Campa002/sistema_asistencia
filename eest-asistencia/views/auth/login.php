@@ -1,5 +1,5 @@
 <?php
-$css_path = url('assets/css/styles.css?v=14');
+$css_path = url('assets/css/styles.css?v=15');
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -98,22 +98,6 @@ $css_path = url('assets/css/styles.css?v=14');
             </div>
         </div>
 
-        <div class="auth-footer">
-            <div class="footer-card">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="28" height="28">
-                    <circle cx="12" cy="12" r="10"/>
-                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                    <line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-                <div class="text"><div class="title">Centro de Ayuda</div></div>
-            </div>
-            <div class="footer-card">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="28" height="28">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                </svg>
-                <div class="text"><div class="title">Acceso Seguro</div></div>
-            </div>
-        </div>
     </div>
 </div>
 
