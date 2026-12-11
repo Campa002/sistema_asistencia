@@ -249,7 +249,7 @@ class Mensaje {
     }
     
     /**
-     * Reglas de mensajería (reglas_del_sistema.md §17): el alumno no
+     * Reglas de mensajería (reglas del sistema §17): el alumno no
      * participa de ninguna conversación. Se valida acá además de en cada
      * controller, para que ningún flujo pueda crear una conversación con un
      * alumno ni enviar mensajes como alumno.

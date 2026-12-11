@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/database.php';
 
 /**
- * Avisos automáticos a un destinatario puntual (reglas_del_sistema.md §16):
+ * Avisos automáticos a un destinatario puntual (reglas del sistema §16):
  * vinculación, justificaciones, retiro anticipado, mensajes nuevos y
  * reemplazos. Las alertas de faltas y de llegadas tarde las genera
  * NotificacionFaltas.

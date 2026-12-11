@@ -31,7 +31,7 @@
 -- (pesa mucho menos; ver guia_instalacion.md).
 -- Para bases existentes con datos no se usa este archivo: se aplica
 -- sql/updates.sql. Este archivo se regenera con
--- scripts/generar_sql_completo.php (ver docs/DEPLOY.md); no editarlo a mano.
+-- scripts/generar_sql_completo.php; no editarlo a mano.
 -- =====================================================================
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;

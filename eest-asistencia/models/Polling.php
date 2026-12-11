@@ -4,7 +4,7 @@ require_once __DIR__ . '/Mensaje.php';
 require_once __DIR__ . '/Notificacion.php';
 
 /**
- * Endpoint liviano de polling (reglas_del_sistema.md §1: "polling simple",
+ * Endpoint liviano de polling (reglas del sistema §1: "polling simple",
  * sin WebSockets; hallazgo H12). Un único método atiende a todos los roles
  * vía index.php?page={rol}/poll_ajax.
  *

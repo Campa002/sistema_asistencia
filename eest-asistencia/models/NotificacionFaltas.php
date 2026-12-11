@@ -6,7 +6,7 @@ require_once __DIR__ . '/CalculadoraFaltas.php';
 require_once __DIR__ . '/Matricula.php';
 
 /**
- * Servicio de alertas de asistencia (reglas_del_sistema.md §16, hallazgo H11).
+ * Servicio de alertas de asistencia (reglas del sistema §16, hallazgo H11).
  *
  * Matriz (decisión 3.3):
  *  - Cada llegada tarde → tutor(es) vinculado(s).

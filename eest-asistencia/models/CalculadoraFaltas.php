@@ -5,7 +5,7 @@
  */
 class CalculadoraFaltas {
 
-    /** Peso de cada estado dentro de un turno (reglas_del_sistema.md §8). */
+    /** Peso de cada estado dentro de un turno (reglas del sistema §8). */
     public const PESOS = [
         'presente' => 0.0,
         'llegada_tarde' => 0.25,
@@ -94,7 +94,7 @@ class CalculadoraFaltas {
 
     /**
      * Agrupa las clases de un día en TURNO PRINCIPAL y OTRO TURNO
-     * (reglas_del_sistema.md §8, "Doble turno").
+     * (reglas del sistema §8, "Doble turno").
      *
      * - $turnoPrincipal: turno principal del curso (curso_turnos o cursos.turno).
      * - $turnosHorario: turnos horarios con clases ese día según el horario
@@ -271,7 +271,7 @@ class CalculadoraFaltas {
     }
 
     /**
-     * Advertencia del máximo de faltas (reglas_del_sistema.md §16) para el
+     * Advertencia del máximo de faltas (reglas del sistema §16) para el
      * panel del Alumno y el del Padre/Tutor.
      * - 'normal': siempre visible, cerca de la tarjeta de asistencia.
      * - 'alto': desde $umbralDestacado faltas, se muestra arriba de todo.

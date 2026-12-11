@@ -162,7 +162,7 @@ class AlumnoController {
     }
 
     /**
-     * "Asignar Padre/Tutor" (reglas_del_sistema.md §4, hallazgo H5). El alumno
+     * "Asignar Padre/Tutor" (reglas del sistema §4, hallazgo H5). El alumno
      * activo carga los datos del adulto y se genera una solicitud de
      * vinculación para el Directivo:
      *  - Si ya existe un usuario padre_tutor con ese email o DNI se reutiliza

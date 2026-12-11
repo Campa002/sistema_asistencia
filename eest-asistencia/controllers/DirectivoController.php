@@ -345,7 +345,7 @@ class DirectivoController {
 
     /**
      * Aprueba una solicitud de vinculación de Padre/Tutor
-     * (reglas_del_sistema.md: "Puede aprobar o rechazar vinculaciones de
+     * (reglas del sistema: "Puede aprobar o rechazar vinculaciones de
      * padres/tutores"). Desbloquea la cuenta del tutor (usuarios.estado)
      * solo si seguía en 'pendiente' — nunca pisa un estado distinto — y
      * aprueba/crea la fila real en `vinculaciones`. Si el tutor es nuevo
@@ -554,7 +554,7 @@ class DirectivoController {
 
     /**
      * Preceptores que realmente se pueden asignar como reemplazante de un
-     * reemplazo puntual (reglas_del_sistema.md §9 del pedido: no puede ser
+     * reemplazo puntual (reglas del sistema §9 del pedido: no puede ser
      * el propio ausente, no puede ya tener una clase propia en ese horario,
      * no puede estar ya cubriendo otro reemplazo incompatible ese mismo
      * horario). Todo calculado contra horarios reales, nunca hardcodeado.
@@ -611,7 +611,7 @@ class DirectivoController {
     }
 
     /**
-     * Asigna quién cubre un reemplazo (reglas_del_sistema.md §15: "Los
+     * Asigna quién cubre un reemplazo (reglas del sistema §15: "Los
      * reemplazos los asigna el Directivo. Registra quién cubrió a quién.").
      * Reutiliza reemplazos_preceptores tal cual está — no crea tablas.
      */
@@ -905,7 +905,7 @@ class DirectivoController {
     }
 
     /**
-     * Cancela un reemplazo real (nunca se borra la fila: reglas_del_sistema
+     * Cancela un reemplazo real (nunca se borra la fila: reglas del sistema
      * exige conservar historial de auditoría). Solo se puede cancelar
      * mientras esté 'sin_asignar' o 'asignado' — uno ya 'realizado' o ya
      * 'cancelado' no se puede volver a tocar desde acá.

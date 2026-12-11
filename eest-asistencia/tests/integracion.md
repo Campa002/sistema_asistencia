@@ -254,7 +254,7 @@ Marcar cada punto con ✅ / ❌ y anotar lo que falle.
 - [ ] Instalar como app (Chrome → Instalar).
 
 ## 11. Despliegue en GEdeCon
-- [ ] Seguir `docs/DEPLOY.md` y repetir los puntos 1, 4 y 8 en el servidor.
+- [ ] Instalar en el servidor y repetir los puntos 1, 4 y 8.
 - [ ] Sobre una copia de la base real: importar `sql/updates.sql` dos veces
   (la segunda no tiene que dar errores ni cambiar nada) y correr
   `php scripts/recalcular_resumenes.php`.

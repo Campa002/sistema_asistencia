@@ -47,7 +47,7 @@ class PreceptorController {
                     'id' => (int) $al['id'],
                     'last' => mb_strtoupper($al['apellido']),
                     'first' => $al['nombre'],
-                    // Los alumnos NO cargan DNI al registrarse (reglas_del_sistema.md
+                    // Los alumnos NO cargan DNI al registrarse (reglas del sistema
                     // §4); si la BD no tiene un DNI real cargado, se deja vacío
                     // en vez de inventar o mostrar un placeholder.
                     'dni' => $al['dni'] ?? '',
@@ -242,7 +242,7 @@ class PreceptorController {
         $asistenciaCurso = Reporte::asistenciaPorCurso(['curso_id' => $cursoId] + Reporte::filtrosCiclo($cicloActual))[0] ?? null;
 
         // Estado del día POR MATERIA/MÓDULO agendado hoy para este curso
-        // (reglas_del_sistema.md §5 + tu ejemplo: Química 07:35-09:35
+        // (reglas del sistema §5 + tu ejemplo: Química 07:35-09:35
         // puede quedar COMPLETA mientras Historia 09:55-11:55 sigue
         // PENDIENTE, el mismo curso, el mismo día). Antes acá se calculaba
         // un único estado para todo el curso, así que en cuanto se tomaba
@@ -499,7 +499,7 @@ class PreceptorController {
         // ya se puede tomar un módulo que todavía está pendiente. Una vez que
         // "ahora" alcanza la hora de inicio, el módulo queda habilitado para
         // el resto del día aunque después pase más tiempo (nunca se vuelve a
-        // deshabilitar): reglas_del_sistema.md — "antes del horario: no
+        // deshabilitar): reglas del sistema — "antes del horario: no
         // habilitar; durante/después: habilitar hasta que se complete".
         $horaActual = (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('H:i');
         $esHoyReal = ($hoy === self::hoyArgentina());
@@ -1206,7 +1206,7 @@ class PreceptorController {
 
     /**
      * Edición real de un registro ya existente desde el Historial del
-     * Preceptor (reglas_del_sistema.md §3: "Puede modificar asistencias solo
+     * Preceptor (reglas del sistema §3: "Puede modificar asistencias solo
      * dentro del mes activo"). Usa Asistencia::actualizarDetallesPreceptor():
      * audita y recalcula igual que el Admin, pero sin pasar el registro a
      * 'modificada'.
@@ -1507,7 +1507,7 @@ class PreceptorController {
     }
 
     /**
-     * Aprueba una justificación real (reglas_del_sistema.md §14: "El
+     * Aprueba una justificación real (reglas del sistema §14: "El
      * Preceptor aprueba/rechaza. El justificado suma falta pero queda
      * marcado."). Pasa el detalle a 'justificado' con
      * Asistencia::actualizarDetallesPreceptor(). La falta NO desaparece

@@ -21,7 +21,6 @@
  * cada uno) para que el archivo pese menos e importe más rápido.
  * Si el archivo pasa de 30 MB también genera sql/eest_asistencia.sql.zip,
  * que es el que se importa en phpMyAdmin (XAMPP admite subir hasta 40 MB).
- * Ver docs/DEPLOY.md, "Regenerar eest_asistencia.sql".
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -92,7 +91,7 @@ const ENCABEZADO = <<<'SQL'
 -- (pesa mucho menos; ver guia_instalacion.md).
 -- Para bases existentes con datos no se usa este archivo: se aplica
 -- sql/updates.sql. Este archivo se regenera con
--- scripts/generar_sql_completo.php (ver docs/DEPLOY.md); no editarlo a mano.
+-- scripts/generar_sql_completo.php; no editarlo a mano.
 -- =====================================================================
 
 SQL;

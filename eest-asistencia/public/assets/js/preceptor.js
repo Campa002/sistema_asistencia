@@ -1885,7 +1885,7 @@ function confirmarRechazoJustificacion() {
 // ─── RETIROS ───
 // ─── RETIRO ANTICIPADO (botón RA) ───
 // El botón RA de la toma y de la edición abre el modal del retiro (datos
-// obligatorios, reglas_del_sistema.md §13). Al confirmar, el alumno queda
+// obligatorios, reglas del sistema §13). Al confirmar, el alumno queda
 // RA con esos datos, que se guardan junto con la planilla; al cancelar,
 // queda como estaba. Si ya era RA, el modal se abre con sus datos.
 let retiroModal = null; // { alumno, horaInicio, alConfirmar }

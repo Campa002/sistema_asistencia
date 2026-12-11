@@ -48,8 +48,7 @@ propio de esa pantalla.
   resaltado). Solo ve su curso, aunque se cambie la URL. Si todavía no tiene
   curso asignado, ve el aviso "Todavía no tenés un curso asignado".
 - **El Administrador ya no tiene Horarios:** `index.php?page=admin/horarios`
-  redirige al Panel. El horario se sigue cargando en `asignaciones_materias`
-  (ver [`docs/DEPLOY.md`](eest-asistencia/docs/DEPLOY.md)).
+  redirige al Panel. El horario se sigue cargando en `asignaciones_materias`.
 - **Celular:** en todos los roles el menú lateral se abre con el botón de
   menú del encabezado y se cierra al elegir una opción. No hay barra
   inferior.
@@ -64,12 +63,10 @@ propio de esa pantalla.
   clase, con un decimal. Las faltas son las oficiales
   (`resumen_asistencia_diaria`). El mismo número aparece en el Alumno, el
   Padre/Tutor, el Preceptor, el Directivo y los Reportes del Admin (también
-  en el CSV y el PDF). Ver `docs/reglas_del_sistema.md` §12.
-- **Presentes:** días con clase en los que el alumno asistió (presente,
-  llegada tarde o retiro anticipado); un día ausente, justificado o no, no
-  cuenta (20 días con clase y 5 ausentes = 15 presentes). No depende de las
-  faltas fraccionarias. Para un curso o la escuela es la suma de los
-  alumnos. Se calcula en un solo lugar (`Reporte::presentesPorCursoYAlumno`)
+  en el CSV y el PDF).
+- **Presentes:** días con clase − faltas (173 días con clase y 7 faltas =
+  166 presentes; con 7,25 faltas, 165,75), así Presentes + Faltas = Días con
+  clase. Para un curso o la escuela es la suma de los alumnos. Se calcula en un solo lugar (`Reporte::presentesPorCursoYAlumno`)
   y aparece en todos los paneles, en los Reportes del Admin y en sus
   exportaciones.
 - **Mis faltas por materia (Alumno):** clases y faltas de cada materia con
@@ -118,7 +115,6 @@ deja cursos, materias, horario, preceptores y el administrador) → el Admin
 entra con `admin@eest1.edu.ar` / `1234` y el sistema le exige cambiarla
 → da de alta a los directivos → se les comunica a los preceptores su
 contraseña provisoria (`1234`; la cambian en el primer ingreso).
-Detalle en [`docs/DEPLOY.md`](eest-asistencia/docs/DEPLOY.md).
 
 ### Actualizar una base existente con datos
 
@@ -217,13 +213,6 @@ eest-asistencia/
 ├── sql/               eest_asistencia.sql (instalación completa), updates.sql (actualizar bases existentes), limpiar_demo.sql
 ├── scripts/           recalcular_resumenes.php, generar_sql_completo.php (tareas de consola)
 ├── tests/             run.php e integracion.md
-├── docs/              reglas, informe, aclaraciones, DEPLOY.md
 ├── backups/           backups hechos a mano (phpMyAdmin o mysqldump; no se suben a git)
 └── vendor/            Dompdf (commiteado a propósito)
 ```
-
-## Documentación
-
-- [`docs/reglas_del_sistema.md`](eest-asistencia/docs/reglas_del_sistema.md): reglas que manda sobre todo lo demás.
-- [`docs/informe_actualizado.md`](eest-asistencia/docs/informe_actualizado.md) y [`docs/aclaraciones.md`](eest-asistencia/docs/aclaraciones.md).
-- [`docs/DEPLOY.md`](eest-asistencia/docs/DEPLOY.md): requisitos y pasos para el servidor (Apache o Nginx, Windows o Linux).

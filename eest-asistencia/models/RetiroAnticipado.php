@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/database.php';
 
 /**
- * Retiros anticipados con sus datos obligatorios (reglas_del_sistema.md §13).
+ * Retiros anticipados con sus datos obligatorios (reglas del sistema §13).
  * El estado 'retirado_anticipado' y la hora siguen en detalles_asistencia;
  * acá se guarda motivo, mayoría de edad y adulto que retira.
  */

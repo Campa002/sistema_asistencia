@@ -1,6 +1,6 @@
 /*
  * polling.js — Actualización periódica de mensajes y notificaciones
- * (reglas_del_sistema.md §1 y §14: polling simple, sin WebSockets).
+ * (reglas del sistema §1 y §14: polling simple, sin WebSockets).
  *
  * Uso:
  *   Polling.iniciar({

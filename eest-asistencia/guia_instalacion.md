@@ -1,7 +1,6 @@
 # Guía de instalación en XAMPP (Windows)
 
-Pensada para alguien que nunca instaló un proyecto PHP. Para un servidor
-real (GEdeCon, Linux, Nginx) ver `docs/DEPLOY.md`.
+Pensada para alguien que nunca instaló un proyecto PHP.
 
 ## 1. Instalar XAMPP
 
@@ -86,7 +85,7 @@ Nunca abrir los `.php` con doble clic: tienen que pasar por Apache.
 ## Usuarios demo (vienen en `eest_asistencia.sql`)
 
 Todos con la contraseña `1234`. Son para probar: en el servidor de la
-escuela se borran con `sql/limpiar_demo.sql` (ver `docs/DEPLOY.md`). La
+escuela se borran con `sql/limpiar_demo.sql`. La
 lista completa, con el curso de cada uno, está en el `README.md`.
 
 | Rol | Email | Para probar |
@@ -168,4 +167,4 @@ Tiene que terminar con "Todo OK". El checklist de pruebas manuales está en
 - **CSS o JS viejos:** recargar con `Ctrl + F5`.
 - Si después de actualizar el sistema se ve igual que antes: F12 → Application → Clear site data, y recargar con Ctrl+F5.
 - **Hacer un backup:** phpMyAdmin → Exportar (el sistema ya no hace copias
-  desde Admin → Configuración); ver `docs/DEPLOY.md`, sección 6.
+  desde Admin → Configuración).

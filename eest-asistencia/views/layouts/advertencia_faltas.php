@@ -1,6 +1,6 @@
 <?php
 /**
- * Advertencia del máximo de faltas (reglas_del_sistema.md §16), común al
+ * Advertencia del máximo de faltas (reglas del sistema §16), común al
  * panel del Alumno (segunda persona) y al del Padre/Tutor (tercera persona).
  *
  * Variables:

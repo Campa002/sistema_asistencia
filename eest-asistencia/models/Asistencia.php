@@ -424,7 +424,7 @@ class Asistencia {
      *
      * NO cambia registros_asistencia.estado a 'modificada': ese estado
      * marca los registros que corrigió Administración en versiones
-     * anteriores (reglas_del_sistema.md §9); el preceptor los edita igual.
+     * anteriores (reglas del sistema §9); el preceptor los edita igual.
      *
      * Sí: actualiza los detalles, marca detalles_asistencia.modificado = 1
      * cuando cambia algo ya cargado, guarda el cambio en
@@ -612,7 +612,7 @@ class Asistencia {
     /**
      * Recalcula resumen_asistencia_diaria de un curso en una fecha.
      *
-     * Regla (reglas_del_sistema.md §8): el día se divide en TURNO PRINCIPAL y
+     * Regla (reglas del sistema §8): el día se divide en TURNO PRINCIPAL y
      * OTRO TURNO, según el horario de ese día (asignaciones_materias del día
      * de la semana, ciclo lectivo del curso, activo = 1), no según
      * curso_turnos. Si ese día hay clases de los dos, es día de doble turno

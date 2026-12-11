@@ -1,6 +1,6 @@
 /*
  * notificaciones.js — Avisos y notificaciones de Alumno, Padre/Tutor y
- * Preceptor (reglas_del_sistema.md §16). Un solo estado para:
+ * Preceptor (reglas del sistema §16). Un solo estado para:
  *   - la tarjeta "Avisos recientes" del inicio (los 3 comunicados vigentes
  *     más nuevos; los no leídos resaltados);
  *   - el modal con el texto completo de un aviso o notificación (al abrirlo

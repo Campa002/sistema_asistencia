@@ -21,7 +21,7 @@ class PadreTutorController {
 
     /**
      * $alumnoIdSeleccionado: para tutores con más de un alumno vinculado
-     * (reglas_del_sistema.md permite varias vinculaciones aprobadas por
+     * (reglas del sistema permite varias vinculaciones aprobadas por
      * tutor). Nunca se confía en el valor que llega de la URL: si no está
      * realmente entre los vinculados y aprobados de ESTE tutor, se ignora y
      * se usa el primero — así ningún tutor puede ver a un alumno ajeno
@@ -368,7 +368,7 @@ class PadreTutorController {
     }
 
     /**
-     * Envía una justificación real (reglas_del_sistema.md §14: "El
+     * Envía una justificación real (reglas del sistema §14: "El
      * Padre/Tutor puede enviar justificaciones"). Nunca confía en el
      * alumno_id/detalle_id del navegador: el detalle elegido tiene que
      * pertenecer a un alumno realmente vinculado y aprobado para ESTE tutor.
